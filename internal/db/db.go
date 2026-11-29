@@ -133,7 +133,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 	if _, err := conn.Exec(ctx, `RESET ROLE`); err != nil {
 		return nil, err
 	}
-	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock($1)`, migrationLock); err != nil {
+	if err := takeMigrationLock(ctx, conn); err != nil {
 		return nil, err
 	}
 	defer conn.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, migrationLock)
@@ -364,4 +364,27 @@ func applyNoTransaction(ctx context.Context, conn *pgx.Conn, name, sql string) e
 	}
 	_, err := conn.Exec(ctx, `INSERT INTO schema_migrations (name) VALUES ($1)`, name)
 	return err
+}
+
+// takeMigrationLock waits for the migration lock by trying it, not with a
+// blocking pg_advisory_lock: a session blocked in that call holds a
+// snapshot for as long as it waits, and CREATE INDEX CONCURRENTLY (a
+// NoTransaction migration, run by the lock's holder) waits for every older
+// snapshot in the database, so the two would deadlock. Between tries this
+// session holds none.
+func takeMigrationLock(ctx context.Context, conn *pgx.Conn) error {
+	for wait := 50 * time.Millisecond; ; wait = min(wait*2, time.Second) {
+		var ok bool
+		if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, migrationLock).Scan(&ok); err != nil {
+			return err
+		}
+		if ok {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+	}
 }
