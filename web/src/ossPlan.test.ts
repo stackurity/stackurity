@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initialSelection, needsGitHub, panelVisible, refusalOf, repoNames, repoNote, toggle, whatStops, withRefusal, type OssStatus } from "./ossPlan.ts";
+import { appliedMessage, blockRequest, grantRepositories, initialSelection, needsGitHub, panelVisible, refusalOf, repoNames, repoNote, toggle, whatStops, withRefusal, type OssStatus } from "./ossPlan.ts";
 
 const status = (o: Partial<OssStatus> = {}): OssStatus => ({
   available: true,
@@ -81,7 +81,37 @@ test("a 409's retry_at is said as a date", () => {
   assert.match(r.message, /try again from .*2026/);
   const n = refusalOf({ status: 409, code: "too_many_changes", message: "", body: { error: { code: "too_many_changes", retry_at: "nonsense" } } });
   assert.equal(n.retryAt, null);
-  // The server's own sentence that already says when is not repeated.
-  const own = refusalOf({ status: 409, code: "revoked_recently", message: "It may apply again from 30 December 2026.", body: { error: { code: "revoked_recently" }, retry_at: "2026-12-30T00:00:00Z" } });
-  assert.equal(own.message, "It may apply again from 30 December 2026.");
+  // A server sentence that already says when is not repeated.
+  const own = refusalOf({ status: 409, code: "too_many_changes", message: "Try again from 30 December 2026.", body: { error: { code: "too_many_changes" }, retry_at: "2026-12-30T00:00:00Z" } });
+  assert.equal(own.message, "Try again from 30 December 2026.");
+});
+
+test("revoked_recently, email_not_proven and github_unavailable read the same whatever the server says", () => {
+  const rev = refusalOf({ status: 409, code: "revoked_recently", message: "This organisation's plan was revoked.", body: { error: { code: "revoked_recently" }, retry_at: "2026-12-30T00:00:00Z" } });
+  assert.match(rev.message, /^One of these repositories, this GitHub account or you were part of an Open Source plan that was ended for misuse less than 30 days ago/);
+  assert.match(rev.message, /try again from .*2026/);
+  const sso = refusalOf({ status: 403, code: "email_not_proven", message: "x" });
+  assert.match(sso.message, /sign in once with Google, Microsoft or GitHub, or with a sign-up link/);
+  const gh = refusalOf({ status: 502, code: "github_unavailable", message: "GitHub could not be asked", body: { error: { code: "github_unavailable" }, retry_at: "2026-12-30T00:00:00Z" } });
+  assert.equal(gh.message, "GitHub isn't answering, try again in a minute.");
+  assert.match(refusalOf({ status: 403, code: "account_blocked", message: "" }).message, /not accepted/);
+});
+
+test("what an application did, and what members see of a grant", () => {
+  const g = { ...grant, repositories: ["acme/lib"] };
+  assert.match(appliedMessage("granted", g), /^The Open Source plan is on until .* for 1 repository\.$/);
+  assert.match(appliedMessage("renewed", g), /renewed until/);
+  assert.match(appliedMessage("changed", g), /The end date stays the same: /);
+  assert.equal(grantRepositories(g), "acme/lib");
+  assert.equal(grantRepositories({ ...grant, repositories: [], repository_count: 3 }), "3 repositories");
+  assert.equal(grantRepositories({ ...grant, repositories: [], repository_count: 0 }), "none");
+  assert.match(appliedMessage("changed", { ...grant, repositories: [], repository_count: 2 }), /covers 2 repositories/);
+});
+
+test("blocking a GitHub account: an id or a login, a one-line note", () => {
+  assert.deepEqual(blockRequest(" 12345 ", "spam"), { account_id: 12345, note: "spam" });
+  assert.deepEqual(blockRequest("Octo-Cat", ""), { login: "octo-cat", note: "" });
+  for (const [w, n] of [["", ""], ["-bad", ""], ["a--b", ""], ["octo cat", ""], ["octo", "two\nlines"], ["octo", "<b>"]]) {
+    assert.equal(blockRequest(w, n), null, `${w} / ${n}`);
+  }
 });

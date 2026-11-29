@@ -3093,13 +3093,13 @@ The organisation's plan: status (`trial`, `trial_ended`, `awaiting_payment`, `ac
 
 **Who:** viewer (organisation-wide) · Stackurity Cloud
 
-The Open Source plan: `available` (false, with `reason`, when the organisation has a paid plan, is read-only, has no GitHub App connection, or the program is off; 404 when it is off), `plan` (`name`, `max_repositories`, `max_projects`, `max_members`, `months`), `grant` (null, or `id`, `status`: `active`, `ended`, `revoked`, `cancelled` or `expired`, `repositories`, `granted_at`, `granted_until`, `renewable`, `ended_reason`) and `repositories`: the organisation's repositories connected through the GitHub App (at most 200), each with `full_name`, `eligible`, `reasons` and `license`, as GitHub says now (kept 10 minutes). Rate-limited per person and per address.
+The Open Source plan: `available` (false, with `reason`, when the organisation has a paid plan, is read-only, has no GitHub App connection, or the program is off; 404 when it is off), `plan` (`name`, `max_repositories`, `max_projects`, `max_members`, `months`), `grant` (null, or `id`, `status`: `active`, `ended`, `revoked`, `cancelled` or `expired`, `repositories`, `granted_at`, `granted_until`, `renewable`, `ended_reason`) and `repositories`: the organisation's repositories connected through the GitHub App (at most 200; empty for members who are not admins, who get the grant's `repository_count` instead), each with `full_name`, `eligible`, `reasons` and `license`, as GitHub says now (kept 10 minutes). Rate-limited per person and per address.
 
 ### `POST /cloud/oss/applications`
 
 **Who:** admin · Stackurity Cloud
 
-Applies for the Open Source plan, or renews it or changes its repositories: `repositories` (1 to 25 `"owner/name"`, connected through the GitHub App) and `accept_terms: true`. Every repository is checked on GitHub (public, not a fork, not archived, pushed to in the last year, an open-source licence); when all pass the plan starts at once (`201` with `grant`). `422 not_eligible` lists each repository's `reasons` and grants nothing; `409` when a repository is already in another organisation's Open Source plan, another organisation of the person or GitHub account already has it, the grant was revoked less than 30 days ago, or renewal is not open yet. Changing the repositories never moves the end date. Rate-limited (`429` with `Retry-After`).
+Applies for the Open Source plan, or renews it or changes its repositories: `repositories` (1 to 25 `"owner/name"`, connected through the GitHub App) and `accept_terms: true`. Every repository is checked on GitHub (public, not a fork, not archived, pushed to in the last year, an open-source licence); when all pass the plan starts at once (`201` with `grant` and `kind`: `granted`, `renewed` or `changed`; a change, including applying again after cancelling, keeps the end date). `403 email_not_proven` when the person signed in through their organisation's single sign-on only; `502 github_unavailable` (with `Retry-After`) when GitHub does not answer. Refusals that can be tried later carry `retry_at`. `422 not_eligible` lists each repository's `reasons` and grants nothing; `409` when a repository is already in another organisation's Open Source plan, another organisation of the person or GitHub account already has it, the grant was revoked less than 30 days ago, or renewal is not open yet. Changing the repositories never moves the end date. Rate-limited (`429` with `Retry-After`).
 
 ### `POST /cloud/oss/cancel`
 
@@ -3142,6 +3142,24 @@ Every Open Source plan grant, newest first (at most 100 a page): the organisatio
 **Who:** instance admin · Stackurity Cloud
 
 Revokes a grant now (`note`, at most 500 characters, recorded as the reason); the organisation's admins are emailed, and it cannot apply again for 30 days.
+
+### `GET /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+GitHub accounts kept out of the Open Source plan: `items`, each with `account_id`, `login`, `note` and `created_at`.
+
+### `POST /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+Blocks a GitHub account (a repository owner): `account_id` (GitHub's numeric id) or `login` (for an account a grant has covered), and `note` (one line). Applications with its repositories are refused; grants lose them at the next daily re-check.
+
+### `DELETE /admin/oss/blocked-accounts/{account_id}`
+
+**Who:** instance admin · Stackurity Cloud
+
+Unblocks it (`204`; `404` when it is not blocked).
 
 ### `GET /admin/community-keys`
 

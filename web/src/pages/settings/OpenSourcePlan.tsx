@@ -10,6 +10,8 @@ import {
   GRANT_STATUS_TONE,
   GRANT_STATUS_WORDS,
   TERMS_URL,
+  appliedMessage,
+  grantRepositories,
   initialSelection,
   needsGitHub,
   panelVisible,
@@ -18,6 +20,7 @@ import {
   toggle,
   whatStops,
   withRefusal,
+  type OssApplyKind,
   type OssGrant,
   type OssRefusal,
   type OssStatus,
@@ -98,14 +101,14 @@ function OpenSourcePanel({ s, onChanged, reload }: { s: OssStatus; onChanged: (s
       });
       if (!ok) return;
     }
-    const r = await apply.run(() => api.post<{ grant: OssGrant }>("/cloud/oss/applications", { repositories: selected, accept_terms: true }));
+    const r = await apply.run(() =>
+      api.post<{ grant: OssGrant; kind?: OssApplyKind }>("/cloud/oss/applications", { repositories: selected, accept_terms: true }),
+    );
     if (!r) return;
     onChanged({ ...s, grant: r.grant });
     setEditing(false);
     setTerms(false);
-    setDone(
-      `The Open Source plan is on until ${day(r.grant.granted_until)} for ${r.grant.repositories.length} ${r.grant.repositories.length === 1 ? "repository" : "repositories"}.`,
-    );
+    setDone(appliedMessage(r.kind, r.grant));
     reload();
   };
   useEffect(() => {
@@ -241,7 +244,7 @@ function OpenSourcePanel({ s, onChanged, reload }: { s: OssStatus; onChanged: (s
 function GrantSummary({ g }: { g: OssGrant }) {
   const entries: [string, ReactNode][] = [
     ["Status", <Badge key="s" status={g.status} tone={GRANT_STATUS_TONE[g.status]} label={GRANT_STATUS_WORDS[g.status] ?? g.status} />],
-    ["Repositories", g.repositories.length > 0 ? g.repositories.join(", ") : <span className="muted">none</span>],
+    ["Repositories", grantRepositories(g)],
     [g.status === "active" ? "Ends" : "Was until", day(g.granted_until)],
   ];
   if (g.ended_reason) entries.push(["Why it ended", g.ended_reason]);

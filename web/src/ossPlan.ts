@@ -27,6 +27,19 @@ export interface OssGrant {
   ended_at?: string | null;
   /** Revoked: the organisation may apply again from then. */
   reapply_after?: string | null;
+  /** How many repositories it covers; members (not admins) get this instead of the names. */
+  repository_count?: number;
+}
+
+/** POST /cloud/oss/applications: what the application did. */
+export type OssApplyKind = "granted" | "renewed" | "changed";
+
+/** GET /admin/oss/blocked-accounts: a GitHub account kept out of the plan. */
+export interface OssBlockedAccount {
+  account_id: number;
+  login: string;
+  note: string;
+  created_at: string;
 }
 
 /** GET /cloud/oss. */
@@ -150,7 +163,12 @@ const REFUSAL_SENTENCES: Record<string, string> = {
   repository_taken: "A repository you picked is already in another organisation's Open Source plan. Each repository can be in one organisation's plan.",
   user_in_other_org: "You already hold the Open Source plan for another organisation. One person can hold it for one organisation.",
   account_in_other_org: "A GitHub account in this application is already in another organisation's Open Source plan.",
-  revoked_recently: "This organisation's Open Source plan was revoked recently, so it cannot apply again yet.",
+  revoked_recently:
+    "One of these repositories, this GitHub account or you were part of an Open Source plan that was ended for misuse less than 30 days ago, so it cannot be applied for yet.",
+  email_not_proven:
+    "Your account was made by your organisation's single sign-on. To apply, sign in once with Google, Microsoft or GitHub, or with a sign-up link, then try again.",
+  github_unavailable: "GitHub isn't answering, try again in a minute.",
+  account_blocked: "A GitHub account in this application is not accepted in the Open Source plan. Contact support if you think this is a mistake.",
   already_active: "The Open Source plan already covers these repositories. You can renew it in its last 30 days.",
   too_many_changes: "The list of repositories was changed too often recently. Try again later.",
   not_available: "This organisation cannot apply for the Open Source plan.",
@@ -171,12 +189,15 @@ export function refusalOf(e: ErrLike): OssRefusal {
     .filter((r): r is OssRepo => !!r && typeof r === "object" && typeof (r as OssRepo).full_name === "string")
     .map((r) => ({ full_name: r.full_name, eligible: !!r.eligible, reasons: Array.isArray(r.reasons) ? r.reasons.map(String) : [], license: r.license ?? "" }));
   const own = (e.message ?? "").trim();
-  const sentence = own && !/^Request failed \(/.test(own) && own !== code ? own : "";
+  // These read the same whatever the server says: the revocation may be
+  // another organisation's, and the others need the same next step.
+  const fixed = code === "revoked_recently" || code === "email_not_proven" || code === "github_unavailable";
+  const sentence = !fixed && own && !/^Request failed \(/.test(own) && own !== code ? own : "";
   let message = sentence || REFUSAL_SENTENCES[code] || (e.status === 429 ? "Too many attempts. Wait a while and try again." : "The application was not accepted.");
   const errObj = body.error && typeof body.error === "object" ? (body.error as Record<string, unknown>) : {};
   const rawRetry = typeof body.retry_at === "string" ? body.retry_at : typeof errObj.retry_at === "string" ? errObj.retry_at : null;
   const retryAt = rawRetry && !Number.isNaN(Date.parse(rawRetry)) ? rawRetry : null;
-  if (retryAt && !/\bfrom\b|\bagain\b.*\d/.test(message)) {
+  if (retryAt && code !== "github_unavailable" && !/\bfrom\b|\bagain\b.*\d/.test(message)) {
     message += ` You can try again from ${new Date(retryAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.`;
   }
   return { code, message, repositories, retryAt };
@@ -198,4 +219,35 @@ export function withRefusal(repos: OssRepo[], refusal: OssRefusal | null): OssRe
 /** Names of a plan's allowed_repositories ("owner/name#<id>"). */
 export function repoNames(entries: string[]): string[] {
   return entries.map((e) => e.split("#")[0]);
+}
+
+/** What a successful application did, in one sentence. A cancel and a re-apply is a change: the end date stays. */
+export function appliedMessage(kind: OssApplyKind | string | undefined, g: OssGrant): string {
+  const until = new Date(g.granted_until).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  const n = g.repositories.length || g.repository_count || 0;
+  const repos = `${n} ${n === 1 ? "repository" : "repositories"}`;
+  if (kind === "changed") return `Repositories saved: the Open Source plan now covers ${repos}. The end date stays the same: ${until}.`;
+  if (kind === "renewed") return `The Open Source plan is renewed until ${until} for ${repos}.`;
+  return `The Open Source plan is on until ${until} for ${repos}.`;
+}
+
+/** The repositories a grant covers, as the viewer may see them: names for admins, a count for members. */
+export function grantRepositories(g: OssGrant): string {
+  if (g.repositories.length > 0) return g.repositories.join(", ");
+  const n = g.repository_count ?? 0;
+  return n === 0 ? "none" : `${n} ${n === 1 ? "repository" : "repositories"}`;
+}
+
+/**
+ * POST /admin/oss/blocked-accounts' body: a numeric GitHub account id, or a
+ * login (1–39 letters, digits and single dashes); the note on one line
+ * without < or >. Null when it cannot be sent.
+ */
+export function blockRequest(who: string, note: string): { account_id: number; note: string } | { login: string; note: string } | null {
+  const w = who.trim();
+  const n = note.trim();
+  if (n.length > 500 || /[\r\n<>]/.test(n)) return null;
+  if (/^[1-9][0-9]{0,18}$/.test(w)) return { account_id: Number(w), note: n };
+  if (/^[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}$/.test(w)) return { login: w.toLowerCase(), note: n };
+  return null;
 }

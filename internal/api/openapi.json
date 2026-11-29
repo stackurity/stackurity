@@ -11272,6 +11272,114 @@
     }
    }
   },
+  "/admin/oss/blocked-accounts": {
+   "get": {
+    "operationId": "get_admin_oss_blocked_accounts",
+    "summary": "GitHub accounts kept out of the Open Source plan (hosted edition)",
+    "description": "Stackurity Cloud (hosted) only. `items`: `account_id`, `login`, `note`, `created_at`\n\nRole: instance admin",
+    "tags": [
+     "Instance administration"
+    ],
+    "x-stackurity-role": "instance admin",
+    "x-stackurity-edition": "cloud",
+    "responses": {
+     "2XX": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "$ref": "#/components/responses/Error"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "post_admin_oss_blocked_accounts",
+    "summary": "Block a GitHub account from the Open Source plan (hosted edition)",
+    "description": "Stackurity Cloud (hosted) only. `account_id` (GitHub's numeric id) or `login` (an account a grant has covered), and `note` (one line). Grants lose its repositories at the next re-check\n\nRole: instance admin",
+    "tags": [
+     "Instance administration"
+    ],
+    "x-stackurity-role": "instance admin",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     }
+    },
+    "x-stackurity-edition": "cloud",
+    "responses": {
+     "2XX": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "$ref": "#/components/responses/Error"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/admin/oss/blocked-accounts/{account_id}": {
+   "delete": {
+    "operationId": "delete_admin_oss_blocked_accounts_account_id",
+    "summary": "Unblock a GitHub account (hosted edition)",
+    "description": "Stackurity Cloud (hosted) only. 204; 404 when it is not blocked\n\nRole: instance admin",
+    "tags": [
+     "Instance administration"
+    ],
+    "x-stackurity-role": "instance admin",
+    "parameters": [
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "x-stackurity-edition": "cloud",
+    "responses": {
+     "2XX": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "$ref": "#/components/responses/Error"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/settings/fix-grouping": {
    "get": {
     "operationId": "get_fix_grouping",
