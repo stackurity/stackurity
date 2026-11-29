@@ -134,6 +134,12 @@ Community is free and complete for finding and prioritising what to fix. Each se
 
 [docs/pilot.md](docs/pilot.md) describes a two-to-four-week pilot, hosted or on your own server. If Stackurity reports something that does not apply, misses a known vulnerability, or cannot check something you need, use the [issue forms](https://github.com/stackurity/stackurity/issues/new/choose); confirmed wrong and missed findings become permanent test cases.
 
+## Support Stackurity
+
+If Stackurity is useful to you, a star on GitHub helps more teams find it.
+
+If you have used it, we would value your honest review on [Toolradar](https://toolradar.com/tools/stackurity/review?source=vendor_invite), good or bad. It helps other teams decide, and it tells us what to fix next.
+
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
