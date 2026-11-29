@@ -334,6 +334,41 @@
         }
       ],
       "min_version": "0.20.41"
+    },
+    {
+      "id": "nfs2root",
+      "revision": 1,
+      "name": "NFS2Root (Linux kernel NFS server, CVE-2026-99362)",
+      "short_name": "NFS2Root",
+      "aliases": [
+        "nfs2root",
+        "cve-2026-99362",
+        "nfsd sequence overflow"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "NFS2Root is the name given to CVE-2026-99362, an out-of-bounds write in the Linux kernel's NFS server (nfsd) published on 19 November 2026. A client that reaches TCP port 2049 can negotiate a tiny cached-reply size for an NFSv4.1 or 4.2 session and then make nfsd4_sequence() write past it, which researchers turned into remote root with no login. It is in every kernel since 3.16 (2014) that lacks the fix, and only matters where the kernel NFS server runs with NFSv4.1 or 4.2 turned on (the default for nfs-server). Fixed upstream in 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61 and 7.3.2; distributions backport the fix into their own kernel versions, so compare the full package version with your distribution's advisory, and reboot into the new kernel. As of 27 November there were no reports of exploitation and it is not in CISA's KEV catalogue. Until you can patch, allow port 2049 only from the clients that need it, or set vers4.1=n and vers4.2=n under [nfsd] in /etc/nfs.conf, or stop nfs-server where nothing uses NFS.",
+      "first_seen": "2026-11-19",
+      "published_at": "2026-11-29",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-99362",
+        "https://git.kernel.org/stable/c/35ff1a7a7e3835c3e974bc5c45d335897564ceae",
+        "https://www.bleepingcomputer.com/news/security/new-nfs2root-linux-flaw-can-let-attackers-gain-root-privileges/"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-99362"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server matches the installed kernel packages against CVE-2026-99362 (with your distribution's backported fixes taken into account), and flags, under Risky settings, servers where the kernel NFS server is running with NFSv4.1 or 4.2 sessions, which is where the attack works",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.43"
     }
   ]
 }

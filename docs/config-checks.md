@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules; Shirudo micropatches |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules and the kernel NFS server; Shirudo micropatches |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -132,6 +132,27 @@ To stop it, unless something on the server uses SCTP:
 echo "install sctp /bin/false" | sudo tee /etc/modprobe.d/disable-sctp.conf
 sudo rmmod sctp   # only if it is loaded; fails while something uses it, then restart the server
 ```
+
+#### Kernel NFS server (NFS2Root)
+
+**NFS2Root** (CVE-2026-99362, published 19 November 2026) is an out-of-bounds write in the kernel NFS server, nfsd. A client that reaches TCP port 2049 can become root with no login, through an NFSv4.1 or 4.2 session. It is in every kernel since 3.16 that lacks the fix (upstream 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, 7.3.2; distributions backport it).
+
+The kernel package's CVE-2026-99362 finding says whether a server's kernel has the fix. This check says where the vulnerable code is actually serving, which is where the attack works. It reads only `/proc/fs/nfsd`, so it runs on servers, not images.
+
+| Severity | Rule | When |
+|---|---|---|
+| medium | `kernel-nfsd-v4-sessions` | `/proc/fs/nfsd/versions` shows NFSv4 with 4.1 or 4.2 turned on (`+4 +4.1`, `+4.2`), and `/proc/fs/nfsd/threads` is not `0` (a stopped server is not reported). |
+
+Patch first: install the distribution's kernel update and reboot into it. Until then, allow port 2049 only from the NFS clients that need it, or turn the session versions off if no client needs them:
+
+```ini
+# /etc/nfs.conf
+[nfsd]
+vers4.1=n
+vers4.2=n
+```
+
+Then `sudo systemctl restart nfs-server`. Where nothing uses NFS, `sudo systemctl disable --now nfs-server`. The finding stays while nfsd serves NFSv4.1 or 4.2, also on a fixed kernel: once the fixed kernel runs and port 2049 is limited, dismiss it with a note.
 
 This removes only the root step. Upgrading nginx is still the fix for the nginx bugs; see your vulnerability findings for nginx. Remove the line once your distribution ships a kernel with the fix.
 

@@ -1,0 +1,3 @@
+### Added
+
+- **Servers running the kernel NFS server with NFSv4.1 or 4.2 sessions are flagged (NFS2Root).** NFS2Root (CVE-2026-99362, November 2026) lets a client that reaches TCP port 2049 become root on a kernel without the fix. The kernel package's CVE finding already says whether the fix is installed; the new `kernel-nfsd-v4-sessions` risky setting (medium) says where nfsd actually serves NFSv4.1 or 4.2, read from `/proc/fs/nfsd`, with how to limit port 2049 or turn those versions off until the patched kernel runs. NFS2Root is also in the threat catalogue, so `threat_check` and threat notices report it from the kernel CVE. See [Risky settings](docs/config-checks.md#kernel-nfs-server-nfs2root).
