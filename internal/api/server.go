@@ -825,10 +825,10 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, 409, "conflict", err.Error())
 	case errors.Is(err, store.ErrInvalid):
 		writeError(w, 400, "bad_request", err.Error())
-	case errors.Is(err, store.ErrHostsNotInPlan):
-		// The plan does not include servers (the Open Source plan): no
-		// enrollment code, and none redeemed.
-		s.countUsage(r, store.UsageLimitRefused, "hosts_not_in_plan")
+	case errors.Is(err, store.ErrNotInPlan):
+		// The plan does not include servers, or what an integration
+		// collects (the Open Source plan): refused before anything runs.
+		s.countUsage(r, store.UsageLimitRefused, "not_in_plan")
 		writeError(w, 403, "plan_required", err.Error())
 	case errors.Is(err, store.ErrAssetLimit):
 		s.countUsage(r, store.UsageLimitRefused, "assets")

@@ -301,7 +301,9 @@ type EvalRow struct {
 // or one asset.
 func (s *Store) EvalRows(ctx context.Context, componentIDs []int64, assetID int64) ([]EvalRow, error) {
 	w := &where{}
-	w.conds = append(w.conds, "i.removed_at IS NULL", "a.merged_into IS NULL")
+	// An asset the plan leaves out (plan_excluded) is not evaluated: its
+	// findings stay as they were, and nothing new is matched or alerted on.
+	w.conds = append(w.conds, "i.removed_at IS NULL", "a.merged_into IS NULL", "NOT a.plan_excluded")
 	if componentIDs != nil {
 		w.add("i.component_id = ANY(?)", componentIDs)
 	}

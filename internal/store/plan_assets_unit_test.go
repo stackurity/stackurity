@@ -100,3 +100,27 @@ func TestPlanRefusalMessages(t *testing.T) {
 		t.Errorf("hosts refusal: %q", h)
 	}
 }
+
+func TestIntegrationRefusal(t *testing.T) {
+	oss := PlanLimits{AllowedAssetKinds: []string{"repository"}, AllowedRepositories: []string{"acme/lib#1"}}
+	for kind, refused := range map[string]bool{
+		KindGitHubApp: false, "git_repository": true, KindGitLab: true, "container_image": true, "container_registry": true, "plugin": true,
+	} {
+		if got := integrationRefusal(oss, kind) != ""; got != refused {
+			t.Errorf("Open Source plan, %s: refused %v", kind, got)
+		}
+	}
+	for _, kind := range []string{KindGitHubApp, "git_repository", "plugin", "container_image"} {
+		if why := integrationRefusal(PlanLimits{}, kind); why != "" {
+			t.Errorf("no limits, %s: %s", kind, why)
+		}
+	}
+	images := PlanLimits{AllowedAssetKinds: []string{"image", "repository"}}
+	if integrationRefusal(images, "container_registry") != "" || integrationRefusal(images, "git_repository") != "" || integrationRefusal(images, "plugin") == "" {
+		t.Error("kinds-only plan")
+	}
+	e := &IntegrationNotInPlanError{Kind: "plugin", Plan: "Open Source", NextPlan: "Team", Why: "x"}
+	if !errors.Is(e, ErrNotInPlan) || errors.Is(e, ErrHostsNotInPlan) || !strings.Contains(e.Error(), "Upgrade to Team") {
+		t.Errorf("integration refusal: %v", e)
+	}
+}

@@ -2,6 +2,8 @@ package api_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -66,5 +68,84 @@ func TestPlanWithoutServers(t *testing.T) {
 	}
 	if c := admin.do("POST", "/api/v1/enrollments", map[string]any{"label": "after"}, nil); c != 201 {
 		t.Errorf("enrollment without limits: %d", c)
+	}
+}
+
+// TestPlanWithoutEvidenceOrIntegrations: on a plan without the evidence
+// pack, the evidence features leave /auth/me and their endpoints answer
+// plan_required (the Comp AI connector reads GET /reports/evidence-pack);
+// integrations the plan leaves out cannot be made or run (403
+// plan_required); all of it comes back without the limits.
+func TestPlanWithoutEvidenceOrIntegrations(t *testing.T) {
+	e := newEnv(t)
+	e.user("admin@x.io", auth.RoleAdmin)
+	admin := e.login("admin@x.io")
+	features := func() []string {
+		t.Helper()
+		var me struct {
+			Features []string `json:"features"`
+		}
+		if c := admin.do("GET", "/api/v1/auth/me", nil, &me); c != 200 {
+			t.Fatalf("me: %d", c)
+		}
+		return me.Features
+	}
+	has := func(list []string, f string) bool {
+		for _, x := range list {
+			if x == f {
+				return true
+			}
+		}
+		return false
+	}
+	if f := features(); !has(f, "evidence_report") {
+		t.Fatalf("the test licence has no evidence report: %v", f)
+	}
+	var made struct {
+		ID int64 `json:"id"`
+	}
+	raw, body := admin.raw("POST", "/api/v1/integrations", []byte(`{"kind":"git_repository","config":{"url":"https://github.com/acme/lib"}}`))
+	if raw != 201 {
+		t.Fatalf("integration before the plan: %d %s", raw, body)
+	}
+	_ = json.Unmarshal([]byte(body), &made)
+
+	setPlanLimits(t, e, store.PlanLimits{Plan: "Open Source", NextPlan: "Team", AllowedAssetKinds: []string{"repository"},
+		AllowedRepositories: []string{"acme/lib#101"}, NoEvidencePack: true})
+	if f := features(); has(f, "evidence_report") || has(f, "compliance_addon") {
+		t.Errorf("evidence features on a plan without them: %v", f)
+	}
+	for _, path := range []string{"/api/v1/reports/evidence?from=2026-11-01&to=2026-11-30", "/api/v1/reports/evidence-pack?format=json&frameworks=soc2"} {
+		if c, b := admin.raw("GET", path, nil); c != 402 || !strings.Contains(b, `"plan_required"`) {
+			t.Errorf("%s: %d %s", path, c, b)
+		}
+	}
+	for _, kind := range []string{`{"kind":"git_repository","config":{"url":"https://github.com/acme/lib"}}`, `{"kind":"container_image","config":{"image":"nginx:1"}}`} {
+		if c, b := admin.raw("POST", "/api/v1/integrations", []byte(kind)); c != 403 || !strings.Contains(b, `"plan_required"`) || !strings.Contains(b, "does not include this integration") {
+			t.Errorf("new integration %s: %d %s", kind, c, b)
+		}
+	}
+	if c, b := admin.raw("POST", fmt.Sprintf("/api/v1/integrations/%d/run", made.ID), []byte(`{}`)); c != 403 || !strings.Contains(b, `"plan_required"`) {
+		t.Errorf("run a paused integration: %d %s", c, b)
+	}
+	if c, b := admin.raw("PATCH", fmt.Sprintf("/api/v1/integrations/%d", made.ID), []byte(`{"enabled":false}`)); c != 200 {
+		t.Errorf("switching it off is always allowed: %d %s", c, b)
+	}
+	var list []store.Integration
+	var wrapped struct {
+		Items []store.Integration `json:"items"`
+	}
+	admin.do("GET", "/api/v1/integrations", nil, &wrapped)
+	list = wrapped.Items
+	if len(list) != 1 || !list[0].PlanPaused {
+		t.Errorf("integration list: %+v", list)
+	}
+
+	setPlanLimits(t, e, store.PlanLimits{})
+	if f := features(); !has(f, "evidence_report") {
+		t.Errorf("evidence report not back without limits: %v", f)
+	}
+	if c, _ := admin.raw("POST", fmt.Sprintf("/api/v1/integrations/%d/run", made.ID), []byte(`{}`)); c >= 400 {
+		t.Errorf("run without limits: %d", c)
 	}
 }

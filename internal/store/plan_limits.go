@@ -281,7 +281,12 @@ func (s *Store) SetPlanLimits(ctx context.Context, ws int64, l PlanLimits) error
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	// Set aside what the plan does not include, and resume what it
+	// includes again (plan_assets.go).
+	return s.ApplyPlan(ctx, ws)
 }
 
 // LimitUsage is one limit and how much of it is used.

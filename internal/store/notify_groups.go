@@ -226,7 +226,7 @@ func (s *Store) CountIssues(ctx context.Context, set IssueSet, from, to time.Tim
 func (s *Store) IncidentIssues(ctx context.Context, incidentIDs []int64) ([]IssueCount, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT f.incident_id, a.id, a.name, a.environment, a.owner_team_id, f.kind, f.priority, f.sos,
 		  COALESCE((f.evidence->>'known_exploited')::boolean, false), f.fix_group, '', count(*)::int, `+BacklogFinding+`
-		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL AND NOT a.plan_excluded
 		WHERE f.incident_id = ANY($1) AND `+activeFinding+`
 		GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13`, incidentIDs)
 	if err != nil {

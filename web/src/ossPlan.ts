@@ -133,6 +133,8 @@ export interface OssRefusal {
   code: string;
   message: string;
   repositories: OssRepo[];
+  /** When it may be tried again (a 409's retry_at), if the server said. */
+  retryAt: string | null;
 }
 
 interface ErrLike {
@@ -170,8 +172,14 @@ export function refusalOf(e: ErrLike): OssRefusal {
     .map((r) => ({ full_name: r.full_name, eligible: !!r.eligible, reasons: Array.isArray(r.reasons) ? r.reasons.map(String) : [], license: r.license ?? "" }));
   const own = (e.message ?? "").trim();
   const sentence = own && !/^Request failed \(/.test(own) && own !== code ? own : "";
-  const message = sentence || REFUSAL_SENTENCES[code] || (e.status === 429 ? "Too many attempts. Wait a while and try again." : "The application was not accepted.");
-  return { code, message, repositories };
+  let message = sentence || REFUSAL_SENTENCES[code] || (e.status === 429 ? "Too many attempts. Wait a while and try again." : "The application was not accepted.");
+  const errObj = body.error && typeof body.error === "object" ? (body.error as Record<string, unknown>) : {};
+  const rawRetry = typeof body.retry_at === "string" ? body.retry_at : typeof errObj.retry_at === "string" ? errObj.retry_at : null;
+  const retryAt = rawRetry && !Number.isNaN(Date.parse(rawRetry)) ? rawRetry : null;
+  if (retryAt && !/\bfrom\b|\bagain\b.*\d/.test(message)) {
+    message += ` You can try again from ${new Date(retryAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}.`;
+  }
+  return { code, message, repositories, retryAt };
 }
 
 /** "public, MIT" style summary for a repository row. */

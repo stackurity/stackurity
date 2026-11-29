@@ -861,7 +861,7 @@ func (s *Store) MarkDigested(ctx context.Context, ids []int64, digestKey string)
 // priority rose above what was announced.
 func (s *Store) IncidentsToAnnounce(ctx context.Context) ([]Incident, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+incidentCols+` FROM incidents i LEFT JOIN teams t ON t.id = i.owner_team_id
-		WHERE i.status = 'open' AND (i.notified_priority = '' OR i.priority < i.notified_priority)
+		WHERE i.status = 'open' AND (i.notified_priority = '' OR i.priority < i.notified_priority) AND `+incidentInPlan+`
 		ORDER BY i.sos DESC, i.priority, i.id LIMIT 10000`)
 	if err != nil {
 		return nil, err
@@ -890,4 +890,29 @@ func uniqueIDs(ids []int64) map[int64]bool {
 		out[id] = true
 	}
 	return out
+}
+
+// incidentInPlan keeps out incidents whose findings are all on assets the
+// plan leaves out (assets.plan_excluded, plan_assets.go): those are not
+// announced or escalated while the plan applies. An incident without
+// findings (a feed stall) is kept.
+const incidentInPlan = `(NOT EXISTS (SELECT 1 FROM findings pf WHERE pf.incident_id = i.id)
+	OR EXISTS (SELECT 1 FROM findings pf JOIN assets pa ON pa.id = pf.asset_id WHERE pf.incident_id = i.id AND NOT pa.plan_excluded))`
+
+// IncidentsOutOfPlan returns which of ids have findings only on assets the
+// plan leaves out, so reminders and escalations skip them.
+func (s *Store) IncidentsOutOfPlan(ctx context.Context, ids []int64) (map[int64]bool, error) {
+	out := map[int64]bool{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.Pool.Query(ctx, `SELECT i.id FROM incidents i WHERE i.id = ANY($1) AND NOT `+incidentInPlan, ids)
+	if err != nil {
+		return nil, err
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	for _, id := range got {
+		out[id] = true
+	}
+	return out, err
 }

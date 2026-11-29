@@ -425,6 +425,9 @@ export interface AssetUsage {
   stale: number;
   /** Kubernetes workloads, which are not counted. */
   workloads: number;
+  /** Assets the plan leaves out (the Open Source plan): kept, but not collected, checked, alerted on or counted. */
+  plan_excluded?: number;
+  plan_excluded_by_kind?: Record<string, number>;
   refused: RefusedAsset[];
   refused_recently: number;
   /** Active (not archived) projects against the project limit. */

@@ -174,3 +174,14 @@ test("Open Source plan: what stops is said before applying", async () => {
   assert.match(html, /What was collected is kept/);
   assert.equal(note({ repository: 1 }, 1), "");
 });
+
+test("Usage: assets the plan leaves out are explained, not counted", () => {
+  const u = usageOf(plan({ plan: "Open Source", allowed_asset_kinds: ["repository"] }));
+  u.plan_excluded = 3;
+  u.plan_excluded_by_kind = { host: 2, image: 1 };
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(usage.UsageDetails, { u })));
+  assert.match(html, /3 assets are not included in your plan/);
+  assert.match(html, /2 servers, 1 container images/);
+  assert.match(html, /not checked\s+against new advisories, no alerts are sent/);
+  assert.doesNotMatch(details(plan()), /not included in your plan/);
+});

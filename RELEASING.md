@@ -73,6 +73,7 @@ Nothing here skips a check; it only stops people from doing by hand what a comma
 - CI green on the release pull request.
 - The release workflow's upgrade, restore, rollback, isolation and vulnerability gates (above), on the tag itself.
 - Release notes exist for the tag and every versioned reference names it.
+- **Stackurity Cloud's GitHub App subscribes to every event in `docs/github-app-manifest.json`** (currently `push` and `repository`). Check the production app's settings on GitHub (Permissions & events → Subscribe to events) before deploying a release that adds one. Without `repository`, a public repository made private keeps its Open Source plan visibility until the next sync of its installation (the cloud's daily re-check drops it from the grant).
 
 ## A patch release
 

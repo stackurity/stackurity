@@ -34,7 +34,9 @@ import (
 func CountsAsMonitored(k model.AssetKind) bool { return k != model.AssetWorkload }
 
 // monitoredWhere selects the monitored assets of workspace $1.
-const monitoredWhere = `workspace_id = $1 AND merged_into IS NULL AND kind <> 'workload'`
+// Assets the plan leaves out (plan_excluded, plan_assets.go) are kept but
+// not counted.
+const monitoredWhere = `workspace_id = $1 AND merged_into IS NULL AND kind <> 'workload' AND NOT plan_excluded`
 
 // ErrAssetLimit matches an *AssetLimitError with errors.Is.
 var ErrAssetLimit = errors.New("monitored-asset limit reached")
@@ -283,6 +285,11 @@ type AssetUsage struct {
 	Stale int64 `json:"stale"`
 	// Workloads are Kubernetes workloads, which are not counted.
 	Workloads int64 `json:"workloads"`
+	// PlanExcluded counts assets the plan leaves out (plan_assets.go), per
+	// kind in PlanExcludedByKind: kept, not collected, evaluated, alerted
+	// on or counted while the plan applies.
+	PlanExcluded       int64            `json:"plan_excluded"`
+	PlanExcludedByKind map[string]int64 `json:"plan_excluded_by_kind"`
 	// Refused lists the most recent new assets refused at the limit.
 	Refused []RefusedAsset `json:"refused"`
 	// RefusedRecently counts refused assets last tried in the past 7 days.
@@ -315,22 +322,30 @@ func (s *Store) AssetUsage(ctx context.Context) (*AssetUsage, error) {
 // sees the organisation's total.
 func (s *Store) WorkspaceAssetUsage(ctx context.Context, ws int64) (*AssetUsage, error) {
 	sys := tenant.System(ctx)
-	u := &AssetUsage{ByKind: map[string]int64{}, Refused: []RefusedAsset{}}
+	u := &AssetUsage{ByKind: map[string]int64{}, Refused: []RefusedAsset{}, PlanExcludedByKind: map[string]int64{}}
 	var err error
 	if u.Limit, err = assetLimit(sys, s.Pool, ws); err != nil {
 		return nil, err
 	}
-	rows, err := s.Pool.Query(sys, `SELECT kind, count(*), count(*) FILTER (WHERE collection_status = 'stale')
+	rows, err := s.Pool.Query(sys, `SELECT kind, count(*) FILTER (WHERE NOT plan_excluded), count(*) FILTER (WHERE collection_status = 'stale' AND NOT plan_excluded),
+		count(*) FILTER (WHERE plan_excluded)
 		FROM assets WHERE workspace_id = $1 AND merged_into IS NULL GROUP BY kind`, ws)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var kind string
-		var n, stale int64
-		if err := rows.Scan(&kind, &n, &stale); err != nil {
+		var n, stale, excluded int64
+		if err := rows.Scan(&kind, &n, &stale, &excluded); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if excluded > 0 {
+			u.PlanExcluded += excluded
+			u.PlanExcludedByKind[kind] = excluded
+		}
+		if n == 0 {
+			continue
 		}
 		if !CountsAsMonitored(model.AssetKind(kind)) {
 			u.Workloads += n

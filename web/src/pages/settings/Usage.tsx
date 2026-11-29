@@ -126,6 +126,21 @@ export function UsageDetails({ u }: { u: AssetUsage }) {
             stopped reporting. Stale assets count until deleted. Delete assets you no longer run to make room.
           </p>
         )}
+        {(u.plan_excluded ?? 0) > 0 && (
+          <Notice kind="info">
+            <strong>
+              {u.plan_excluded} {u.plan_excluded === 1 ? "asset is" : "assets are"} not included in your plan
+            </strong>{" "}
+            (
+            {Object.entries(u.plan_excluded_by_kind ?? {})
+              .map(([k, n]) => `${n} ${(KIND_WORDS[k] ?? k).toLowerCase()}`)
+              .join(", ")}
+            ): nothing new is collected for {u.plan_excluded === 1 ? "it" : "them"}, {u.plan_excluded === 1 ? "it is" : "they are"} not checked
+            against new advisories, no alerts are sent and {u.plan_excluded === 1 ? "it does" : "they do"} not count towards the limit. Everything
+            already collected is kept, and {u.plan_excluded === 1 ? "it resumes" : "they resume"} when your plan includes{" "}
+            {u.plan_excluded === 1 ? "it" : "them"} again.
+          </Notice>
+        )}
         <p className="small muted">
           Kubernetes workloads are not counted{u.workloads > 0 ? ` (${u.workloads} here)` : ""}: they come with their cluster and the images they
           run.

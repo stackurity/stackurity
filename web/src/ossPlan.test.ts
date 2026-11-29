@@ -73,3 +73,15 @@ test("refusals: the contract's shape, the error object's shape, and 409 sentence
 test("plan repositories are shown by name", () => {
   assert.deepEqual(repoNames(["acme/lib#101", "x/y#2"]), ["acme/lib", "x/y"]);
 });
+
+test("a 409's retry_at is said as a date", () => {
+  const r = refusalOf({ status: 409, code: "http_409", message: "Request failed (409 Conflict)", body: { error: "revoked_recently", retry_at: "2026-12-30T00:00:00Z" } });
+  assert.equal(r.code, "revoked_recently");
+  assert.equal(r.retryAt, "2026-12-30T00:00:00Z");
+  assert.match(r.message, /try again from .*2026/);
+  const n = refusalOf({ status: 409, code: "too_many_changes", message: "", body: { error: { code: "too_many_changes", retry_at: "nonsense" } } });
+  assert.equal(n.retryAt, null);
+  // The server's own sentence that already says when is not repeated.
+  const own = refusalOf({ status: 409, code: "revoked_recently", message: "It may apply again from 30 December 2026.", body: { error: { code: "revoked_recently" }, retry_at: "2026-12-30T00:00:00Z" } });
+  assert.equal(own.message, "It may apply again from 30 December 2026.");
+});
