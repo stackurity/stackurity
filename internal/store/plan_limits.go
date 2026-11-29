@@ -92,6 +92,18 @@ type PlanLimits struct {
 	// InactivePauseDays pauses the organisation after that many days
 	// without a sign-in by any member (plan_history.go); 0: never.
 	InactivePauseDays int64 `json:"inactive_pause_days,omitempty"`
+	// AllowedAssetKinds limits new monitored assets to these model asset
+	// kinds (such as "repository"); nil: every kind. Agent enrollment is
+	// refused unless it lists "host".
+	AllowedAssetKinds []string `json:"allowed_asset_kinds,omitempty"`
+	// AllowedRepositories limits new repository assets to these GitHub
+	// repositories, as lower-case "owner/name"; nil: any repository.
+	// The Open Source plan sets it to the public repositories it was
+	// granted for.
+	AllowedRepositories []string `json:"allowed_repositories,omitempty"`
+	// NoEvidencePack: the evidence report and evidence pack are not
+	// included, even when the edition has them (the Open Source plan).
+	NoEvidencePack bool `json:"no_evidence_pack,omitempty"`
 }
 
 // Empty reports whether no limit is set.
@@ -99,7 +111,8 @@ func (l PlanLimits) Empty() bool {
 	return len(l.RuleLimits) == 0 && l.MaxMembers == nil && l.AllowedChannelKinds == nil && !l.OverLimitReadOnly &&
 		l.Plan == "" && l.NextPlan == "" && l.CheckCooldownSeconds == 0 && l.APIRequestsPerHour == 0 && l.SBOMImportsPerMonth == nil &&
 		l.SiteChecksPerMonth == nil && !l.NoSiteCheckAPI &&
-		l.HistoryDays == 0 && l.InactivePauseDays == 0
+		l.HistoryDays == 0 && l.InactivePauseDays == 0 &&
+		l.AllowedAssetKinds == nil && l.AllowedRepositories == nil && !l.NoEvidencePack
 }
 
 func (l PlanLimits) validate() error {
