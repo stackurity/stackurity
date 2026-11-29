@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -48,9 +49,24 @@ type AssetLimitError struct {
 	Kind, Name string
 	// NoCluster: a workload whose cluster is not monitored.
 	NoCluster bool
+	// NotInPlan is set when the plan does not include the asset, whatever
+	// the count (plan_assets.go): NotInPlanKind or NotInPlanRepository.
+	// Plan and NextPlan name the plan and the one to upgrade to;
+	// AllowedKinds is what the plan includes; PublicOnly: it includes
+	// public repositories it was granted for only. Repository is the
+	// asset's GitHub "owner/name" ("" when none) and Why says why that
+	// repository is not included.
+	NotInPlan       string
+	Plan, NextPlan  string
+	AllowedKinds    []string
+	PublicOnly      bool
+	Repository, Why string
 }
 
 func (e *AssetLimitError) Error() string {
+	if e.NotInPlan != "" {
+		return e.notInPlan()
+	}
 	what := "a new asset"
 	if e.Kind != "" {
 		what = fmt.Sprintf("the new %s %q", e.Kind, e.Name)
@@ -65,6 +81,57 @@ func (e *AssetLimitError) Error() string {
 }
 
 func (e *AssetLimitError) Is(target error) bool { return target == ErrAssetLimit }
+
+// notInPlan is the message of a refusal by the plan: "The Open Source plan
+// monitors public repositories only, so nothing is collected for the host
+// "web-1" …".
+func (e *AssetLimitError) notInPlan() string {
+	upgrade := "Upgrade your plan to monitor it."
+	if e.NextPlan != "" {
+		upgrade = "Upgrade to " + e.NextPlan + " to monitor it."
+	}
+	what := fmt.Sprintf("the %s %q", e.Kind, e.Name)
+	if e.NotInPlan == NotInPlanRepository {
+		return fmt.Sprintf("%s includes only the repositories it was granted for, so nothing is collected for %s: %s. "+
+			"What was collected before is kept. Add the repository to the plan from Plan and billing, or %s",
+			planName(e.Plan), what, e.Why, strings.ToLower(upgrade[:1])+upgrade[1:])
+	}
+	kinds := make([]string, 0, len(e.AllowedKinds))
+	for _, k := range e.AllowedKinds {
+		kinds = append(kinds, kindPlural(k))
+	}
+	only := "nothing"
+	if len(kinds) > 0 {
+		only = strings.Join(kinds, ", ") + " only"
+	}
+	if e.PublicOnly && len(e.AllowedKinds) == 1 && e.AllowedKinds[0] == string(model.AssetRepository) {
+		only = "public repositories only"
+	}
+	return fmt.Sprintf("%s monitors %s, so nothing is collected for %s. What was collected before is kept. %s",
+		planName(e.Plan), only, what, upgrade)
+}
+
+func kindPlural(k string) string {
+	switch k {
+	case "host":
+		return "servers"
+	case "repository":
+		return "repositories"
+	case "image":
+		return "container images"
+	case "application":
+		return "applications"
+	case "managed_service":
+		return "cloud services"
+	case "sbom":
+		return "SBOMs"
+	case "cluster":
+		return "Kubernetes clusters"
+	case "workload":
+		return "Kubernetes workloads"
+	}
+	return k
+}
 
 // assetLimitLock serialises the check-and-create of new assets within one
 // workspace (pg_advisory_xact_lock(key, workspace)), so two collectors
@@ -134,7 +201,15 @@ func checkNewAsset(ctx context.Context, tx pgx.Tx, b *model.ObservationBatch) er
 
 // recordRefused remembers a refused asset for the Usage page. It keeps the
 // most recent 200 per workspace.
-func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch) error {
+func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch, refusal error) error {
+	reason := ""
+	var le *AssetLimitError
+	if errors.As(refusal, &le) && le.NotInPlan != "" {
+		reason = le.Error()
+	}
+	if len(reason) > 1000 {
+		reason = strings.ToValidUTF8(reason[:1000], "")
+	}
 	name := b.Asset.Name
 	if len(name) > 500 {
 		name = name[:500]
@@ -144,9 +219,10 @@ func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch) er
 		src = src[:200]
 	}
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO refused_assets AS r (kind, name, source) VALUES ($1, $2, $3)
-			ON CONFLICT (workspace_id, kind, name) DO UPDATE SET attempts = r.attempts + 1, last_refused_at = now(), source = EXCLUDED.source`,
-			string(b.Asset.Kind), name, src); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO refused_assets AS r (kind, name, source, reason) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (workspace_id, kind, name) DO UPDATE SET attempts = r.attempts + 1, last_refused_at = now(), source = EXCLUDED.source,
+			  reason = EXCLUDED.reason`,
+			string(b.Asset.Kind), name, src, reason); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM refused_assets WHERE id IN (
@@ -189,6 +265,9 @@ type RefusedAsset struct {
 	Attempts       int       `json:"attempts"`
 	FirstRefusedAt time.Time `json:"first_refused_at"`
 	LastRefusedAt  time.Time `json:"last_refused_at"`
+	// Reason is why the plan does not include it; empty for a refusal at
+	// the monitored-asset limit.
+	Reason string `json:"reason"`
 }
 
 // AssetUsage is a workspace's monitored assets against its limit.
@@ -266,7 +345,7 @@ func (s *Store) WorkspaceAssetUsage(ctx context.Context, ws int64) (*AssetUsage,
 		return nil, err
 	}
 	u.AtLimit = u.Limit != nil && u.Monitored >= *u.Limit
-	rows, err = s.Pool.Query(sys, `SELECT kind, name, source, attempts, first_refused_at, last_refused_at
+	rows, err = s.Pool.Query(sys, `SELECT kind, name, source, attempts, first_refused_at, last_refused_at, reason
 		FROM refused_assets WHERE workspace_id = $1 ORDER BY last_refused_at DESC LIMIT 50`, ws)
 	if err != nil {
 		return nil, err

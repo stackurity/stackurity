@@ -192,6 +192,8 @@ func TestAssistantTools(t *testing.T) {
 type writeAPI struct {
 	reqs []string
 	role string
+	// usage answers GET /api/v1/usage ("" for the default answer).
+	usage string
 }
 
 func (f *writeAPI) Do(_ context.Context, method, path string, body io.Reader, _ map[string]string, out any) error {
@@ -202,6 +204,8 @@ func (f *writeAPI) Do(_ context.Context, method, path string, body io.Reader, _ 
 	f.reqs = append(f.reqs, strings.TrimSpace(method+" "+path+" "+string(b)))
 	var resp string
 	switch {
+	case path == "/api/v1/usage" && f.usage != "":
+		resp = f.usage
 	case path == "/api/v1/auth/me":
 		resp = `{"user":{"id":5,"email":"me@x.io"},"role":"` + f.role + `","project_role":""}`
 	case strings.HasPrefix(path, "/api/v1/projects/") && method == "GET":
@@ -337,6 +341,19 @@ func TestWriteToolsNeedConfirmation(t *testing.T) {
 	callTool(t, s, "create_enrollment", map[string]any{"servers": 1.0, "check_apps": false, "confirm": pv["confirm"]})
 	if w := api.writes(); len(w) != 2 || !strings.Contains(w[1], `"discover_apps":false`) {
 		t.Errorf("create_enrollment without apps sent %v", w)
+	}
+	// A plan without servers (the Open Source plan): the preview says so
+	// and nothing is sent.
+	api = &writeAPI{role: "admin", usage: `{"plan":{"plan":"Open Source","next_plan":"Team","allowed_asset_kinds":["repository"]}}`}
+	s = &Server{API: api, BaseURL: "http://stk.internal:8080", AllowWrites: true}
+	if out := callTool(t, s, "create_enrollment", map[string]any{"servers": 1.0}); !strings.Contains(fmt.Sprint(out["error"]), "Open Source plan does not include servers") ||
+		len(api.writes()) != 0 {
+		t.Errorf("create_enrollment on a plan without servers: %v, writes %v", out, api.writes())
+	}
+	api = &writeAPI{role: "admin", usage: `{"plan":{"plan":"Team","allowed_asset_kinds":null}}`}
+	s = &Server{API: api, BaseURL: "http://stk.internal:8080", AllowWrites: true}
+	if out := callTool(t, s, "create_enrollment", map[string]any{"servers": 1.0}); out["status"] != "preview" {
+		t.Errorf("create_enrollment on a plan with servers: %v", out)
 	}
 	api = &writeAPI{role: "engineer"}
 	s = &Server{API: api, AllowWrites: true}

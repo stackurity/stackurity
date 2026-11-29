@@ -94,13 +94,16 @@ type PlanLimits struct {
 	InactivePauseDays int64 `json:"inactive_pause_days,omitempty"`
 	// AllowedAssetKinds limits new monitored assets to these model asset
 	// kinds (such as "repository"); nil: every kind. Agent enrollment is
-	// refused unless it lists "host".
-	AllowedAssetKinds []string `json:"allowed_asset_kinds,omitempty"`
+	// refused unless it lists "host". Not omitempty, here and in
+	// AllowedRepositories: an empty list (nothing included) must not come
+	// back from the database as nil (no limit).
+	AllowedAssetKinds []string `json:"allowed_asset_kinds"`
 	// AllowedRepositories limits new repository assets to these GitHub
-	// repositories, as lower-case "owner/name"; nil: any repository.
+	// repositories, as "owner/name#<GitHub repository id>" in lower case
+	// (the id decides; plan_assets.go); nil: any repository.
 	// The Open Source plan sets it to the public repositories it was
 	// granted for.
-	AllowedRepositories []string `json:"allowed_repositories,omitempty"`
+	AllowedRepositories []string `json:"allowed_repositories"`
 	// NoEvidencePack: the evidence report and evidence pack are not
 	// included, even when the edition has them (the Open Source plan).
 	NoEvidencePack bool `json:"no_evidence_pack,omitempty"`
@@ -155,7 +158,7 @@ func (l PlanLimits) validate() error {
 			return fmt.Errorf("allowed_channel_kinds: unknown kind %q (one of %s): %w", k, strings.Join(ChannelKinds, ", "), ErrInvalid)
 		}
 	}
-	return nil
+	return validateAllowedAssets(l)
 }
 
 // ErrPlanLimit matches a *PlanLimitError with errors.Is.
@@ -309,6 +312,14 @@ type PlanUsage struct {
 	// HistoryDays and InactivePauseDays are the plan's (0: none).
 	HistoryDays       int64 `json:"history_days"`
 	InactivePauseDays int64 `json:"inactive_pause_days"`
+	// AllowedAssetKinds: the kinds of asset the plan monitors; nil: every
+	// kind. AllowedRepositories: the GitHub repositories it monitors, as
+	// "owner/name#<id>"; nil: any. Hosts (agents) need "host".
+	AllowedAssetKinds   []string `json:"allowed_asset_kinds"`
+	AllowedRepositories []string `json:"allowed_repositories"`
+	// EvidencePack: whether the plan includes the evidence report and pack
+	// (when the edition has them).
+	EvidencePack bool `json:"evidence_pack"`
 }
 
 // planUsage counts what workspace ws's plan limits apply to; nil when it
@@ -350,6 +361,7 @@ func (s *Store) planUsage(ctx context.Context, ws int64) (*PlanUsage, error) {
 	u.Members.Limit = l.MaxMembers
 	u.CheckCooldownSeconds, u.APIRequestsPerHour, u.SBOMImports.Limit = l.CheckCooldownSeconds, l.APIRequestsPerHour, l.SBOMImportsPerMonth
 	u.HistoryDays, u.InactivePauseDays = l.HistoryDays, l.InactivePauseDays
+	u.AllowedAssetKinds, u.AllowedRepositories, u.EvidencePack = l.AllowedAssetKinds, l.AllowedRepositories, !l.NoEvidencePack
 	u.SiteChecks.Limit, u.SiteCheckAPI = l.SiteChecksPerMonth, !l.NoSiteCheckAPI
 	if err := s.Pool.QueryRow(sys, `SELECT
 		COALESCE((SELECT used FROM plan_allowances WHERE workspace_id = $1 AND kind = 'sbom_imports'

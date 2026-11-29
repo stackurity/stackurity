@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -64,6 +65,13 @@ var (
 	// ws; nil leaves the licence editions (license.SelfHostedOffer) and
 	// asks hasFeatureIn. Used by plan_required errors and GET /plan/options.
 	editionPlanOffer func(s *Server, r *http.Request, ws int64, f license.Feature, o *license.Offer) (bool, error)
+	// editionGitHubRepoEvent runs after the core has handled a verified
+	// GitHub App delivery that can change what a repository is (see
+	// GitHubRepoEvent), with ctx in the installation's workspace; nil does
+	// nothing. Stackurity Cloud re-checks the repositories of an Open
+	// Source plan grant at once. An error makes GitHub deliver the event
+	// again, so it should fail only when trying again can help.
+	editionGitHubRepoEvent func(s *Server, ctx context.Context, ev GitHubRepoEvent) error
 	// reportWatermark is the line every report and export carries while the
 	// organisation's report mode is trial (reportmode.go). An edition that
 	// sets trial mode may name itself here.

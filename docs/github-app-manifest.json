@@ -18,6 +18,7 @@
     "metadata": "read"
   },
   "default_events": [
-    "push"
+    "push",
+    "repository"
   ]
 }

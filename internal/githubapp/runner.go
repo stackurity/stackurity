@@ -211,7 +211,7 @@ func (r *Runner) Sync(ctx context.Context, installationID int64) error {
 		}
 		cfg, _ := json.Marshal(IntegrationConfig{InstallationID: installationID, RepositoryID: rp.ID, FullName: rp.FullName})
 		list = append(list, store.GitHubRepo{ID: rp.ID, FullName: rp.FullName, DefaultBranch: rp.DefaultBranch,
-			GitURL: gitrepo.NormalizeURL(url), Config: cfg})
+			Private: rp.Private, GitURL: gitrepo.NormalizeURL(url), Config: cfg})
 	}
 	sched := r.Schedule
 	if sched <= 0 {

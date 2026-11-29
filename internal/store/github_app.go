@@ -252,6 +252,9 @@ type GitHubRepo struct {
 	ID            int64
 	FullName      string
 	DefaultBranch string
+	// Private: GitHub lists it as private or internal (a plan that
+	// includes public repositories only does not include it).
+	Private bool
 	// GitURL is the normalised git-url identity its asset has (the same as
 	// a CI scan's or a Git integration's), to tell whether it is already
 	// monitored.
@@ -343,8 +346,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			k, seen := have[r.ID]
 			if seen && k.integration == nil && !k.removed {
 				// Left out on purpose: its integration was deleted.
-				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3 WHERE id = $1`,
-					k.id, r.FullName, clip(r.DefaultBranch, 255)); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, private = $4 WHERE id = $1`,
+					k.id, r.FullName, clip(r.DefaultBranch, 255), r.Private); err != nil {
 					return err
 				}
 				continue
@@ -352,8 +355,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			if seen && k.integration != nil {
 				// Known: refresh its name and branch; granted again after a
 				// removal, switch it back on and scan it.
-				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3,
-					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255)); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, private = $4,
+					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), r.Private); err != nil {
 					return err
 				}
 				if k.removed {
@@ -404,11 +407,11 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			}
 			if seen {
 				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, integration_id = $4,
-					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), inID); err != nil {
+					private = $5, removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), inID, r.Private); err != nil {
 					return err
 				}
-			} else if _, err := tx.Exec(ctx, `INSERT INTO github_app_repositories (installation_id, repository_id, full_name, default_branch, integration_id)
-				VALUES ($1, $2, $3, $4, $5)`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID); err != nil {
+			} else if _, err := tx.Exec(ctx, `INSERT INTO github_app_repositories (installation_id, repository_id, full_name, default_branch, integration_id, private)
+				VALUES ($1, $2, $3, $4, $5, $6)`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID, r.Private); err != nil {
 				return err
 			}
 			if room > 0 {
@@ -627,4 +630,22 @@ func (s *Store) ScanSoon(ctx context.Context, integrationID int64, delay time.Du
 		DO UPDATE SET run_at = LEAST(jobs.run_at, EXCLUDED.run_at), requeue = jobs.requeue OR jobs.locked_at IS NOT NULL`,
 		integrationID, delay.Seconds())
 	return err
+}
+
+// SetGitHubRepoState records what a GitHub repository event says about a
+// repository of an installation in the context's workspace: its name and
+// whether it is private. It reports whether the repository is known.
+// Removal, transfer and deletion are the sync's (what is granted comes from
+// GitHub's API, not the payload); this only keeps a plan that includes
+// public repositories from trusting an old visibility until then.
+func (s *Store) SetGitHubRepoState(ctx context.Context, installationID, repoID int64, fullName string, private bool) (bool, error) {
+	if len(fullName) < 3 || len(fullName) > 200 {
+		return false, fmt.Errorf("repository name must be 3 to 200 characters: %w", ErrInvalid)
+	}
+	tag, err := s.Pool.Exec(ctx, `UPDATE github_app_repositories SET full_name = $3, private = $4
+		WHERE installation_id = $1 AND repository_id = $2`, installationID, repoID, fullName, private)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
