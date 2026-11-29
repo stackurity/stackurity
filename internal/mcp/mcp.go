@@ -509,7 +509,8 @@ var tools = map[string]tool{
 	"list_leaks": {
 		description: "Keys, tokens and passwords found written in an asset's files (leaked keys), most severe first: the kind " +
 			"of key, the file and line, the setting it was assigned to, a masked preview, exposure (served: in a file the " +
-			"web server may send to anyone; world_readable: every account on the host can read it) and why: one line saying why " +
+			"web server may send to anyone; world_readable: every account on the host can read it; git_history: deleted from " +
+			"a repository's files but still in its Git history, which every clone has) and why: one line saying why " +
 			"it has its severity and what to do. Low and medium are mostly keys kept in configuration " +
 			"files, where they belong; severity critical,high returns what needs action. The value itself is never " +
 			"stored or shown. The fix is to rotate the key (revoke it and issue a new one), then remove it from the file. " +

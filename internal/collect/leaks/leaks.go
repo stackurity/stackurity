@@ -14,8 +14,10 @@ import (
 	"crypto/pbkdf2"
 	"crypto/sha256"
 	"encoding/hex"
+	"hash/fnv"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/stackurity/stackurity/internal/model"
@@ -90,6 +92,23 @@ func Grade(l *Leak, exposure string, onHost bool) {
 		if exposure == model.ExposureWorldReadable || AIProvider(l.Rule, l.Name) != "" {
 			l.Severity = medium
 		}
+	}
+}
+
+// GradeHistory grades a leak found only in an earlier version of a
+// repository's files: one step below its own severity (critical becomes
+// high, high medium, medium and low low). It is out of the files, so it
+// spreads no further, but every clone still has it, so it still needs
+// rotating; a critical one still raises an alert.
+func GradeHistory(l *Leak) {
+	l.Exposure = model.ExposureGitHistory
+	switch l.Severity {
+	case critical:
+		l.Severity = high
+	case high:
+		l.Severity = medium
+	default:
+		l.Severity = low
 	}
 }
 
@@ -216,6 +235,26 @@ var rules = []rule{
 	{id: "password-assignment", title: "Password or key in configuration", severity: high, config: true, named: true,
 		re: regexp.MustCompile(`['"$](` + credName + `)['"]?\s*(?:=>|=)\s*['"]([^'"]{8,})['"]`)},
 }
+
+// RulesVersion identifies the detection rules and the checks that drop
+// placeholders: a result kept from an earlier scan (the old file versions a
+// repository's history scan read) is reused only while it is the same.
+func RulesVersion() string { return rulesVersion }
+
+// The rules are public code, not secrets: a fast non-cryptographic hash
+// tells versions apart.
+var rulesVersion = func() string {
+	h := fnv.New64a()
+	for _, r := range rules {
+		h.Write([]byte(r.id + "\x00" + r.severity + "\x00" + r.re.String() + "\x00" + r.hint + "\x00"))
+		if r.config {
+			h.Write([]byte{1})
+		}
+	}
+	h.Write([]byte(strings.Join(placeholders, "\x00") + fingerprintSalt))
+	h.Write([]byte(valuecheck.Checker))
+	return strconv.FormatUint(h.Sum64(), 16)
+}()
 
 // MaxPerFile bounds the leaks reported from one file: a file with more is
 // a key list or a dump, and the first ones say enough.

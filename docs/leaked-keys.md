@@ -48,6 +48,7 @@ Keeping keys in a `.env` or other configuration file on the server, out of the c
 | An AI provider's key (OpenAI, Anthropic, Gemini, OpenRouter, Groq, xAI, Hugging Face, or a setting named for Mistral, DeepSeek, Cohere, LiteLLM and others) in a configuration file, whoever can read it | none or `world_readable` | medium |
 | Any other key or password in a configuration file only its owner can read | none | low |
 | Anything committed to a repository, `.env` included | none | its own (above) |
+| A key deleted from a repository's files but still in its Git history ([below](#git-history-connected-repositories)) | `git_history` | one step below its own |
 
 AI providers' keys are medium rather than low because a stolen one is resold and runs up the provider's bill within hours (LLMjacking), and few of them can be limited to one address. A configuration file is still the right place for one, so it raises no alert either; being medium, it gets a rotate-by date (30 days by default, see [Due](#rotating-a-leak)) and counts with the medium leaks.
 
@@ -69,7 +70,17 @@ leak: critical GitHub token ghp_…2Qex at src/deploy.js:12
 
 `stackurity scan --fail-on-leak high` exits with status 3 when a leak of that severity or higher is found, to stop a pipeline. It needs no server, so it also works with `--output`. `stackurity scan --no-leaks` turns the scan off. Repositories the server clones (Settings → Repositories, the GitHub App) are scanned the same way, on the cloned branch.
 
-Only the files as they are now are read, not the repository's history: a key committed and then deleted is not found, though it still needs rotating.
+`stackurity scan` reads only the files as they are now. Repositories the server clones are also checked through their Git history, below.
+
+## Git history (connected repositories)
+
+A key deleted from a repository's files is still in the earlier version of the file, in the repository's history, and everyone with access to the repository, and every clone, can still read it. So for every repository the server clones (Settings → Repositories, the GitHub App, a connected GitLab group), each scan also reads every earlier version of every file on every branch:
+
+- Only the commits and the list of files are cloned; each old file version is then fetched by its id, and only once: the server keeps which versions it has read (their ids, and the fingerprints and masked previews of what was found in them, never a value) in its work directory, so a later scan reads only what was pushed since. New detection rules read them all again.
+- The same files are left out as from the current files (dependencies, tests, lockfiles, binaries), and so are versions over 1 MiB.
+- A key still in the files is reported there, once. One found only in the history has the exposure `git_history` ("Only in Git history"), the path it had, and a severity one step below its own: critical becomes high (so it still raises an alert), high medium, medium and low low.
+- Each scan reports the whole history's leaks, so one removed by rewriting the history (git filter-repo) is resolved as gone at the next scan. A scan that did not read the history to the end (more than 50,000 old file versions, the 6-minute limit, a server that will not send versions by id) adds what it found, says why on the asset (`history_reason`), and resolves none of the history's leaks.
+- Rewriting the history does not reach clones already made: rotating the key is the fix. Marking a history leak rotated dismisses it with a note, since every later scan still sees the old key there and none can verify it gone.
 
 ## Keeping a line out
 
