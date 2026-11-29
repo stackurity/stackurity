@@ -14,8 +14,10 @@ import (
 	"crypto/pbkdf2"
 	"crypto/sha256"
 	"encoding/hex"
+	"hash/fnv"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/stackurity/stackurity/internal/model"
@@ -239,8 +241,10 @@ var rules = []rule{
 // repository's history scan read) is reused only while it is the same.
 func RulesVersion() string { return rulesVersion }
 
+// The rules are public code, not secrets: a fast non-cryptographic hash
+// tells versions apart.
 var rulesVersion = func() string {
-	h := sha256.New()
+	h := fnv.New64a()
 	for _, r := range rules {
 		h.Write([]byte(r.id + "\x00" + r.severity + "\x00" + r.re.String() + "\x00" + r.hint + "\x00"))
 		if r.config {
@@ -249,7 +253,7 @@ var rulesVersion = func() string {
 	}
 	h.Write([]byte(strings.Join(placeholders, "\x00") + fingerprintSalt))
 	h.Write([]byte(valuecheck.Checker))
-	return hex.EncodeToString(h.Sum(nil))[:16]
+	return strconv.FormatUint(h.Sum64(), 16)
 }()
 
 // MaxPerFile bounds the leaks reported from one file: a file with more is
