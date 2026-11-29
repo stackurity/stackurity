@@ -6,6 +6,14 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.43
+
+### Added
+
+- **GeoServer is identified and matched against NVD.** The agent reads GeoServer's release from `META-INF/maven/org.geoserver/gs-main/pom.properties` in its `WEB-INF/lib/gs-main-<release>.jar`, deployed in Tomcat or Jetty, unpacked or as a `.war` file, on servers and in images, and also in the `webapps` directory of GeoServer's binary distribution (`/usr/share/geoserver*`, `/opt/geoserver*`). It is reported as `pkg:generic/geoserver` and matched against NVD's records for `geoserver:geoserver` and `osgeo:geoserver`, which include the actively exploited CVE-2024-36401 and CVE-2025-58360, without needing the Java stack pack. The GeoServer flaws CISA added to its Known Exploited Vulnerabilities catalogue on 27 November 2026 (CVE-2026-120705, CVE-2026-129243; fixed in 2.27.7, 2.28.6 and 3.0.2) are matched once NVD records their affected versions, and every GeoServer row says so until then. See [Java web applications](docs/compatibility.md#java-web-applications).
+- **Leaked keys are now also found in connected repositories' Git history.** A key deleted from a repository's files is still in the earlier version of the file, and every clone has it. Each scan of a repository the server clones (Settings → Repositories, the GitHub App, GitLab groups) now also reads every earlier version of every file on every branch. Only commits and file lists are cloned, and each old file version is fetched once: later scans read only what was pushed since. A key found only in the history is shown as "Only in Git history" (exposure `git_history`), one severity step below its own, so a critical key still raises an alert. Marking one rotated dismisses it with a note, since the old key stays in the history. A scan that could not read the whole history says why on the asset and keeps the history's leaks open. See [Leaked keys](docs/leaked-keys.md#git-history-connected-repositories).
+- **Servers running the kernel NFS server with NFSv4.1 or 4.2 sessions are flagged (NFS2Root).** NFS2Root (CVE-2026-99362, November 2026) lets a client that reaches TCP port 2049 become root on a kernel without the fix. The kernel package's CVE finding already says whether the fix is installed; the new `kernel-nfsd-v4-sessions` risky setting (medium) says where nfsd actually serves NFSv4.1 or 4.2, read from `/proc/fs/nfsd`, with how to limit port 2049 or turn those versions off until the patched kernel runs. NFS2Root is also in the threat catalogue, so `threat_check` and threat notices report it from the kernel CVE. See [Risky settings](docs/config-checks.md#kernel-nfs-server-nfs2root).
+
 ## 0.20.42
 
 ### Fixed
