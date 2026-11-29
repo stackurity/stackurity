@@ -56,6 +56,12 @@ func TestEmbedded(t *testing.T) {
 		// setting of its own, not a sign that nginx2root is there.
 		t.Errorf("Find(CVE-2026-123007) = %+v, %v", n, ok)
 	}
+	// NFS2Root is found from its kernel CVE alone: nfsd running with
+	// NFSv4.1 sessions is a risky setting of its own, also on a patched kernel.
+	nf, ok := c.Find("NFS2Root")
+	if !ok || nf.ID != "nfs2root" || nf.Kind != KindDisclosedVuln || strings.Join(nf.Detects.CVEs, ",") != "CVE-2026-99362" || len(nf.Detects.ConfigRules) != 0 {
+		t.Errorf("Find(NFS2Root) = %+v, %v", nf, ok)
+	}
 	// Found from its CVE wherever Brotli is: distribution packages, Node.js
 	// (packaged or not), Go modules and Python packages.
 	br, ok := c.Find("Node2Shell")
