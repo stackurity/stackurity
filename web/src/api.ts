@@ -1538,6 +1538,8 @@ export interface Integration {
   last_success: string | null;
   last_error: string;
   created_at: string;
+  /** The organisation's plan leaves out what it collects (the Open Source plan): it does not run until the plan includes it. */
+  plan_paused?: boolean;
 }
 
 // --- Stage 2: vulnerability, version and lifecycle intelligence
