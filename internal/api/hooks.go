@@ -97,6 +97,9 @@ func ssoRequiredForToken(w http.ResponseWriter, what string) {
 
 // hasFeatureIn reports whether paid feature f is on for workspace ws.
 func (s *Server) hasFeatureIn(r *http.Request, ws int64, f license.Feature) (bool, error) {
+	if s.withheld(r.Context(), ws, f) {
+		return false, nil
+	}
 	if editionHasFeature != nil {
 		return editionHasFeature(s, r, ws, f)
 	}
