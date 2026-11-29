@@ -10,7 +10,8 @@ import { absTime, assetKindLabel, durationDays, humanize, percent, plural, utcDa
 import { NOT_REMEDIATION_KINDS, RESOLUTION_KIND_LABEL } from "../resolution";
 import { PriorityBadge, SeverityBadge, StateBadge } from "../components/Badge";
 import { Table, type Column } from "../components/Table";
-import { Card, ErrorBox, GoodToKnow, KeyValues, Loading, PageHeader } from "../components/ui";
+import { Card, ErrorBox, GoodToKnow, KeyValues, Loading, Notice, PageHeader } from "../components/ui";
+import { errorView } from "../errors";
 import { TrialBanner, TrialMore } from "../components/Trial";
 import { EvidencePackPanel } from "../components/EvidencePack";
 import { countExport } from "../usage";
@@ -175,7 +176,14 @@ function EvidenceReportPage() {
         </ul>
       </GoodToKnow>
 
-      <ErrorBox error={res.error} title="Could not build the report" />
+      {res.error?.code === "plan_required" ? (
+        // The plan does not include the evidence report (the Open Source plan): say so, and where plans are.
+        <Notice kind="info">
+          {errorView(res.error).text} <Link to="/settings/billing">Plan and billing</Link>
+        </Notice>
+      ) : (
+        <ErrorBox error={res.error} title="Could not build the report" />
+      )}
       <TrialBanner trial={r?.trial} />
       {!r && !res.error && <Loading />}
       {r && <ReportBody r={r} from={from} />}

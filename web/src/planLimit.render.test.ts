@@ -135,3 +135,42 @@ test("history window: what is left out, and the plan for all of it", () => {
   assert.match(html, /open issues are always shown/);
   assert.match(html, /Upgrade to Starter for full history/);
 });
+
+test("Usage on the Open Source plan: what it monitors, its repositories, and why assets were refused", () => {
+  const p = plan({ plan: "Open Source", next_plan: "Team", allowed_asset_kinds: ["repository"], allowed_repositories: ["acme/lib#101"], evidence_pack: false });
+  const u = usageOf(p);
+  u.refused = [
+    {
+      kind: "host",
+      name: "web-1",
+      source: "linux-agent",
+      attempts: 2,
+      first_refused_at: "2026-11-29T00:00:00Z",
+      last_refused_at: "2026-11-30T00:00:00Z",
+      reason: "The Open Source plan monitors public repositories only, so nothing is collected for the host \"web-1\".",
+    },
+    { kind: "image", name: "nginx", source: "", attempts: 1, first_refused_at: "2026-11-29T00:00:00Z", last_refused_at: "2026-11-30T00:00:00Z" },
+  ];
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(usage.UsageDetails, { u })));
+  assert.match(html, /Monitored on this plan: repositories \(the repositories below\)/);
+  assert.match(html, /servers cannot be enrolled/);
+  assert.match(html, /Repositories: acme\/lib\./);
+  assert.doesNotMatch(html, /#101/);
+  assert.match(html, /evidence report and evidence pack are not included/);
+  assert.match(html, /Assets refused/);
+  assert.match(html, /monitors public repositories only, so nothing is collected for the host/);
+  assert.match(html, /the asset limit was reached/);
+  // Without those limits, the card reads as before.
+  assert.doesNotMatch(details(plan()), /Monitored on this plan|Assets refused</);
+});
+
+test("Open Source plan: what stops is said before applying", async () => {
+  const oss = (await vite.ssrLoadModule("/src/pages/settings/OpenSourcePlan.tsx")) as Record<string, ComponentType<any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { whatStops } = (await vite.ssrLoadModule("/src/ossPlan.ts")) as typeof import("./ossPlan.ts");
+  const note = (byKind: Record<string, number>, picked: number) => renderToStaticMarkup(h(oss.WhatStopsNote, { stops: whatStops(byKind, picked) }));
+  const html = note({ host: 2, image: 1, repository: 3 }, 1);
+  assert.match(html, /Nothing new is collected for 2 servers, 1 container image, and agents cannot be enrolled/);
+  assert.match(html, /Repositories you do not pick stop being collected too/);
+  assert.match(html, /What was collected is kept/);
+  assert.equal(note({ repository: 1 }, 1), "");
+});

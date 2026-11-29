@@ -410,6 +410,8 @@ export interface RefusedAsset {
   attempts: number;
   first_refused_at: string;
   last_refused_at: string;
+  /** Why the plan does not include it (its kind, or that repository); empty for a refusal at the asset limit. */
+  reason?: string;
 }
 
 /** GET /usage: monitored assets against the organisation's limit (docs/asset-limits.md). */
@@ -471,6 +473,12 @@ export interface PlanUsage {
   history_days: number;
   /** Paused after this many days without a sign-in; 0: never. */
   inactive_pause_days: number;
+  /** The kinds of asset the plan monitors; null (or absent): every kind. Without "host", servers cannot be enrolled. */
+  allowed_asset_kinds?: string[] | null;
+  /** The GitHub repositories it monitors, as "owner/name#<id>"; null (or absent): any. */
+  allowed_repositories?: string[] | null;
+  /** Whether the evidence report and pack are included (absent: yes). */
+  evidence_pack?: boolean;
 }
 
 /**
@@ -508,7 +516,9 @@ export type BillingStatus =
   | "cancelling"
   | "cancelled"
   /** On the hosted Free plan (its limits instead of read-only). */
-  | "free";
+  | "free"
+  /** On the Open Source plan (public repositories, Team features). */
+  | "oss";
 
 /** GET /billing (admins, hosted edition). */
 export interface Billing {
@@ -4377,6 +4387,8 @@ export class ApiError extends Error {
   data?: Record<string, unknown>;
   /** The call that failed, as "GET /billing", for error reports (clientErrors.ts). */
   request?: string;
+  /** The whole answer, for refusals that carry more than the error object (the Open Source plan's per-repository reasons). */
+  body?: unknown;
   constructor(status: number, code: string, message: string, details: string[] = [], data?: Record<string, unknown>) {
     super(message);
     this.status = status;
@@ -4476,6 +4488,7 @@ async function request<T>(method: string, path: string, body?: unknown, opts?: {
       err as Record<string, unknown> | undefined,
     );
     failed.request = `${method} ${path}`;
+    failed.body = data;
     throw failed;
   }
   return data as T;
