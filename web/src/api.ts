@@ -2721,7 +2721,7 @@ export interface Leak {
   name: string;
   preview: string;
   severity: "critical" | "high" | "medium" | "low";
-  exposure: "" | "served" | "world_readable";
+  exposure: "" | "served" | "world_readable" | "git_history";
   status: "open" | "resolved";
   resolution: "" | "gone" | "dismissed";
   resolution_note: string;
@@ -2773,6 +2773,10 @@ export interface LeakScan {
   reason: string;
   found: number;
   scanned_at: string;
+  /** The scan also read every earlier version of the files (a repository's Git history). */
+  history_checked: boolean;
+  /** Why the history was not read to the end; empty when it was, or was not scanned. */
+  history_reason: string;
 }
 
 export interface LeakList extends List<Leak> {
