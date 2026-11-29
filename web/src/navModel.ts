@@ -175,6 +175,7 @@ export const TABS: Record<Tabbed, { label: string; tabs: TabLink[] }> = {
       { to: "/admin/coverage-gaps", label: "Coverage gaps", instanceAdmin: true },
       { to: "/admin/trust-badges", label: "Trust badges", instanceAdmin: true, trustBadge: true },
       { to: "/admin/trials", label: "Customers", instanceAdmin: true, billing: true },
+      { to: "/admin/open-source", label: "Open Source plan", instanceAdmin: true, billing: true },
       { to: "/admin/feedback", label: "Feedback", instanceAdmin: true, feedbackQueue: true },
       { to: "/admin/packs", label: "Stack packs", instanceAdmin: true },
       { to: "/admin/license", label: "Licence", instanceAdmin: true },

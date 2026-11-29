@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -390,13 +391,26 @@ type PlanFunc func(ctx context.Context) Edition
 type Gate struct {
 	Licence *Holder
 	Plan    PlanFunc
+	// Withheld, when set, lists the features the plan of the workspace in
+	// ctx leaves out whatever its edition: Has answers false for them.
+	// Stackurity Cloud's Open Source plan withholds EvidenceFeatures
+	// (store plan limit no_evidence_pack). Nil withholds nothing.
+	Withheld func(ctx context.Context) []Feature
 }
+
+// EvidenceFeatures are what a plan without the evidence pack withholds:
+// the evidence report and pack, and the Compliance add-on (its framework
+// evidence and the compliance connectors).
+var EvidenceFeatures = []Feature{EvidenceReport, ComplianceAddon}
 
 // Has reports whether the feature is on for the workspace in ctx. An
 // add-on on the licence is on for every workspace whose plan is a paid
 // edition (on Stackurity Cloud the organisation's plan decides instead).
 func (g *Gate) Has(ctx context.Context, f Feature) bool {
 	if g == nil || g.Licence == nil {
+		return false
+	}
+	if g.Withheld != nil && slices.Contains(g.Withheld(ctx), f) {
 		return false
 	}
 	st := g.Licence.Status()
@@ -440,6 +454,39 @@ func (g *Gate) Edition(ctx context.Context) Edition {
 		e = Min(e, g.Plan(ctx))
 	}
 	return e
+}
+
+// CachedWithheld turns a lookup of the features the current workspace's
+// plan withholds into a Gate.Withheld, caching each answer briefly. An
+// error withholds EvidenceFeatures (fail closed) and is not cached; system
+// scope withholds nothing.
+func CachedWithheld(lookup func(ctx context.Context) ([]Feature, error), ttl time.Duration) func(ctx context.Context) []Feature {
+	type entry struct {
+		f  []Feature
+		at time.Time
+	}
+	var mu sync.Mutex
+	cache := map[int64]entry{}
+	return func(ctx context.Context) []Feature {
+		ws, ok := tenant.Workspace(ctx)
+		if !ok {
+			return nil
+		}
+		mu.Lock()
+		e, hit := cache[ws]
+		mu.Unlock()
+		if hit && time.Since(e.at) < ttl {
+			return e.f
+		}
+		f, err := lookup(ctx)
+		if err != nil {
+			return EvidenceFeatures
+		}
+		mu.Lock()
+		cache[ws] = entry{f, time.Now()}
+		mu.Unlock()
+		return f
+	}
 }
 
 // CachedPlan turns a lookup of the current workspace's plan ("inherit",

@@ -757,6 +757,8 @@ Enrollment codes that can still be used. With `?fleet=1`, fleet codes made in th
 
 Creates an enrollment code, returned once: `label`, `environment`, `app_dirs`, `discover_apps`, `uses` (1–500, default 1), `ttl_hours` (1–720, default 24) and `project_id` (hosts enrolled with it, and the assets their agent reports, join that project when first created).
 
+On a plan that does not include servers (`allowed_asset_kinds` without `host`, such as Stackurity Cloud's Open Source plan) it is refused with `403 plan_required`, and so is redeeming a code made before (`POST /enroll`; the code is not used up).
+
 With `"fleet": true` it creates a **fleet code** for many servers: `uses` up to 1,000 and `ttl_hours` up to 2,160 (90 days), both required (no defaults). It is stored and redeemed like any other code (only its SHA-256 hash is kept) and is exchanged for one collector token per host. Creation, each use and revocation are in the audit log (`enrollment.create`, `enrollment.redeem`, `enrollment.revoke`, with `fleet` in the details).
 
 ### `GET /enrollments/{id}/uses`
@@ -2893,7 +2895,7 @@ The organisation's paid features: `edition`, `included` and `not_included` (each
 
 **Who:** viewer (organisation-wide)
 
-[Monitored assets](asset-limits.md) against the organisation's limits: `monitored`, `limit` (null: none), `at_limit`, `by_kind`, `stale`, `workloads` (not counted), `refused` and `refused_recently`; `projects`, `project_limit`, `projects_at_limit`; `read_only` (`since`, `reason`; null when not), `report_mode` (`full` or `trial`) and `plan`: the [plan limits](asset-limits.md#plan-limits) and their use (`plan`, `next_plan`, `rules` with `used` and `limit` per kind, `members`, `allowed_channel_kinds`, `read_only_projects`, `sbom_imports`, `site_checks` and `site_check_api`, `check_again_cooldown_seconds`, `api_requests_per_hour`, `history_days`, `inactive_pause_days`), or null when there are none.
+[Monitored assets](asset-limits.md) against the organisation's limits: `monitored`, `limit` (null: none), `at_limit`, `by_kind`, `stale`, `workloads` (not counted), `refused` and `refused_recently`; `projects`, `project_limit`, `projects_at_limit`; `read_only` (`since`, `reason`; null when not), `report_mode` (`full` or `trial`) and `plan`: the [plan limits](asset-limits.md#plan-limits) and their use (`plan`, `next_plan`, `rules` with `used` and `limit` per kind, `members`, `allowed_channel_kinds`, `read_only_projects`, `sbom_imports`, `site_checks` and `site_check_api`, `check_again_cooldown_seconds`, `api_requests_per_hour`, `history_days`, `inactive_pause_days`, `allowed_asset_kinds` and `allowed_repositories` (null: no such limit), `evidence_pack`), or null when there are none. Each `refused` entry has `reason`: why the plan does not include it, empty for a refusal at the asset limit.
 
 ## Automatic fixes
 
@@ -3087,6 +3089,24 @@ The organisation's plan: status (`trial`, `trial_ended`, `awaiting_payment`, `ac
 
 `plan_id`, `extra_assets`, `country` (asked once; decides the currency), `billing_details` (`legal_name`, `address`, `state`, `tax_id`: required with the first subscription in the EU, which is for businesses only and needs a VAT number in its country's format; in India the state, or a GSTIN that names it, when tax invoices are on; optional elsewhere; left out later, what is recorded stays), `replace`. 400 for missing or malformed billing details, or a VAT number the EU's VIES says is not registered (when the cloud checks VIES). Answers `billing`, `payment_url` (a page to pay on, or null) and `message` (what happened, for the admin; empty for an ordinary change). An upgrade the payment provider applies only at the end of the period (a card mandate it changes then) applies now: `message` and `billing.upgrade` say what is added to the next invoice. 409 `replace_required` when the payment provider cannot change the subscription's plan (UPI, e-mandate, an Indian card): asked again with `"replace": true`, it is cancelled and replaced by the bigger plan, paid on `payment_url`. 503 `billing_off` while billing is off; 409 while a payment is being confirmed.
 
+### `GET /cloud/oss`
+
+**Who:** viewer (organisation-wide) · Stackurity Cloud
+
+The Open Source plan: `available` (false, with `reason`, when the organisation has a paid plan, is read-only, has no GitHub App connection, or the program is off; 404 when it is off), `plan` (`name`, `max_repositories`, `max_projects`, `max_members`, `months`), `grant` (null, or `id`, `status`: `active`, `ended`, `revoked`, `cancelled` or `expired`, `repositories`, `granted_at`, `granted_until`, `renewable`, `ended_reason`) and `repositories`: the organisation's repositories connected through the GitHub App (at most 200; empty for members who are not admins, who get the grant's `repository_count` instead), each with `full_name`, `eligible`, `reasons` and `license`, as GitHub says now (kept 10 minutes). Rate-limited per person and per address.
+
+### `POST /cloud/oss/applications`
+
+**Who:** admin · Stackurity Cloud
+
+Applies for the Open Source plan, or renews it or changes its repositories: `repositories` (1 to 25 `"owner/name"`, connected through the GitHub App) and `accept_terms: true`. Every repository is checked on GitHub (public, not a fork, not archived, pushed to in the last year, an open-source licence); when all pass the plan starts at once (`201` with `grant` and `kind`: `granted`, `renewed` or `changed`; a change, including applying again after cancelling, keeps the end date). `403 email_not_proven` when the person signed in through their organisation's single sign-on only; `502 github_unavailable` (with `Retry-After`) when GitHub does not answer. Refusals that can be tried later carry `retry_at`. `422 not_eligible` lists each repository's `reasons` and grants nothing; `409` when a repository is already in another organisation's Open Source plan, another organisation of the person or GitHub account already has it, the grant was revoked less than 30 days ago, or renewal is not open yet. Changing the repositories never moves the end date. Rate-limited (`429` with `Retry-After`).
+
+### `POST /cloud/oss/cancel`
+
+**Who:** admin · Stackurity Cloud
+
+Ends the organisation's Open Source plan now (status `cancelled`).
+
 ### `POST /billing/cancel`
 
 **Who:** admin, a browser session · Stackurity Cloud
@@ -3110,6 +3130,36 @@ The tax invoice of the organisation's invoice `id` (`inv_...`) as a PDF (`Conten
 **Who:** admin, a browser session · Stackurity Cloud
 
 Changes who the tax invoices are made out to: `legal_name`, `address`, `state`, `tax_id`, checked as with the first subscription for the organisation's billing country (which does not change). Invoices already issued are not changed; one waiting for these details is issued within minutes. Answers the billing (as `GET /billing`). 409 before the first subscription.
+
+### `GET /admin/oss/grants`
+
+**Who:** instance admin · Stackurity Cloud
+
+Every Open Source plan grant, newest first (at most 100 a page): the organisation, `status`, `repositories`, `granted_at`, `granted_until` and `ended_reason`.
+
+### `POST /admin/oss/grants/{id}/revoke`
+
+**Who:** instance admin · Stackurity Cloud
+
+Revokes a grant now (`note`, at most 500 characters, recorded as the reason); the organisation's admins are emailed, and it cannot apply again for 30 days.
+
+### `GET /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+GitHub accounts kept out of the Open Source plan: `items`, each with `account_id`, `login`, `note` and `created_at`.
+
+### `POST /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+Blocks a GitHub account (a repository owner): `account_id` (GitHub's numeric id) or `login` (for an account a grant has covered), and `note` (one line). Applications with its repositories are refused; grants lose them at the next daily re-check.
+
+### `DELETE /admin/oss/blocked-accounts/{account_id}`
+
+**Who:** instance admin · Stackurity Cloud
+
+Unblocks it (`204`; `404` when it is not blocked).
 
 ### `GET /admin/community-keys`
 

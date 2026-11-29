@@ -102,6 +102,10 @@ func (s *Server) startGitLab(w http.ResponseWriter, r *http.Request) {
 	if !s.gitlabReady(w) {
 		return
 	}
+	if err := s.Store.IntegrationAllowed(r.Context(), store.KindGitLab); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	var req struct {
 		ReturnTo string `json:"return_to"`
 	}
@@ -282,6 +286,10 @@ func (s *Server) gitlabSetupGroups(w http.ResponseWriter, r *http.Request, st *s
 // where GitLab allows.
 func (s *Server) connectGitLabGroup(w http.ResponseWriter, r *http.Request) {
 	if !s.gitlabReady(w) {
+		return
+	}
+	if err := s.Store.IntegrationAllowed(r.Context(), store.KindGitLab); err != nil {
+		s.fail(w, r, err)
 		return
 	}
 	var req struct {
