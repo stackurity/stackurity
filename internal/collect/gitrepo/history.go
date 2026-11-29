@@ -153,9 +153,7 @@ func (s *Scanner) history(ctx context.Context, cfg Config, token, head string) h
 	saveHistoryCache(cachePath, cache)
 
 	for _, b := range want {
-		for _, l := range cache.Leaks[b.id] {
-			res.Leaks = append(res.Leaks, l)
-		}
+		res.Leaks = append(res.Leaks, cache.Leaks[b.id]...)
 	}
 	return res
 }
