@@ -199,6 +199,17 @@ func (s *Store) SetGitHubInstallationStatus(ctx context.Context, installationID 
 		return false, fmt.Errorf("%w: status %q", ErrInvalid, status)
 	}
 	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		var ws int64
+		err := tx.QueryRow(tenant.System(ctx), `SELECT workspace_id FROM github_installations WHERE installation_id = $1`, installationID).Scan(&ws)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // unknown: nothing changes, as before
+		}
+		if err != nil {
+			return err
+		}
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `UPDATE github_installations SET status = $2, note = $3, updated_at = now()
 			WHERE installation_id = $1 AND status <> 'deleted' AND status <> $2`, installationID, status, clip(note, 1000))
 		if err != nil || tag.RowsAffected() == 0 {
@@ -219,10 +230,6 @@ func (s *Store) SetGitHubInstallationStatus(ctx context.Context, installationID 
 		}
 		// A plan that includes some repositories only no longer includes
 		// this installation's (applyPlan reads active installations).
-		var ws int64
-		if err := tx.QueryRow(tenant.System(ctx), `SELECT workspace_id FROM github_installations WHERE installation_id = $1`, installationID).Scan(&ws); err != nil {
-			return err
-		}
 		return applyPlan(ctx, tx, ws)
 	})
 	return changed, err
@@ -310,6 +317,9 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 		}
 		if status != "active" {
 			return nil
+		}
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
 		}
 		type known struct {
 			id          int64
@@ -437,7 +447,7 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 					return err
 				}
 			} else if _, err := tx.Exec(ctx, `INSERT INTO github_app_repositories (installation_id, repository_id, full_name, default_branch, integration_id,
-				private, visibility_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID, r.Private, fetchedAt(r)); err != nil {
+				private, visibility_at) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, now()))`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID, r.Private, fetchedAt(r)); err != nil {
 				return err
 			}
 			if !included {
@@ -488,6 +498,11 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 func (s *Store) RemoveGitHubRepos(ctx context.Context, installationID int64, repoIDs []int64, note string) (int, error) {
 	var n int
 	err := pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		if ws, ok := tenant.Workspace(ctx); ok {
+			if err := lockPlan(ctx, tx, ws); err != nil {
+				return err
+			}
+		}
 		var err error
 		if n, err = removeGitHubRepos(ctx, tx, installationID, repoIDs, note); err != nil || n == 0 {
 			return err
@@ -699,6 +714,9 @@ func (s *Store) SetGitHubRepoState(ctx context.Context, installationID, repoID i
 	}
 	var known bool
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
+		}
 		// Learnt now: newer than any listing a sync is working from
 		// (visibility_at), so a sync started earlier does not undo it.
 		tag, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $3, private = $4, visibility_at = now()
@@ -714,12 +732,15 @@ func (s *Store) SetGitHubRepoState(ctx context.Context, installationID, repoID i
 
 // visibilitySet updates private ($4) from a listing fetched at $5 unless a
 // newer visibility is already known (a repository event since).
-const visibilitySet = `private = CASE WHEN visibility_at IS NULL OR visibility_at <= $5 THEN $4 ELSE private END,
-	visibility_at = GREATEST(COALESCE(visibility_at, $5), $5)`
+const visibilitySet = `private = CASE WHEN visibility_at IS NULL OR visibility_at <= COALESCE($5::timestamptz, now()) THEN $4 ELSE private END,
+	visibility_at = GREATEST(COALESCE(visibility_at, COALESCE($5::timestamptz, now())), COALESCE($5::timestamptz, now()))`
 
-func fetchedAt(r GitHubRepo) time.Time {
+// fetchedAt is $5 of visibilitySet: when the listing was fetched, by the
+// database's clock (githubapp takes DBNow before asking GitHub); nil (a
+// listing without the time) uses the database's now() in the statement.
+func fetchedAt(r GitHubRepo) *time.Time {
 	if r.FetchedAt.IsZero() {
-		return time.Now()
+		return nil
 	}
-	return r.FetchedAt
+	return &r.FetchedAt
 }

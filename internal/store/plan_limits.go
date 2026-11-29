@@ -277,16 +277,21 @@ func (s *Store) SetPlanLimits(ctx context.Context, ws int64, l PlanLimits) error
 	if l.Empty() {
 		l = PlanLimits{}
 	}
-	tag, err := s.Pool.Exec(tenant.System(ctx), `UPDATE workspaces SET plan_limits = $2 WHERE id = $1`, ws, l)
-	if err == nil && tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
-	// Set aside what the plan does not include, and resume what it
-	// includes again (plan_assets.go).
-	return s.ApplyPlan(ctx, ws)
+	sys := tenant.System(ctx)
+	return pgx.BeginFunc(sys, s.Pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(sys, `UPDATE workspaces SET plan_limits = $2 WHERE id = $1`, ws, l)
+		if err == nil && tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		// Set aside what the plan does not include, and resume what it
+		// includes again (plan_assets.go), in the same transaction: the
+		// limits are never saved without what they mean for assets and
+		// integrations.
+		return applyPlan(sys, tx, ws)
+	})
 }
 
 // LimitUsage is one limit and how much of it is used.

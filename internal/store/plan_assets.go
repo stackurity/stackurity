@@ -437,19 +437,47 @@ func (s *Store) ApplyPlan(ctx context.Context, ws int64) error {
 	return pgx.BeginFunc(sys, s.Pool, func(tx pgx.Tx) error { return applyPlan(sys, tx, ws) })
 }
 
+// HealPlan is ApplyPlan for a periodic reconcile: idempotent, and cheap
+// for a workspace without plan limits and nothing set aside (two partial
+// index probes, migration 0130). Call it whenever; it repairs assets and
+// integrations left set aside by limits that no longer exclude them.
+func (s *Store) HealPlan(ctx context.Context, ws int64) error { return s.ApplyPlan(ctx, ws) }
+
+// lockPlan takes workspace ws's row FOR SHARE in tx, before anything that
+// applyPlan will also touch (integrations, the GitHub App's repositories):
+// a change of plan limits (FOR UPDATE) waits for tx, or tx for it, so a
+// stale applyPlan cannot undo a newer plan, and the two never deadlock.
+func lockPlan(ctx context.Context, tx pgx.Tx, ws int64) error {
+	_, err := tx.Exec(tenant.System(ctx), `SELECT 1 FROM workspaces WHERE id = $1 FOR SHARE`, ws)
+	return err
+}
+
 func applyPlan(ctx context.Context, tx pgx.Tx, ws int64) error {
 	return asSystem(ctx, tx, func() error { return applyPlanSys(tenant.System(ctx), tx, ws) })
 }
 
 func applyPlanSys(ctx context.Context, tx pgx.Tx, ws int64) error {
-	l, err := planLimits(ctx, tx, ws)
-	if errors.Is(err, ErrNotFound) {
+	// The limits are read under the row lock (FOR SHARE; SetPlanLimits and
+	// UpdateWorkspace hold FOR UPDATE through their own applyPlan), so what
+	// is applied is the newest plan: a change made meanwhile waits for
+	// this transaction and then applies itself.
+	var l PlanLimits
+	err := tx.QueryRow(ctx, `SELECT plan_limits FROM workspaces WHERE id = $1 FOR SHARE`, ws).Scan(&l)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 	limited := l.AllowedAssetKinds != nil || l.AllowedRepositories != nil
+	if !limited {
+		// Nothing to set aside; nothing to resume unless something is.
+		var setAside bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM assets WHERE workspace_id = $1 AND plan_excluded)
+			OR EXISTS (SELECT 1 FROM integrations WHERE workspace_id = $1 AND plan_paused)`, ws).Scan(&setAside); err != nil || !setAside {
+			return err
+		}
+	}
 	granted := grantedRepoIDs(l)
 
 	// Repositories of the organisation's GitHub App: by lower-case name,

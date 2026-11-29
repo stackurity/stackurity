@@ -872,7 +872,7 @@ func (s *Store) IncidentsToAnnounce(ctx context.Context) ([]Incident, error) {
 // ResolvedToAnnounce returns announced incidents resolved since.
 func (s *Store) ResolvedToAnnounce(ctx context.Context) ([]Incident, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+incidentCols+` FROM incidents i LEFT JOIN teams t ON t.id = i.owner_team_id
-		WHERE i.status = 'resolved' AND i.notified_at IS NOT NULL AND NOT i.resolved_notified LIMIT 10000`)
+		WHERE i.status = 'resolved' AND i.notified_at IS NOT NULL AND NOT i.resolved_notified AND `+incidentInPlan+` LIMIT 10000`)
 	if err != nil {
 		return nil, err
 	}

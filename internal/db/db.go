@@ -6,6 +6,8 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -200,6 +202,9 @@ const migrationAttempts = 5
 // then rolls the migration's whole transaction back, so it is tried again
 // after a short pause. Any other error is returned at once.
 func applyMigration(ctx context.Context, conn *pgx.Conn, name, sql string) error {
+	if strings.HasPrefix(sql, NoTransaction) {
+		return applyNoTransaction(ctx, conn, name, sql)
+	}
 	var err error
 	for attempt := 1; ; attempt++ {
 		err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
@@ -304,3 +309,59 @@ BEGIN
     EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO stackurity_app', current_schema());
     EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO stackurity_app', current_schema());
 END $$`
+
+// NoTransaction, as a migration's first line, runs its statements one by
+// one outside a transaction: for CREATE INDEX CONCURRENTLY (which cannot
+// run in one) on a table too large to lock while an index is built. Each
+// statement must be safe to run again (IF NOT EXISTS), since a failure
+// leaves the ones before it done; the migration is recorded once all have
+// run. An index a failed concurrent build left invalid is dropped
+// (concurrently) and built again. Statements are separated by a line that
+// ends in ";"; "--" comment lines are dropped.
+const NoTransaction = "-- stackurity:no-transaction"
+
+var concurrentIndex = regexp.MustCompile(`(?is)^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+IF\s+NOT\s+EXISTS\s+([a-z_][a-z0-9_]*)\s`)
+
+func noTransactionStatements(sql string) []string {
+	var out []string
+	var cur strings.Builder
+	for _, line := range strings.Split(sql, "\n") {
+		t := strings.TrimSpace(line)
+		if t == "" || strings.HasPrefix(t, "--") {
+			continue
+		}
+		cur.WriteString(line)
+		cur.WriteString("\n")
+		if strings.HasSuffix(t, ";") {
+			out = append(out, strings.TrimSpace(cur.String()))
+			cur.Reset()
+		}
+	}
+	if strings.TrimSpace(cur.String()) != "" {
+		out = append(out, strings.TrimSpace(cur.String()))
+	}
+	return out
+}
+
+func applyNoTransaction(ctx context.Context, conn *pgx.Conn, name, sql string) error {
+	for _, stmt := range noTransactionStatements(sql) {
+		if m := concurrentIndex.FindStringSubmatch(stmt); m != nil {
+			var invalid bool
+			err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+				WHERE c.relname = $1 AND c.relnamespace = current_schema()::regnamespace AND NOT i.indisvalid)`, m[1]).Scan(&invalid)
+			if err != nil {
+				return err
+			}
+			if invalid {
+				if _, err := conn.Exec(ctx, `DROP INDEX CONCURRENTLY IF EXISTS `+pgx.Identifier{m[1]}.Sanitize()); err != nil {
+					return err
+				}
+			}
+		}
+		if _, err := conn.Exec(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	_, err := conn.Exec(ctx, `INSERT INTO schema_migrations (name) VALUES ($1)`, name)
+	return err
+}

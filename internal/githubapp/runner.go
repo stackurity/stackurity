@@ -215,9 +215,14 @@ func (r *Runner) Sync(ctx context.Context, installationID int64) error {
 	if err != nil {
 		return deferRateLimit(err)
 	}
-	// The listing's visibility is as of now: a repository event learnt
-	// later is newer and kept (store visibilitySet).
-	fetched := time.Now()
+	// The listing's visibility is as of now, by the database's clock (the
+	// one repository events are stamped with), so this server's clock
+	// cannot make an old listing win: an event learnt later is kept
+	// (store visibilitySet).
+	fetched, err := r.Store.DBNow(ctx)
+	if err != nil {
+		return err
+	}
 	repos, err := r.App.Repositories(ctx, token)
 	if err != nil {
 		return deferRateLimit(err)

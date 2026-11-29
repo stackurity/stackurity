@@ -6,5 +6,5 @@
 
 ### Upgrading
 
-- Migration `0128_plan_assets` adds `github_app_repositories.private` and `visibility_at` (unknown until the next sync of each installation), `refused_assets.reason`, `assets.plan_excluded`, `integrations.plan_paused`, and `api_tokens.ci_repository_id` and `ci_repository_visibility` (a GitHub Actions job's repository id and visibility).
+- Migration `0128_plan_assets` adds `github_app_repositories.private` and `visibility_at` (unknown until the next sync of each installation), `refused_assets.reason`, `assets.plan_excluded`, `integrations.plan_paused`, and `api_tokens.ci_repository_id` and `ci_repository_visibility`; its CHECK constraints are added `NOT VALID` and validated by `0129_plan_assets_validate`, so no table is scanned under an exclusive lock. `0130_plan_assets_indexes` builds three small partial indexes with `CREATE INDEX CONCURRENTLY`, outside a transaction: the first migration to do so (a migration whose first line is `-- stackurity:no-transaction`).
 - A GitHub App made from the manifest before this release should also subscribe to the **Repository** event in its settings on GitHub; without it, visibility changes are recorded at the next sync.

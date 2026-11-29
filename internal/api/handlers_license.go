@@ -91,7 +91,13 @@ func (s *Server) broughtIn(r *http.Request, ws int64, f license.Feature) bool {
 func (s *Server) requireFeature(f license.Feature) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if s.withheldHere(r, f) || !s.has(r, f) && !s.broughtByAddon(r, f) {
+			withheld, err := s.withheldErr(r.Context(), requestWorkspace(r), f)
+			if err != nil {
+				s.Log.Error("plan limits unavailable; refusing the feature for now", "feature", f, "err", err)
+				planUnavailable(w)
+				return
+			}
+			if withheld || !s.has(r, f) && !s.broughtByAddon(r, f) {
 				s.planRequired(w, r, f)
 				return
 			}
