@@ -90,6 +90,7 @@ export const KEYWORDS: Record<string, string> = {
 /** Pages outside the tab bars and Settings. */
 const EXTRA: PageEntry[] = [
   { to: "/", title: "Dashboard", where: "Overview" },
+  { to: "/website-check", title: "Website check", where: "Overview" },
   { to: "/assets/add", title: "Add a server", where: "Environment › Assets", min: "admin" },
   { to: "/integrations/kubernetes/add", title: "Add a Kubernetes cluster", where: "Administration › Integrations", min: "admin" },
   { to: "/account", title: "Your account", where: "Account" },
