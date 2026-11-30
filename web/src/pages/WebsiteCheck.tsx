@@ -63,16 +63,18 @@ export function WebsiteCheckPage() {
       />
       {canAct("engineer") ? (
         <Card title="Check a website" description="One visit, like a browser: the page and the scripts it loads, one TLS handshake and the domain's email records. Nothing is scanned or probed.">
-          <form className="inline-form" onSubmit={run}>
-            <label className="sr-only" htmlFor="site-url">
-              Website address
-            </label>
-            <input id="site-url" type="text" placeholder="example.com" value={url} onChange={(e) => setUrl(e.target.value)} required disabled={running} />
-            <button className="btn btn-primary" type="submit" disabled={running || !url.trim()}>
-              {running ? "Checking…" : "Check"}
-            </button>
+          <form className="form" onSubmit={run}>
+            <div className="input-row">
+              <label className="sr-only" htmlFor="site-url">
+                Website address
+              </label>
+              <input id="site-url" type="text" placeholder="example.com" value={url} onChange={(e) => setUrl(e.target.value)} required disabled={running} />
+              <button className="btn btn-primary" type="submit" disabled={running || !url.trim()}>
+                {running ? "Checking…" : "Check"}
+              </button>
+            </div>
+            <ErrorBox error={runError} title="The check did not run" />
           </form>
-          <ErrorBox error={runError} title="The check did not run" />
         </Card>
       ) : (
         <GoodToKnow>Engineers and above can run website checks; you can open the ones run so far.</GoodToKnow>
