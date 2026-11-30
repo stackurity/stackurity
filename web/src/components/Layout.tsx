@@ -19,6 +19,7 @@ import {
   IconChevron,
   IconCode,
   IconGauge,
+  IconGlobe,
   IconHelp,
   IconInbox,
   IconInventory,
@@ -78,6 +79,7 @@ function writePrefs(prefs: NavPrefs) {
 
 const ITEM_ICON: Record<ItemId, ReactNode> = {
   dashboard: <IconOverview />,
+  "website-check": <IconGlobe />,
   fixes: <IconActionPlan />,
   issues: <IconIssues />,
   leaks: <IconKey />,
