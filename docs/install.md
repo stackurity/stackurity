@@ -241,7 +241,7 @@ Without a paid licence Stackurity runs as **Community**: all detection, intellig
 | Pro | Automatic fixing (policies, approvals, rollouts, Renovate pull requests), several teams with routing by team and escalation, the evidence report |
 | Enterprise | Pro, plus single sign-on (OpenID Connect or SAML), Enterprise stack packs (none published yet; see [editions.md](editions.md)) |
 
-[editions.md](editions.md) lists every capability by edition with its limits and prerequisites, and which features need the licensed build rather than only a licence.
+[editions.md](editions.md) lists every capability by edition with its limits and prerequisites, and which features need the licensed build rather than only a licence. The licensed build is the public image `ghcr.io/stackurity/stackurity-pro` (linux/amd64 and linux/arm64); [moving to it from Community](editions.md#upgrading-from-community) keeps your data.
 
 Install a licence (or the free key) under **Admin → Licence**, with `stackurity admin set-license` (which reads the key from `STACKURITY_LICENSE_KEY`, or asks for it, and applies it when the server restarts), or with `STACKURITY_LICENSE` / `STACKURITY_LICENSE_FILE` (which then wins). Licences are checked on the server and never phone home. When one expires, paid features keep working for 30 days, then stop. Detection and alerts are never affected, and an asset count above the licence's limit only shows a warning.
 
