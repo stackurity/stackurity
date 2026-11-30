@@ -85,13 +85,10 @@ The agent install script runs this for you.`,
 			if err := os.MkdirAll(dir, 0o750); err != nil {
 				return err
 			}
-			if err := writeFileAtomic(tokenFile, []byte(e.Token+"\n"), 0o640); err != nil {
-				return err
-			}
 			env := fmt.Sprintf("STACKURITY_SERVER=%s\nSTACKURITY_TOKEN_FILE=%s\nSTACKURITY_ENVIRONMENT=%s\nSTACKURITY_APP_DIRS=%s\nSTACKURITY_DISCOVER_APPS=%t\n",
 				strings.TrimRight(server, "/"), tokenFile, e.Environment, strings.Join(e.AppDirs, ","), e.DiscoverApps)
-			if err := writeFileAtomic(filepath.Join(dir, "agent.env"), []byte(env), 0o640); err != nil {
-				return err
+			if err := saveEnrollment(dir, e.Token, env); err != nil {
+				return fmt.Errorf("enrollment did not finish (the code is used up; create a new one and run this again): %w", err)
 			}
 			fmt.Printf("enrolled %s; settings in %s\n", host, filepath.Join(dir, "agent.env"))
 			if e.ProjectID != nil {
@@ -106,6 +103,26 @@ The agent install script runs this for you.`,
 	cmd.Flags().DurationVar(&wait, "wait", 30*time.Minute, "how long to keep trying while the server is rate limiting enrollment (0 fails at once)")
 	projectFlag(cmd, &projectArg, "project id the enrollment code must add hosts to; refused otherwise (env STACKURITY_PROJECT)")
 	return cmd
+}
+
+// saveEnrollment writes agent.env first and the token last, so a token on
+// disk always means enrollment finished: the install scripts treat a token
+// without agent.env as an agent installed by hand. If the token cannot be
+// written, an agent.env this call created is removed again.
+func saveEnrollment(dir, token, env string) error {
+	envFile := filepath.Join(dir, "agent.env")
+	_, statErr := os.Lstat(envFile)
+	envExisted := statErr == nil
+	if err := writeFileAtomic(envFile, []byte(env), 0o640); err != nil {
+		return err
+	}
+	if err := writeFileAtomic(filepath.Join(dir, "token"), []byte(token+"\n"), 0o640); err != nil {
+		if !envExisted {
+			os.Remove(envFile)
+		}
+		return err
+	}
+	return nil
 }
 
 func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
