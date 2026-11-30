@@ -26,11 +26,11 @@ func TestInstallScriptsHalfFinishedEnrollment(t *testing.T) {
 		}
 		src := string(script)
 		start := strings.Index(src, `if [ -s "$CONF/token" ] && [ ! -f "$CONF/agent.env" ]`)
-		end := strings.Index(src[max(start, 0):], "\nfi\n")
+		end := strings.Index(src[max(start, 0):], "upgrading the agent only\"\nfi\n")
 		if start < 0 || end < 0 {
 			t.Fatalf("%s: the enrollment block is not where the test expects it", sc.file)
 		}
-		block := src[start : start+end+len("\nfi\n")]
+		block := src[start : start+end+len("upgrading the agent only\"\nfi\n")]
 
 		for _, c := range []struct {
 			name                string
@@ -40,7 +40,7 @@ func TestInstallScriptsHalfFinishedEnrollment(t *testing.T) {
 			wantOut, wantEnroll string
 		}{
 			{"half-finished, no code", true, false, false, "", false, "did not finish", ""},
-			{"half-finished, new code", true, false, false, "enr_x", true, "enrolling again", "enroll --server https://s --dir CONF --force"},
+			{"half-finished, new code", true, false, false, "enr_x", true, "did not finish", "enroll --server https://s --dir CONF --force"},
 			{"manual install", true, false, true, "", true, "installed by hand", ""},
 			{"enrolled", true, true, true, "", true, "already enrolled", ""},
 			{"new host", false, false, false, "enr_x", true, "", "enroll --server https://s --dir CONF --force"},

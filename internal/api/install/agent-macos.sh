@@ -135,12 +135,13 @@ install -d -m 0750 -o root -g "$ACCOUNT" "$CONF"
 install -d -m 0750 -o "$ACCOUNT" -g "$ACCOUNT" "$LOGS"
 
 if [ -s "$CONF/token" ] && [ ! -f "$CONF/agent.env" ] && [ ! -f "$PLIST" ]; then
-  # A token without settings or a LaunchDaemon: an enrollment that did not
-  # finish (older agents wrote the token first). Enroll again with a new code.
-  [ -n "$CODE" ] || die "a previous enrollment did not finish ($CONF/token exists but $CONF/agent.env does not): create a new code under Assets > Add server and run this again with STACKURITY_ENROLL_CODE"
-  say "a previous enrollment did not finish; enrolling again"
-  STACKURITY_ENROLL_CODE="$CODE" "$BIN" enroll --server "$SERVER" --dir "$CONF" --force
-elif [ ! -s "$CONF/token" ]; then
+  # A token without settings or a LaunchDaemon: an enrollment that did not finish
+  # (older agents wrote the token first). The token is no use without its
+  # settings, so drop it and enroll again with a new code.
+  say "a previous enrollment did not finish ($CONF/token exists but $CONF/agent.env does not); a new code is needed"
+  rm -f "$CONF/token"
+fi
+if [ ! -s "$CONF/token" ]; then
   [ -n "$CODE" ] || die "no enrollment code: create one under Assets > Add server and set STACKURITY_ENROLL_CODE"
   STACKURITY_ENROLL_CODE="$CODE" "$BIN" enroll --server "$SERVER" --dir "$CONF" --force
 elif [ ! -f "$CONF/agent.env" ]; then
