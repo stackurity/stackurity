@@ -410,3 +410,28 @@ func TestLeakValueCheck(t *testing.T) {
 		t.Errorf("live Stripe key: %v", got)
 	}
 }
+
+// A deployed checkout keeps the token it was cloned with in .git/config.
+// A token with its own format is reported by its own rule, once; any other
+// password in a remote's address by git-remote-credential. Only in
+// .git/config: the same line elsewhere is not a remote.
+func TestScanGitConfig(t *testing.T) {
+	pass := key("Kq7v9Lm2", "xZ4wR8")
+	conf := "[core]\n\trepositoryformatversion = 0\n" +
+		"[remote \"origin\"]\n\turl = https://deploy:" + pass + "@git.example.net/acme/shop.git\n" +
+		"[remote \"github\"]\n\turl = https://x-access-token:" + ghToken + "@github.com/acme/shop.git\n" +
+		"[remote \"ssh\"]\n\turl = git@github.com:acme/shop.git\n" +
+		"[remote \"plain\"]\n\turl = https://github.com/acme/shop.git\n" +
+		"[remote \"env\"]\n\tpushurl = https://ci:${GIT_TOKEN}@github.com/acme/shop.git\n"
+	got := Scan("var/www/shop/.git/config", []byte(conf))
+	if r := rulesOf(got); len(r) != 2 || r[0] != "github-token" || r[1] != "git-remote-credential" {
+		t.Fatalf("rules %v (%+v)", r, got)
+	}
+	l := got[1]
+	if l.Severity != high || l.Line != 4 || l.Preview != "" || l.Fingerprint != fingerprint(pass) {
+		t.Errorf("leak %+v", l)
+	}
+	if got := Scan("deploy/config", []byte(conf)); len(rulesOf(got)) != 1 {
+		t.Errorf("outside .git/config: %v", rulesOf(got))
+	}
+}

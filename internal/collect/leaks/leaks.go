@@ -236,6 +236,22 @@ var rules = []rule{
 		re: regexp.MustCompile(`['"$](` + credName + `)['"]?\s*(?:=>|=)\s*['"]([^'"]{8,})['"]`)},
 }
 
+// remoteRule finds a password or token in the address of a Git remote, in
+// a checkout's own .git/config: a server deployed with
+// `git clone https://user:TOKEN@github.com/acme/shop` keeps the token there
+// for as long as the checkout exists, in a file most accounts on the host
+// can read and the web server may serve. It is read only in .git/config
+// (gitConfigFile), so it is not one of the rules and RulesVersion does not
+// change with it: a repository's history never holds that file.
+var remoteRule = rule{id: "git-remote-credential", title: "Password or token in a Git remote address", severity: high,
+	hint: "@", re: regexp.MustCompile(`(?m)^[ \t]*(?:url|pushurl)[ \t]*=[ \t]*[A-Za-z][A-Za-z0-9+.-]*://[^:@\s/]*:([^@\s/]+)@`)}
+
+// gitConfigFile reports whether name is a Git checkout's own configuration,
+// .git/config, where remoteRule applies.
+func gitConfigFile(name string) bool {
+	return name == ".git/config" || strings.HasSuffix(name, "/.git/config")
+}
+
 // RulesVersion identifies the detection rules and the checks that drop
 // placeholders: a result kept from an earlier scan (the old file versions a
 // repository's history scan read) is reused only while it is the same.
@@ -277,7 +293,13 @@ func ScanValues(name string, data []byte, onValue func(l Leak, value string)) []
 	cfg := configFile(name)
 	var out []Leak
 	seen := map[string]bool{}
-	for _, r := range rules {
+	scanned := rules
+	if gitConfigFile(name) {
+		// After the rules with a format of their own: a GitHub or GitLab
+		// token in the address is reported by its own rule, once.
+		scanned = append(scanned[:len(scanned):len(scanned)], remoteRule)
+	}
+	for _, r := range scanned {
 		if r.config && !cfg {
 			continue
 		}
@@ -405,7 +427,7 @@ func plausible(r rule, setting, value string) bool {
 	if strings.Contains(low, "example") || strings.HasSuffix(strings.ToUpper(setting), "SALT") || wordpressKeys[setting] {
 		return false
 	}
-	if r.id != "password-assignment" && r.id != "database-url" {
+	if r.id != "password-assignment" && r.id != "database-url" && r.id != "git-remote-credential" {
 		return true
 	}
 	for _, p := range placeholders {
