@@ -757,6 +757,8 @@ Enrollment codes that can still be used. With `?fleet=1`, fleet codes made in th
 
 Creates an enrollment code, returned once: `label`, `environment`, `app_dirs`, `discover_apps`, `uses` (1–500, default 1), `ttl_hours` (1–720, default 24) and `project_id` (hosts enrolled with it, and the assets their agent reports, join that project when first created).
 
+On a plan that does not include servers (`allowed_asset_kinds` without `host`, such as Stackurity Cloud's Open Source plan) it is refused with `403 plan_required`, and so is redeeming a code made before (`POST /enroll`; the code is not used up).
+
 With `"fleet": true` it creates a **fleet code** for many servers: `uses` up to 1,000 and `ttl_hours` up to 2,160 (90 days), both required (no defaults). It is stored and redeemed like any other code (only its SHA-256 hash is kept) and is exchanged for one collector token per host. Creation, each use and revocation are in the audit log (`enrollment.create`, `enrollment.redeem`, `enrollment.revoke`, with `fleet` in the details).
 
 ### `GET /enrollments/{id}/uses`
@@ -1003,7 +1005,7 @@ Records that the application is not built from the repository, so the pair is no
 
 **Who:** viewer
 
-The asset's [leaked keys](leaked-keys.md), paged, with the filters of [`GET /leaks`](#get-leaks), and `scans`: the last key scan by each collector (`collector_id`, `complete`, `reason`, `found`, `scanned_at`). No scan means the asset's files were never checked for keys, which is not the same as none found.
+The asset's [leaked keys](leaked-keys.md), paged, with the filters of [`GET /leaks`](#get-leaks), and `scans`: the last key scan by each collector (`collector_id`, `complete`, `reason`, `found`, `scanned_at`, and `history_checked` and `history_reason`: whether it also read the repository's whole [Git history](leaked-keys.md#git-history-connected-repositories), and why not). No scan means the asset's files were never checked for keys, which is not the same as none found.
 
 ### `GET /assets/{id}/config-findings`
 
@@ -1265,7 +1267,7 @@ Set who rotates a leaked key: `user_id` and/or `team_id`; `0` clears one, one le
 
 **Who:** engineer (on the leak's asset, with a project grant)
 
-Record that the key was rotated (revoked at its provider and replaced), with an optional `note` (up to 1,000 characters). The leak stays open as `waiting_check` until a complete scan no longer sees the key (`verified_gone`); a scan that still sees it shows it as `still_found`, as the file still has the old key. With `"check": true` a check of the asset is asked for too, as [`POST /leaks/{id}/check-again`](#post-leaksidcheck-again) does. `409` for a leak that is not open. Returns `leak`, and `check` (or `check_error`, such as the plan's cooldown). Recorded in the activity log.
+Record that the key was rotated (revoked at its provider and replaced), with an optional `note` (up to 1,000 characters). The leak stays open as `waiting_check` until a complete scan no longer sees the key (`verified_gone`); a scan that still sees it shows it as `still_found`, as the file still has the old key. A leak with the exposure `git_history` is dismissed at once instead, with a note: every later scan still sees the old key in the history, so none can verify it gone. With `"check": true` a check of the asset is asked for too, as [`POST /leaks/{id}/check-again`](#post-leaksidcheck-again) does. `409` for a leak that is not open. Returns `leak`, and `check` (or `check_error`, such as the plan's cooldown). Recorded in the activity log.
 
 ### `POST /leaks/{id}/check-again`
 
@@ -2893,7 +2895,7 @@ The organisation's paid features: `edition`, `included` and `not_included` (each
 
 **Who:** viewer (organisation-wide)
 
-[Monitored assets](asset-limits.md) against the organisation's limits: `monitored`, `limit` (null: none), `at_limit`, `by_kind`, `stale`, `workloads` (not counted), `refused` and `refused_recently`; `projects`, `project_limit`, `projects_at_limit`; `read_only` (`since`, `reason`; null when not), `report_mode` (`full` or `trial`) and `plan`: the [plan limits](asset-limits.md#plan-limits) and their use (`plan`, `next_plan`, `rules` with `used` and `limit` per kind, `members`, `allowed_channel_kinds`, `read_only_projects`, `sbom_imports`, `site_checks` and `site_check_api`, `check_again_cooldown_seconds`, `api_requests_per_hour`, `history_days`, `inactive_pause_days`), or null when there are none.
+[Monitored assets](asset-limits.md) against the organisation's limits: `monitored`, `limit` (null: none), `at_limit`, `by_kind`, `stale`, `workloads` (not counted), `refused` and `refused_recently`; `projects`, `project_limit`, `projects_at_limit`; `read_only` (`since`, `reason`; null when not), `report_mode` (`full` or `trial`) and `plan`: the [plan limits](asset-limits.md#plan-limits) and their use (`plan`, `next_plan`, `rules` with `used` and `limit` per kind, `members`, `allowed_channel_kinds`, `read_only_projects`, `sbom_imports`, `site_checks` and `site_check_api`, `check_again_cooldown_seconds`, `api_requests_per_hour`, `history_days`, `inactive_pause_days`, `allowed_asset_kinds` and `allowed_repositories` (null: no such limit), `evidence_pack`), or null when there are none. Each `refused` entry has `reason`: why the plan does not include it, empty for a refusal at the asset limit.
 
 ## Automatic fixes
 
@@ -3087,6 +3089,24 @@ The organisation's plan: status (`trial`, `trial_ended`, `awaiting_payment`, `ac
 
 `plan_id`, `extra_assets`, `country` (asked once; decides the currency), `billing_details` (`legal_name`, `address`, `state`, `tax_id`: required with the first subscription in the EU, which is for businesses only and needs a VAT number in its country's format; in India the state, or a GSTIN that names it, when tax invoices are on; optional elsewhere; left out later, what is recorded stays), `replace`. 400 for missing or malformed billing details, or a VAT number the EU's VIES says is not registered (when the cloud checks VIES). Answers `billing`, `payment_url` (a page to pay on, or null) and `message` (what happened, for the admin; empty for an ordinary change). An upgrade the payment provider applies only at the end of the period (a card mandate it changes then) applies now: `message` and `billing.upgrade` say what is added to the next invoice. 409 `replace_required` when the payment provider cannot change the subscription's plan (UPI, e-mandate, an Indian card): asked again with `"replace": true`, it is cancelled and replaced by the bigger plan, paid on `payment_url`. 503 `billing_off` while billing is off; 409 while a payment is being confirmed.
 
+### `GET /cloud/oss`
+
+**Who:** viewer (organisation-wide) · Stackurity Cloud
+
+The Open Source plan: `available` (false, with `reason`, when the organisation has a paid plan, is read-only, has no GitHub App connection, or the program is off; 404 when it is off), `plan` (`name`, `max_repositories`, `max_projects`, `max_members`, `months`), `grant` (null, or `id`, `status`: `active`, `ended`, `revoked`, `cancelled` or `expired`, `repositories`, `granted_at`, `granted_until`, `renewable`, `ended_reason`) and `repositories`: the organisation's repositories connected through the GitHub App (at most 200; empty for members who are not admins, who get the grant's `repository_count` instead), each with `full_name`, `eligible`, `reasons` and `license`, as GitHub says now (kept 10 minutes). Rate-limited per person and per address.
+
+### `POST /cloud/oss/applications`
+
+**Who:** admin · Stackurity Cloud
+
+Applies for the Open Source plan, or renews it or changes its repositories: `repositories` (1 to 25 `"owner/name"`, connected through the GitHub App) and `accept_terms: true`. Every repository is checked on GitHub (public, not a fork, not archived, pushed to in the last year, an open-source licence); when all pass the plan starts at once (`201` with `grant` and `kind`: `granted`, `renewed` or `changed`; a change, including applying again after cancelling, keeps the end date). `403 email_not_proven` when the person signed in through their organisation's single sign-on only; `502 github_unavailable` (with `Retry-After`) when GitHub does not answer. Refusals that can be tried later carry `retry_at`. `422 not_eligible` lists each repository's `reasons` and grants nothing; `409` when a repository is already in another organisation's Open Source plan, another organisation of the person or GitHub account already has it, the grant was revoked less than 30 days ago, or renewal is not open yet. Changing the repositories never moves the end date. Rate-limited (`429` with `Retry-After`).
+
+### `POST /cloud/oss/cancel`
+
+**Who:** admin · Stackurity Cloud
+
+Ends the organisation's Open Source plan now (status `cancelled`).
+
 ### `POST /billing/cancel`
 
 **Who:** admin, a browser session · Stackurity Cloud
@@ -3110,6 +3130,36 @@ The tax invoice of the organisation's invoice `id` (`inv_...`) as a PDF (`Conten
 **Who:** admin, a browser session · Stackurity Cloud
 
 Changes who the tax invoices are made out to: `legal_name`, `address`, `state`, `tax_id`, checked as with the first subscription for the organisation's billing country (which does not change). Invoices already issued are not changed; one waiting for these details is issued within minutes. Answers the billing (as `GET /billing`). 409 before the first subscription.
+
+### `GET /admin/oss/grants`
+
+**Who:** instance admin · Stackurity Cloud
+
+Every Open Source plan grant, newest first (at most 100 a page): the organisation, `status`, `repositories`, `granted_at`, `granted_until` and `ended_reason`.
+
+### `POST /admin/oss/grants/{id}/revoke`
+
+**Who:** instance admin · Stackurity Cloud
+
+Revokes a grant now (`note`, at most 500 characters, recorded as the reason); the organisation's admins are emailed, and it cannot apply again for 30 days.
+
+### `GET /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+GitHub accounts kept out of the Open Source plan: `items`, each with `account_id`, `login`, `note` and `created_at`.
+
+### `POST /admin/oss/blocked-accounts`
+
+**Who:** instance admin · Stackurity Cloud
+
+Blocks a GitHub account (a repository owner): `account_id` (GitHub's numeric id) or `login` (for an account a grant has covered), and `note` (one line). Applications with its repositories are refused; grants lose them at the next daily re-check.
+
+### `DELETE /admin/oss/blocked-accounts/{account_id}`
+
+**Who:** instance admin · Stackurity Cloud
+
+Unblocks it (`204`; `404` when it is not blocked).
 
 ### `GET /admin/community-keys`
 
@@ -3507,7 +3557,7 @@ In trial report mode every report and export carries a watermark ([asset-limits.
 
 ## Audit evidence pack
 
-`GET /reports/evidence-pack` (licensed build) answers an auditor's "how do you manage vulnerabilities?" for one period. It is evidence for the controls it lists, never a statement that the organisation is compliant or certified.
+`GET /reports/evidence-pack` (licensed build) answers an auditor's "how do you manage vulnerabilities?" for one period. It is evidence for the controls it lists, never a statement that the organisation is compliant or certified. See [compliance-audits.md](compliance-audits.md) for the controls in plain terms and how to use the pack in an audit.
 
 - **Controls:** SOC 2 CC7.1 and CC8.1, ISO 27001:2022 A.5.17, A.8.8 and A.8.9 (Team and up); PCI DSS 4.0 6.3.1, 6.3.3 and 11.3, and the EU Cyber Resilience Act Annex I part II (1) to (4) (Compliance add-on). Each control says what in the pack is evidence for it and what Stackurity does not show (for example, it is not an Approved Scanning Vendor for PCI DSS 11.3.2).
 - **Monitoring:** every asset with the reports received in its window (the period, from when the asset was first seen, until it was removed), measured against its own expected reporting interval: a daily or weekly setting, else its integration's schedule, else the usual gap between its recent reports, else the agent's 6-hour default. Intervals are counted from the asset's first report in the window; an interval has a report when one arrived within half an interval of its expected time. Assets scanned once have no interval and are not counted. Assets removed in the period are listed with their removal date (`removed_at`) and get no SBOM; those removed before it are left out. The longest gap between reports, and the vulnerability sources that evaluated the scope's components with their refresh interval and last successful refresh, as they were when the pack was generated. **Hourly re-checks** (`monitoring.rechecks`): the clock hours (UTC) of the period with a completed re-check against vulnerability data, from the [evaluation runs](evaluation-runs.md) recorded since migration `0116`, with the longest gap and the failed runs by class. Hours before the first recorded run are not counted. The controls say "every hour" only when the pack has recorded hours to back it, with "(recorded since <date>)" when recording started during the period.
@@ -3517,7 +3567,7 @@ In trial report mode every report and export carries a watermark ([asset-limits.
 - **Exceptions:** every exception active in the period, with reason, requester, approver, expiry and how it ended.
 - **Closures** (verified closure) and **policies** (policy gates), when those features are on.
 
-`format=zip` holds the PDF, a CSV of each table, `pack.json` and `manifest.json` with each file's SHA-256; with the Compliance add-on also a CycloneDX SBOM of each asset (up to 500) and an OpenVEX document. SBOM and VEX files show the inventory as it is now. The ZIP is streamed and stops adding SBOM and VEX files at 200 MB, saying so in the pack. The open-findings list stops at 20,000 rows (`open_omitted` counts the rest; the totals stay complete). The JSON schema is `schema_version` 2 (version 1's `check_interval`, `checks_expected`, `checks_completed` and `check_ratio` became `intervals_expected`, `intervals_with_report` and `interval_ratio`, `checks_in_period` became `reports_in_period`, and `leaked_keys` was added). Every delivered pack is in the audit log (`evidence_pack.export`). In trial report mode lists keep their first rows and the pack says so.
+`format=zip` holds the PDF, a CSV of each table, `pack.json` and `manifest.json` with each file's SHA-256, and `manifest.json.sig`, its Ed25519 signature, when the server has an evidence signing key (`manifest.json` says `"signed": false` and the PDF says the pack is unsigned when it has none; see [Checking a pack's signature](compliance-audits.md#checking-a-packs-signature)); with the Compliance add-on also a CycloneDX SBOM of each asset (up to 500) and an OpenVEX document. SBOM and VEX files show the inventory as it is now. The ZIP is streamed and stops adding SBOM and VEX files at 200 MB, saying so in the pack. The open-findings list stops at 20,000 rows (`open_omitted` counts the rest; the totals stay complete). The JSON schema is `schema_version` 2 (version 1's `check_interval`, `checks_expected`, `checks_completed` and `check_ratio` became `intervals_expected`, `intervals_with_report` and `interval_ratio`, `checks_in_period` became `reports_in_period`, and `leaked_keys` was added). Every delivered pack is in the audit log (`evidence_pack.export`). In trial report mode lists keep their first rows and the pack says so.
 
 What the pack contains: the organisation's and projects' names, asset names, component names and versions, findings, and every exception with its reason, note and mitigation as people wrote them, and the display names of who asked for and approved it (where a person has no display name, a masked address such as a***@example.com). Share it as you would the dashboard's Reports page.
 
@@ -3614,7 +3664,7 @@ The single ingest contract for agents, scanners, SBOM imports and plugins. See [
 - `complete: true` tells the server that this batch is the collector's whole view of the asset. Components missing from it are marked removed, and history is kept. A batch that is not complete still removes what it left out outside the paths it could not read: when every `coverage` item that is not `checked` names an absolute path (`path:/srv/app/tmp`, `lockfile:/srv/app/yarn.lock`, `npm-installed:/srv/app/node_modules`; Composer's `vendor/composer/installed.json` stands for its `vendor` directory), components located at or below those paths are kept and the others are marked removed. When any such item names no path (`walk`, `depth`, `dpkg`, `invalid-entries`), nothing is removed. (Before 0.14 only complete batches removed anything, so an application with one unreadable cache directory kept an upgraded version's old libraries for good; its next collection removes them.)
 - `apps` (optional, host batches only, servers listing the `app_list` feature): `{"dirs": ["/var/www/html/phpmyadmin", ...]}`, every application directory the host's agent reports in this run, at most 1,000. The host's applications (`app-path` assets) not in the list are marked removed: each gets an empty complete collection (its findings resolve as `removed`), a `skipped` coverage note on `app:<dir>` saying why, and `collection_status` `removed`; the result lists them in `apps_removed`. An application that reports again is present again. Agents leave `apps` out when discovery stopped at its limits, so a missing directory is never guessed.
 - `images` (optional, host batches only, servers listing the `host_images` feature): `{"refs": ["postgres:16", "sha256:...", ...]}`, the `host-image` identity of every image the host's running containers use, at most 1,000. The host's images not in the list are marked removed the same way as applications (coverage note on `image:<ref>`, collection by `linux-docker`), and the result lists them in `images_removed`. The agent leaves `images` out when it could not list every running image (Docker unreadable, an image it could not inspect).
-- `leaks` (optional, servers listing the `leaks` feature): `{"found": [...], "complete": true, "reason": ""}`, the [leaked keys](leaked-keys.md) the collector's key scan found, at most 1,000. Each has `rule`, `title`, `severity` (`critical`, `high`, `medium`, `low`), `path`, `line`, `name` (the setting the value was assigned to), `fingerprint` (32 lower-case hex characters), `preview` (a masked prefix and last four characters), `exposure` (`served`, `world_readable` or empty) and, for servers listing the `leak_value_checks` feature, `value_check` (`checker`, such as `value/1`, and `signals`, each one of `placeholder`, `low_entropy`, `test_mode_key`, `known_sample`, `checksum_valid` and `checksum_invalid`: what the collector's value check read in the value, for the [second check](verification.md#second-check-of-leaked-keys-and-risky-settings)). There is no field for the value. A leak seen again stays one leak (by asset, collector, fingerprint and file); when `complete`, the collector's open leaks on the asset missing from `found` are resolved as gone, otherwise `reason` says what was not checked. A dismissed leak stays dismissed. The result counts `leaks_found` and `leaks_gone`. Without `leaks`, leaks reported before are kept.
+- `leaks` (optional, servers listing the `leaks` feature): `{"found": [...], "complete": true, "reason": ""}`, the [leaked keys](leaked-keys.md) the collector's key scan found, at most 1,000. Each has `rule`, `title`, `severity` (`critical`, `high`, `medium`, `low`), `path`, `line`, `name` (the setting the value was assigned to), `fingerprint` (32 lower-case hex characters), `preview` (a masked prefix and last four characters), `exposure` (`served`, `world_readable`, `git_history` or empty) and, for servers listing the `leak_value_checks` feature, `value_check` (`checker`, such as `value/1`, and `signals`, each one of `placeholder`, `low_entropy`, `test_mode_key`, `known_sample`, `checksum_valid` and `checksum_invalid`: what the collector's value check read in the value, for the [second check](verification.md#second-check-of-leaked-keys-and-risky-settings)). There is no field for the value. A leak seen again stays one leak (by asset, collector, fingerprint and file); when `complete`, the collector's open leaks on the asset missing from `found` are resolved as gone, otherwise `reason` says what was not checked. Leaks with the exposure `git_history` (found only in a repository's [Git history](leaked-keys.md#git-history-connected-repositories)) are resolved as gone only when `history_checked` is also true: the scan read every earlier version of the files to the end; `history_reason` says why not. A dismissed leak stays dismissed. The result counts `leaks_found` and `leaks_gone`. Without `leaks`, leaks reported before are kept.
 - `config_findings` (optional, servers listing the `config_findings` feature): `{"found": [...], "complete": true, "reason": ""}`, the [risky settings](config-checks.md) the collector found, at most 1,000. Each has `rule`, `category` (`agent_hook`, `ssh`, `ci`, `attack_tool`, `kernel`; send `attack_tool` only to servers listing the `config_attack_tools` feature and `kernel` only to servers listing `config_kernel`), `title`, `severity` (`high`, `medium`, `low`, `info`), `path`, `line`, `subject`, `why`, `fix` and `fingerprint` (32 lower-case hex characters, from the rule, file and subject). A finding seen again stays one finding (by asset, collector and fingerprint); when `complete`, the collector's open findings on the asset missing from `found` are resolved as gone, otherwise `reason` says what was not checked. A dismissed finding stays dismissed. The result counts `config_found` and `config_gone`. Without `config_findings`, findings reported before are kept.
 - `observations[].reachability` (optional, servers listing the `reachability` feature): `{"status": "not_imported", "evidence": ["no import of lodash in 214 source files under src/"]}`. `status` is `reachable`, `not_imported`, `not_running` or `unknown`; every status but `unknown` needs 1 to 8 evidence lines of at most 512 bytes. An observation without it is stored as `unknown`, replacing what an earlier batch said ([reachability.md](reachability.md)).
 - `coverage[].status` is one of `checked`, `skipped`, `failed`, `unsupported`, `partial` or `limited`. `limited` means the file was read in full but its format has a known limit, which `reason` names (a `build.gradle` without dependency locking lists declared versions only): it is listed with the asset's coverage like any other status, but unlike `partial` it does not make the collection `partial`. A package located in a `limited` file is never marked removed for being missing from a later batch, since the format may hide it (a dependency moved to a Gradle version catalog).

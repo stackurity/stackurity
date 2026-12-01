@@ -199,6 +199,17 @@ func (s *Store) SetGitHubInstallationStatus(ctx context.Context, installationID 
 		return false, fmt.Errorf("%w: status %q", ErrInvalid, status)
 	}
 	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		var ws int64
+		err := tx.QueryRow(tenant.System(ctx), `SELECT workspace_id FROM github_installations WHERE installation_id = $1`, installationID).Scan(&ws)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // unknown: nothing changes, as before
+		}
+		if err != nil {
+			return err
+		}
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `UPDATE github_installations SET status = $2, note = $3, updated_at = now()
 			WHERE installation_id = $1 AND status <> 'deleted' AND status <> $2`, installationID, status, clip(note, 1000))
 		if err != nil || tag.RowsAffected() == 0 {
@@ -214,7 +225,12 @@ func (s *Store) SetGitHubInstallationStatus(ctx context.Context, installationID 
 			}
 			return err
 		}
-		return pauseRepos(ctx, tx, installationID, note)
+		if err := pauseRepos(ctx, tx, installationID, note); err != nil {
+			return err
+		}
+		// A plan that includes some repositories only no longer includes
+		// this installation's (applyPlan reads active installations).
+		return applyPlan(ctx, tx, ws)
 	})
 	return changed, err
 }
@@ -252,10 +268,17 @@ type GitHubRepo struct {
 	ID            int64
 	FullName      string
 	DefaultBranch string
+	// Private: GitHub lists it as private or internal (a plan that
+	// includes public repositories only does not include it).
+	Private bool
 	// GitURL is the normalised git-url identity its asset has (the same as
 	// a CI scan's or a Git integration's), to tell whether it is already
 	// monitored.
 	GitURL string
+	// FetchedAt is when GitHub was asked for the listing Private comes
+	// from; a visibility learnt later (a repository event) is kept. Zero:
+	// now.
+	FetchedAt time.Time
 	// Config is the new integration's config.
 	Config json.RawMessage
 }
@@ -295,6 +318,9 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 		if status != "active" {
 			return nil
 		}
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
+		}
 		type known struct {
 			id          int64
 			integration *int64
@@ -331,11 +357,23 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			if err := tx.QueryRow(tenant.System(ctx), `SELECT count(*) FROM assets WHERE `+monitoredWhere, ws).Scan(&monitored); err != nil {
 				return err
 			}
-			if err := tx.QueryRow(ctx, `SELECT count(*) FROM integrations WHERE kind = $1 AND enabled AND asset_id IS NULL`, KindGitHubApp).Scan(&pending); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT count(*) FROM integrations WHERE kind = $1 AND enabled AND NOT plan_paused AND asset_id IS NULL`, KindGitHubApp).Scan(&pending); err != nil {
 				return err
 			}
 			room = max(*limit-monitored-pending, 0)
 			res.Limit, res.Monitored = *limit, monitored
+		}
+		// A plan that includes some repositories only (the Open Source
+		// plan): one it does not include takes no room and is never
+		// scanned; its integration is made paused (plan_paused) so it
+		// resumes if the plan includes it later (applyPlan, below).
+		pl, err := planLimits(tenant.System(ctx), tx, ws)
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return err
+		}
+		planIDs := grantedRepoIDs(pl)
+		inPlan := func(r GitHubRepo) bool {
+			return integrationRefusal(pl, KindGitHubApp) == "" && (pl.AllowedRepositories == nil || planIDs[r.ID] && !r.Private)
 		}
 		granted := map[int64]bool{}
 		for _, r := range repos {
@@ -343,8 +381,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			k, seen := have[r.ID]
 			if seen && k.integration == nil && !k.removed {
 				// Left out on purpose: its integration was deleted.
-				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3 WHERE id = $1`,
-					k.id, r.FullName, clip(r.DefaultBranch, 255)); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, `+visibilitySet+` WHERE id = $1`,
+					k.id, r.FullName, clip(r.DefaultBranch, 255), r.Private, fetchedAt(r)); err != nil {
 					return err
 				}
 				continue
@@ -352,8 +390,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			if seen && k.integration != nil {
 				// Known: refresh its name and branch; granted again after a
 				// removal, switch it back on and scan it.
-				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3,
-					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255)); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, `+visibilitySet+`,
+					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), r.Private, fetchedAt(r)); err != nil {
 					return err
 				}
 				if k.removed {
@@ -367,7 +405,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			// New (or granted again after its integration was deleted while
 			// it was removed): it needs an integration, and room unless its
 			// asset already exists.
-			if room == 0 {
+			included := inPlan(r)
+			if room == 0 && included {
 				var exists bool
 				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM asset_identifiers ai JOIN assets a ON a.id = ai.asset_id
 					WHERE ai.scheme = 'git-url' AND ai.value = $1 AND a.merged_into IS NULL)`, r.GitURL).Scan(&exists); err != nil {
@@ -392,8 +431,8 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 			}
 			name := r.FullName
 			for i := 2; inID == 0; i++ {
-				err := tx.QueryRow(ctx, `INSERT INTO integrations (kind, name, config, secret_ref, schedule) VALUES ($1, $2, $3, '', $4)
-					ON CONFLICT (workspace_id, kind, name) DO NOTHING RETURNING id`, KindGitHubApp, name, r.Config, schedule).Scan(&inID)
+				err := tx.QueryRow(ctx, `INSERT INTO integrations (kind, name, config, secret_ref, schedule, plan_paused) VALUES ($1, $2, $3, '', $4, $5)
+					ON CONFLICT (workspace_id, kind, name) DO NOTHING RETURNING id`, KindGitHubApp, name, r.Config, schedule, !included).Scan(&inID)
 				if err == nil {
 					break
 				}
@@ -403,13 +442,16 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 				name = fmt.Sprintf("%s (%d)", r.FullName, i)
 			}
 			if seen {
-				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, integration_id = $4,
-					removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), inID); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $2, default_branch = $3, integration_id = $6,
+					`+visibilitySet+`, removed_at = NULL, paused = false WHERE id = $1`, k.id, r.FullName, clip(r.DefaultBranch, 255), r.Private, fetchedAt(r), inID); err != nil {
 					return err
 				}
-			} else if _, err := tx.Exec(ctx, `INSERT INTO github_app_repositories (installation_id, repository_id, full_name, default_branch, integration_id)
-				VALUES ($1, $2, $3, $4, $5)`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID); err != nil {
+			} else if _, err := tx.Exec(ctx, `INSERT INTO github_app_repositories (installation_id, repository_id, full_name, default_branch, integration_id,
+				private, visibility_at) VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, now()))`, installationID, r.ID, r.FullName, clip(r.DefaultBranch, 255), inID, r.Private, fetchedAt(r)); err != nil {
 				return err
+			}
+			if !included {
+				continue
 			}
 			if room > 0 {
 				room--
@@ -424,7 +466,24 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 		}
 		n, err := removeGitHubRepos(ctx, tx, installationID, gone, note)
 		res.Removed = n
-		return err
+		if err != nil {
+			return err
+		}
+		// What the plan includes now (visibility may have changed), and
+		// nothing it leaves out is scanned.
+		if err := applyPlan(ctx, tx, ws); err != nil {
+			return err
+		}
+		if len(res.Scan) > 0 {
+			rows, err := tx.Query(ctx, `SELECT id FROM integrations WHERE id = ANY($1) AND NOT plan_paused ORDER BY array_position($1, id)`, res.Scan)
+			if err != nil {
+				return err
+			}
+			if res.Scan, err = pgx.CollectRows(rows, pgx.RowTo[int64]); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -439,9 +498,19 @@ func (s *Store) SyncGitHubRepositories(ctx context.Context, installationID int64
 func (s *Store) RemoveGitHubRepos(ctx context.Context, installationID int64, repoIDs []int64, note string) (int, error) {
 	var n int
 	err := pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		if ws, ok := tenant.Workspace(ctx); ok {
+			if err := lockPlan(ctx, tx, ws); err != nil {
+				return err
+			}
+		}
 		var err error
-		n, err = removeGitHubRepos(ctx, tx, installationID, repoIDs, note)
-		return err
+		if n, err = removeGitHubRepos(ctx, tx, installationID, repoIDs, note); err != nil || n == 0 {
+			return err
+		}
+		if ws, ok := tenant.Workspace(ctx); ok {
+			return applyPlan(ctx, tx, ws)
+		}
+		return nil
 	})
 	return n, err
 }
@@ -627,4 +696,51 @@ func (s *Store) ScanSoon(ctx context.Context, integrationID int64, delay time.Du
 		DO UPDATE SET run_at = LEAST(jobs.run_at, EXCLUDED.run_at), requeue = jobs.requeue OR jobs.locked_at IS NOT NULL`,
 		integrationID, delay.Seconds())
 	return err
+}
+
+// SetGitHubRepoState records what a GitHub repository event says about a
+// repository of an installation in the context's workspace: its name and
+// whether it is private. It reports whether the repository is known.
+// Removal, transfer and deletion are the sync's (what is granted comes from
+// GitHub's API, not the payload); this only keeps a plan that includes
+// public repositories from trusting an old visibility until then.
+func (s *Store) SetGitHubRepoState(ctx context.Context, installationID, repoID int64, fullName string, private bool) (bool, error) {
+	if len(fullName) < 3 || len(fullName) > 200 {
+		return false, fmt.Errorf("repository name must be 3 to 200 characters: %w", ErrInvalid)
+	}
+	ws, ok := tenant.Workspace(ctx)
+	if !ok {
+		return false, errNoWorkspace
+	}
+	var known bool
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if err := lockPlan(ctx, tx, ws); err != nil {
+			return err
+		}
+		// Learnt now: newer than any listing a sync is working from
+		// (visibility_at), so a sync started earlier does not undo it.
+		tag, err := tx.Exec(ctx, `UPDATE github_app_repositories SET full_name = $3, private = $4, visibility_at = now()
+			WHERE installation_id = $1 AND repository_id = $2`, installationID, repoID, fullName, private)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		known = true
+		return applyPlan(ctx, tx, ws)
+	})
+	return known, err
+}
+
+// visibilitySet updates private ($4) from a listing fetched at $5 unless a
+// newer visibility is already known (a repository event since).
+const visibilitySet = `private = CASE WHEN visibility_at IS NULL OR visibility_at <= COALESCE($5::timestamptz, now()) THEN $4 ELSE private END,
+	visibility_at = GREATEST(COALESCE(visibility_at, COALESCE($5::timestamptz, now())), COALESCE($5::timestamptz, now()))`
+
+// fetchedAt is $5 of visibilitySet: when the listing was fetched, by the
+// database's clock (githubapp takes DBNow before asking GitHub); nil (a
+// listing without the time) uses the database's now() in the statement.
+func fetchedAt(r GitHubRepo) *time.Time {
+	if r.FetchedAt.IsZero() {
+		return nil
+	}
+	return &r.FetchedAt
 }

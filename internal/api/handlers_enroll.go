@@ -95,7 +95,12 @@ func (s *Server) createEnrollment(w http.ResponseWriter, r *http.Request) {
 		}
 		req.AppDirs[i] = d
 	}
-	// A code exists to add hosts; at the limit none could be added.
+	// A code exists to add hosts: not on a plan without servers (the Open
+	// Source plan), and at the limit none could be added.
+	if err := s.Store.HostsAllowed(r.Context()); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	if err := s.Store.AssetLimitReached(r.Context()); err != nil {
 		s.fail(w, r, err)
 		return

@@ -810,6 +810,9 @@ func gateReason(v GateViolation, title, severity string, since time.Time, eolDat
 		if line > 0 {
 			where = fmt.Sprintf("%s:%d", path, line)
 		}
+		if exposure == "git_history" {
+			return fmt.Sprintf("A %s %s was written in %s and is still in the repository's Git history, which every clone has", severity, title, where)
+		}
 		s := fmt.Sprintf("A %s %s is written in %s", severity, title, where)
 		switch exposure {
 		case "served":
