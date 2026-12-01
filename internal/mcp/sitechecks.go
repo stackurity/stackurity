@@ -78,7 +78,7 @@ func siteCheckUnavailable(err error) (any, error) {
 }
 
 // run_website_check runs a website check (POST /api/v1/site-checks), as
-// Reports → Website check does. The preview checks the address with the
+// the Website check page does. The preview checks the address with the
 // API's own rule (sitecheck.Target: a public domain name, http or https,
 // port 80 or 443, no IP address, no user or password), the caller's role
 // and the plan's allowance from GET /api/v1/usage, so a check that would be

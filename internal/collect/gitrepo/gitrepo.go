@@ -85,6 +85,9 @@ type Scanner struct {
 	CAFile string
 	// NoLeaks turns off the scan for keys and passwords in the clone.
 	NoLeaks bool
+	// NoHistory turns off the scan of every branch's Git history for keys
+	// (history.go); the files as they are now are still scanned.
+	NoHistory bool
 	// NoConfigChecks turns off the checks of the clone's GitHub Actions
 	// workflows and AI agent hooks (internal/collect/confcheck).
 	NoConfigChecks bool
@@ -174,9 +177,17 @@ func (s *Scanner) Scan(ctx context.Context, cfg Config, token string) (*model.Ob
 		// clone holds only tracked files; each keeps its severity.
 		res := leaks.Dir(ctx, src, leaks.Options{})
 		b.Leaks = &model.LeakScan{Found: []model.Leak{}, Complete: res.Complete, Reason: res.Reason}
+		inFiles := map[string]bool{}
 		for _, l := range res.Leaks {
 			leaks.Grade(&l, "", false)
 			b.Leaks.Found = append(b.Leaks.Found, l)
+			inFiles[l.Fingerprint] = true
+		}
+		if !s.NoHistory {
+			// Keys in earlier versions of the files, on every branch: a key
+			// deleted from the files is still in every clone.
+			h := s.history(ctx, cfg, token, commit)
+			s.addHistory(b.Leaks, h, inFiles)
 		}
 	}
 	if !s.NoConfigChecks {
@@ -184,6 +195,30 @@ func (s *Scanner) Scan(ctx context.Context, cfg Config, token string) (*model.Ob
 		b.ConfigFindings = confcheck.Repo(ctx, src)
 	}
 	return b, nil
+}
+
+// addHistory adds a history scan's leaks to the scan: a key still in the
+// files is reported there, once; one key in several old versions of a file
+// is one leak.
+func (s *Scanner) addHistory(scan *model.LeakScan, h historyResult, inFiles map[string]bool) {
+	seen := map[string]bool{}
+	for _, l := range h.Leaks {
+		k := l.Fingerprint + "\x00" + l.Path
+		if inFiles[l.Fingerprint] || seen[k] {
+			continue
+		}
+		if len(scan.Found) >= model.MaxLeaks {
+			h.Complete, h.Reason = false, "more leaks were found than one scan reports"
+			break
+		}
+		seen[k] = true
+		leaks.GradeHistory(&l)
+		scan.Found = append(scan.Found, l)
+	}
+	scan.HistoryChecked = h.Complete
+	if !h.Complete {
+		scan.HistoryReason = h.Reason
+	}
 }
 
 func (s *Scanner) gitBin() string {
