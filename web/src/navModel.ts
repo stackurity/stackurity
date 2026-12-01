@@ -31,7 +31,7 @@ export function sectionOf(path: string): Section {
   if (under(path, "/fixes", "/action-plan", "/findings", "/remediation")) return "fixes";
   if (under(path, "/assets", "/components", "/coverage", "/intelligence", "/projects", "/project-notifications")) return "assets";
   if (under(path, "/activity", "/incidents", "/checks", "/approvals")) return "activity";
-  if (under(path, "/outcomes", "/reports", "/audit", "/website-check")) return "reports";
+  if (under(path, "/outcomes", "/reports", "/audit")) return "reports";
   if (under(path, "/integrations")) return "integrations";
   if (under(path, "/people")) return "people";
   if (under(path, "/admin", "/updates")) return "admin";
@@ -142,7 +142,6 @@ export const TABS: Record<Tabbed, { label: string; tabs: TabLink[] }> = {
     tabs: [
       { to: "/outcomes", label: "Outcomes" },
       { to: "/reports", label: "Evidence report" },
-      { to: "/website-check", label: "Website check" },
       { to: "/audit", label: "Audit log" },
     ],
   },
@@ -175,6 +174,7 @@ export const TABS: Record<Tabbed, { label: string; tabs: TabLink[] }> = {
       { to: "/admin/coverage-gaps", label: "Coverage gaps", instanceAdmin: true },
       { to: "/admin/trust-badges", label: "Trust badges", instanceAdmin: true, trustBadge: true },
       { to: "/admin/trials", label: "Customers", instanceAdmin: true, billing: true },
+      { to: "/admin/open-source", label: "Open Source plan", instanceAdmin: true, billing: true },
       { to: "/admin/feedback", label: "Feedback", instanceAdmin: true, feedbackQueue: true },
       { to: "/admin/packs", label: "Stack packs", instanceAdmin: true },
       { to: "/admin/license", label: "Licence", instanceAdmin: true },
@@ -237,6 +237,7 @@ export type GroupId = "overview" | "security" | "environment" | "governance" | "
 
 export type ItemId =
   | "dashboard"
+  | "website-check"
   | "fixes"
   | "issues"
   | "leaks"
@@ -287,7 +288,7 @@ interface ItemDef {
 interface GroupDef {
   id: GroupId;
   label: string;
-  /** A single item shown without a group heading (the Dashboard). */
+  /** Items shown without a group heading (the Dashboard, Website check). */
   flat?: boolean;
   items: ItemDef[];
 }
@@ -321,7 +322,11 @@ export const NAV_GROUPS: GroupDef[] = [
     id: "overview",
     label: "Overview",
     flat: true,
-    items: [{ id: "dashboard", label: "Dashboard", links: [{ to: "/" }], match: (p) => p === "/", phone: true }],
+    items: [
+      { id: "dashboard", label: "Dashboard", links: [{ to: "/" }], match: (p) => p === "/", phone: true },
+      // Its own item, not a Reports tab: it is the quickest thing anyone can try.
+      { id: "website-check", label: "Website check", links: [{ to: "/website-check" }], match: (p) => under(p, "/website-check") },
+    ],
   },
   {
     id: "security",

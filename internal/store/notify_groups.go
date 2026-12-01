@@ -75,7 +75,7 @@ func (s *Store) UnannouncedAssets(ctx context.Context) ([]NewAsset, error) {
 		    AND EXISTS (SELECT 1 FROM collections c WHERE c.asset_id = a.id AND c.complete AND c.received_at <= a.evaluated_at)
 		    AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.dedupe_key = 'evaluate:asset:' || a.id AND j.done_at IS NULL AND j.failed_at IS NULL))
 		  OR a.created_at < now() - interval '6 hours'
-		FROM assets a WHERE a.announced_at IS NULL AND a.merged_into IS NULL AND NOT `+selftestAsset+`
+		FROM assets a WHERE a.announced_at IS NULL AND a.merged_into IS NULL AND NOT a.plan_excluded AND NOT `+selftestAsset+`
 		ORDER BY a.name LIMIT 5000`)
 	if err != nil {
 		return nil, err
@@ -212,7 +212,7 @@ func (s *Store) CountIssues(ctx context.Context, set IssueSet, from, to time.Tim
 	}
 	rows, err := s.Pool.Query(ctx, `SELECT 0::bigint, a.id, a.name, a.environment, a.owner_team_id, f.kind, f.priority, f.sos,
 		  COALESCE((f.evidence->>'known_exploited')::boolean, false), `+fix+`, `+title+`, count(*)::int, `+BacklogFinding+`
-		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL AND NOT a.plan_excluded
 		WHERE `+cond+`
 		GROUP BY 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13`, from, to)
 	if err != nil {
@@ -226,7 +226,7 @@ func (s *Store) CountIssues(ctx context.Context, set IssueSet, from, to time.Tim
 func (s *Store) IncidentIssues(ctx context.Context, incidentIDs []int64) ([]IssueCount, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT f.incident_id, a.id, a.name, a.environment, a.owner_team_id, f.kind, f.priority, f.sos,
 		  COALESCE((f.evidence->>'known_exploited')::boolean, false), f.fix_group, '', count(*)::int, `+BacklogFinding+`
-		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL AND NOT a.plan_excluded
 		WHERE f.incident_id = ANY($1) AND `+activeFinding+`
 		GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13`, incidentIDs)
 	if err != nil {
@@ -275,7 +275,7 @@ func (s *Store) FixInfos(ctx context.Context, ids []string) (map[string]FixInfo,
 // "no fix yet"), most urgent first; assetIDs limits them to some assets.
 func (s *Store) OpenFixes(ctx context.Context, assetIDs []int64) ([]FixInfo, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+fixInfoCols+` FROM fix_groups g JOIN assets a ON a.id = g.asset_id
-		WHERE g.kind <> 'no_fix' AND ($1::bigint[] IS NULL OR g.asset_id = ANY($1)) ORDER BY g.sort_order LIMIT 20000`, assetIDs)
+		WHERE g.kind <> 'no_fix' AND NOT a.plan_excluded AND ($1::bigint[] IS NULL OR g.asset_id = ANY($1)) ORDER BY g.sort_order LIMIT 20000`, assetIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +337,7 @@ func (s *Store) AssetsAnnounced(ctx context.Context, from, to time.Time) ([]NewA
 	rows, err := s.Pool.Query(ctx, `SELECT a.id, a.name, a.environment, a.owner_team_id,
 		  (SELECT count(*) FROM inventory i WHERE i.asset_id = a.id AND i.removed_at IS NULL)::int,
 		  (SELECT count(*) FROM findings f WHERE f.asset_id = a.id AND `+activeFinding+`)::int, true
-		FROM assets a WHERE a.announced_at >= $1 AND a.announced_at < $2 AND a.merged_into IS NULL ORDER BY a.name LIMIT 5000`, from, to)
+		FROM assets a WHERE a.announced_at >= $1 AND a.announced_at < $2 AND a.merged_into IS NULL AND NOT a.plan_excluded ORDER BY a.name LIMIT 5000`, from, to)
 	if err != nil {
 		return nil, err
 	}

@@ -29,6 +29,7 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.kernelModules()...)
+		found = append(found, h.nfsdFindings()...)
 		found = append(found, h.shirudo()...)
 	}
 	out := &model.ConfigScan{Found: dedupe(found), Complete: ctx.Err() == nil && len(h.problems) == 0}

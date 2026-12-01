@@ -44,7 +44,7 @@ Libraries are matched against the stored OSV advisories for npm, nginx and PHP a
 
 ## In the dashboard and the API
 
-**Reports > Website check** runs a check and lists the organisation's earlier ones, each with its report. Engineers and above can run checks; viewers can open them.
+**Website check**, in the sidebar under Dashboard, runs a check and lists the organisation's earlier ones, each with its report. Engineers and above can run checks; viewers can open them.
 
 | Endpoint | |
 |---|---|

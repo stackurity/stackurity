@@ -9,7 +9,7 @@ It is part of Stackurity Community (the core), like the Git integration it build
 ## What the app asks for
 
 - **Repository permissions: Contents (read-only) and Metadata (read-only).** Nothing else: the app cannot write to a repository, open issues or pull requests, or read anything outside the repositories the customer grants.
-- **Events: `push`**, to rescan when a lockfile changes. GitHub also sends every app its `installation` and `installation_repositories` events (installed, suspended, uninstalled, repositories added or removed); no subscription is needed for those.
+- **Events: `push`**, to rescan when a lockfile changes, and **`repository`**, so a repository made private, renamed, archived, transferred or deleted is known at once (each repository's visibility is recorded; a plan that includes public repositories only, such as Stackurity Cloud's Open Source plan, stops collecting one made private). An app made before this event was added needs it ticked under **Subscribe to events** in its settings on GitHub; without it the change is recorded at the next sync of the installation's repositories (when repositories are added or removed, or with **Sync now**). GitHub also sends every app its `installation` and `installation_repositories` events (installed, suspended, uninstalled, repositories added or removed); no subscription is needed for those.
 - **Request user authorization (OAuth) during installation**, used once at install to prove the person can see the installation (below). The user token is revoked straight away and never stored.
 
 ## How it works
