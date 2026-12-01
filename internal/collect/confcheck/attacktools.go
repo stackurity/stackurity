@@ -21,8 +21,9 @@ import (
 // Only strong signals are used, so a finding needs no second look to be
 // worth one: the Go module a binary was built from (recorded by the Go
 // toolchain, read as data, never run), a repository's go.mod, and the
-// names of container images reported to carry a backdoor. A file that is
-// merely named like the tool is not enough.
+// names of container images reported to carry a backdoor, and for a tool
+// not written in Go, its own source files side by side with the project's
+// header in them. A file that is merely named like the tool is not enough.
 
 // Attack tool rules.
 const (
@@ -56,6 +57,14 @@ const (
 	// RuleAttackToolPentAGIName: a Go module or container image only named
 	// like PentAGI.
 	RuleAttackToolPentAGIName = "attack-tool-pentagi-name"
+	// RuleAttackToolHexStrike: HexStrike AI, a Python MCP server that lets
+	// AI agents run 150+ offensive security tools, found as a copy of its
+	// source (hexstrike_server.py with hexstrike_mcp.py). CISA named it
+	// among the agentic offensive frameworks criminals use (30 Nov 2026).
+	RuleAttackToolHexStrike = "attack-tool-hexstrike"
+	// RuleAttackToolHexStrikeName: a container image only named like
+	// HexStrike AI.
+	RuleAttackToolHexStrikeName = "attack-tool-hexstrike-name"
 )
 
 // AttackToolsDoc is the how-to every attack tool finding links to.
@@ -78,7 +87,12 @@ type attackTool struct {
 	// repository names (last path element) that are the tool.
 	backdoored []string
 	images     []string
-	about      string
+	// sourceFiles are file names that, all in one directory, are a copy of
+	// the tool's source (for a tool not written in Go); the first must
+	// contain sourceMarker in its first MaxHookFile bytes.
+	sourceFiles  []string
+	sourceMarker string
+	about        string
 }
 
 var attackTools = []attackTool{{
@@ -121,7 +135,51 @@ var attackTools = []attackTool{{
 	about: "PentAGI is an autonomous AI penetration testing system (published as a penetration testing tool) that " +
 		"runs reconnaissance and exploitation on its own; Google Threat Intelligence reported on 17 Nov 2026 that threat " +
 		"actors deployed it in the wild, one of them to scan a wide range of organisations in Asia.",
+}, {
+	name:     "HexStrike AI",
+	rule:     RuleAttackToolHexStrike,
+	nameRule: RuleAttackToolHexStrikeName,
+	// github.com/0x4m4/hexstrike-ai: a Python server (hexstrike_server.py)
+	// and its MCP client (hexstrike_mcp.py), side by side at the root,
+	// which forks keep. No Go module and no official image.
+	images:       []string{"hexstrike-ai", "hexstrike"},
+	sourceFiles:  []string{"hexstrike_server.py", "hexstrike_mcp.py"},
+	sourceMarker: "HexStrike AI",
+	about: "HexStrike AI is an MCP server (published as a penetration testing tool) that lets AI agents run more " +
+		"than 150 offensive security tools on their own; CISA named it on 30 Nov 2026 among the agentic offensive " +
+		"frameworks that malicious actors use to find and exploit weaknesses faster.",
 }}
+
+// checkoutAttackTool grades a directory by the files in it: a copy of a
+// tool's source that is not written in Go. has reports whether a file of
+// that name is in the directory, and read returns a file's first bytes
+// (nil when it cannot be read). dir is how the directory is named in the
+// finding ("" for a repository's root).
+func checkoutAttackTool(dir string, has func(name string) bool, read func(name string) []byte) (model.ConfigFinding, bool) {
+	for _, t := range attackTools {
+		if len(t.sourceFiles) == 0 {
+			continue
+		}
+		all := true
+		for _, f := range t.sourceFiles {
+			all = all && has(f)
+		}
+		if !all {
+			continue
+		}
+		data := read(t.sourceFiles[0])
+		if !strings.Contains(string(data), t.sourceMarker) {
+			continue
+		}
+		display := path.Join(dir, t.sourceFiles[0])
+		return finding(t.rule, model.ConfigAttackTool, t.name+" source code found", "high", display,
+			lineOfText(data, t.sourceMarker), "files "+strings.Join(t.sourceFiles, ", "),
+			t.about+" This directory holds a copy of its source ("+strings.Join(t.sourceFiles, " and ")+"): it can be run from here.",
+			"Find out who copied it and why. Remove it unless your security team uses it for authorised testing; "+
+				"then dismiss this finding with a note."), true
+	}
+	return model.ConfigFinding{}, false
+}
 
 // toolForModule returns the attack tool a Go main module or main package
 // path belongs to. strong is false for a match by name only.
@@ -242,6 +300,15 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+// lineOfText is the line on which text first appears in data, or 0.
+func lineOfText(data []byte, text string) int {
+	i := strings.Index(string(data), text)
+	if i < 0 {
+		return 0
+	}
+	return strings.Count(string(data[:i]), "\n") + 1
+}
+
 // goModModule is the module path a go.mod declares.
 func goModModule(data []byte) string {
 	for _, line := range strings.Split(string(data), "\n") {
@@ -293,6 +360,22 @@ func repoAttackTools(dir string) []model.ConfigFinding {
 				out = append(out, f)
 			}
 		}
+	}
+	// A tool's source files at the root (read once each, bounded).
+	readOnce := map[string][]byte{}
+	readRoot := func(name string) []byte {
+		if data, ok := readOnce[name]; ok {
+			return data
+		}
+		var data []byte
+		if real, ok := insideDir(dir, path.Join(dir, name)); ok {
+			data, _, _ = ReadBounded(real) // a long file: its first MaxHookFile bytes
+		}
+		readOnce[name] = data
+		return data
+	}
+	if f, ok := checkoutAttackTool("", func(name string) bool { return readRoot(name) != nil }, readRoot); ok {
+		out = append(out, f)
 	}
 	for _, rel := range []string{"Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"} {
 		data := read(rel)
@@ -409,6 +492,21 @@ func (h *hostFS) attackTools(accounts []account, appDirs []string) []model.Confi
 		if len(entries) > maxProjectDirs*10 {
 			h.problem(dir, "has more than 2000 entries; attack tools were looked for in the first")
 			entries = entries[:maxProjectDirs*10]
+		}
+		files := map[string]bool{}
+		for _, e := range entries {
+			if e.Type().IsRegular() {
+				files[e.Name()] = true
+			}
+		}
+		if f, ok := checkoutAttackTool(dir, func(name string) bool { return files[name] }, func(name string) []byte {
+			data, err := h.read(path.Join(dir, name), MaxHookFile)
+			if err != nil {
+				return nil
+			}
+			return data
+		}); ok {
+			out = append(out, f)
 		}
 		for _, e := range entries {
 			p := path.Join(dir, e.Name())

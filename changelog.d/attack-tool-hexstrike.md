@@ -1,0 +1,3 @@
+### Added
+
+- **Attack tools: HexStrike AI.** Servers, container images and repositories are checked for HexStrike AI, an open-source MCP server that lets AI agents run more than 150 offensive security tools. On 30 November 2026 CISA named it among the agentic offensive frameworks that malicious actors use. A folder holding both `hexstrike_server.py` and `hexstrike_mcp.py`, with the project's header, is a copy of its source and a high finding (`attack-tool-hexstrike`). An image only named `hexstrike-ai` or `hexstrike` is medium (`attack-tool-hexstrike-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).

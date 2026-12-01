@@ -72,7 +72,9 @@ The first tool covered is **ARTEX**, an AI-driven attack framework. Its source a
 
 **PentAGI** is covered too. It is an open-source autonomous AI penetration testing system with a Go backend ([vxcontrol/pentagi](https://github.com/vxcontrol/pentagi)), usually run from the `vxcontrol/pentagi` image with Docker Compose. On 17 November 2026 [Google Threat Intelligence reported](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) that threat actors deployed it in the wild, one of them to scan a wide range of organisations in Asia from late August to early October 2026.
 
-A **high** finding rests on evidence that only the tool leaves: the Go module its executable was built from, a `go.mod` that declares that module, or the name of a backdoored image. A file that is only *named* `artex` is not reported. A module or image that is only *named* like the tool is reported as **medium**, because forks rename the module. "Artex" is also an ordinary name, and medium findings never alert.
+**HexStrike AI** is covered too. It is an open-source MCP server written in Python ([0x4m4/hexstrike-ai](https://github.com/0x4m4/hexstrike-ai)) that lets AI agents run more than 150 offensive security tools on their own. On 30 November 2026 [CISA named it](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks), with ARTEX, Cairn, PentAGI and Cyber Strike AI, among the agentic offensive frameworks that malicious actors use. It has no Go module and no official image, so a copy of its source is what is found.
+
+A **high** finding rests on evidence that only the tool leaves: the Go module its executable was built from, a `go.mod` that declares that module, the name of a backdoored image, or, for HexStrike AI, its two scripts side by side with the project's header. A file that is only *named* `artex` is not reported. A module or image that is only *named* like the tool is reported as **medium**, because forks rename the module. "Artex" is also an ordinary name, and medium findings never alert.
 
 | Severity | Rule | When |
 |---|---|---|
@@ -83,6 +85,8 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 | medium | `attack-tool-cyberstrikeai-name` | A Go module or a container image only named `cyberstrike-ai` or `cyberstrikeai` (for example `github.com/someone/cyberstrikeai` or `acme/cyberstrike-ai`). The project publishes no image of its own. |
 | high | `attack-tool-pentagi` | A Go executable whose build record names the module `pentagi` (its server is built from `pentagi/cmd/pentagi`, and the official image keeps it at `/pentagi`), or a `go.mod` declaring that module, meaning a copy of its source. The record is read; the binary is never run. |
 | medium | `attack-tool-pentagi-name` | A Go module or a container image only named `pentagi`, including the project's own `vxcontrol/pentagi` image by name: the server binary inside a scanned image is the high finding. |
+| high | `attack-tool-hexstrike` | A folder holding both `hexstrike_server.py` and `hexstrike_mcp.py`, where `hexstrike_server.py` carries the project's "HexStrike AI" header: a copy of its source (a clone or a fork). On a server, the folders listed below; in a repository, its root. The files are read, never run. |
+| medium | `attack-tool-hexstrike-name` | A container image only named `hexstrike-ai` or `hexstrike` (for example `acme/hexstrike-ai`). The project publishes no image of its own. |
 
 **On a server**, the agent looks in:
 
@@ -95,9 +99,9 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 
 It skips other folders whose names start with `.`, and it never walks deeper. It opens at most 1,000 executables, none larger than 512 MiB, reading at most 256 MiB in total. If it reaches a limit, the check is reported as incomplete, so nothing found before is taken as gone.
 
-**In a container image**, every Go executable that no OS package installed is read, as for vulnerability matching. If that read stops at its limits, the check is incomplete.
+**In a container image**, every Go executable that no OS package installed is read, as for vulnerability matching. A copy of HexStrike AI's Python source inside an image is not looked for; an image named like it is reported as medium. If that read stops at its limits, the check is incomplete.
 
-**In a repository**, Stackurity reads `go.mod` (and `backend/go.mod`, where PentAGI keeps its server), `Dockerfile` and the Compose files at the root. Only `FROM` instructions count, not lines inside a heredoc or a `RUN` script.
+**In a repository**, Stackurity reads `go.mod` (and `backend/go.mod`, where PentAGI keeps its server), `hexstrike_server.py` and `hexstrike_mcp.py`, `Dockerfile` and the Compose files at the root. Only `FROM` instructions count, not lines inside a heredoc or a `RUN` script.
 
 `--no-config-checks` turns these checks off along with the others, for images too.
 

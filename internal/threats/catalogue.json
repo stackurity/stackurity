@@ -336,6 +336,52 @@
       "min_version": "0.20.41"
     },
     {
+      "id": "hexstrike-ai",
+      "revision": 1,
+      "name": "HexStrike AI",
+      "aliases": [
+        "hexstrike",
+        "hexstrike-ai",
+        "hexstrike ai mcp"
+      ],
+      "kind": "attack_tool",
+      "severity": "high",
+      "summary": "HexStrike AI is an open-source MCP server written in Python (github.com/0x4m4/hexstrike-ai) that lets AI agents such as Claude or GPT run more than 150 offensive security tools on their own: scanning, exploitation and password attacks. It is published as a penetration testing tool, but on 30 November 2026 CISA named it, with ARTEX, Cairn, PentAGI and Cyber Strike AI, among the agentic offensive frameworks that malicious actors use to find and exploit weaknesses faster. Finding a copy on one of your servers means someone may be attacking from it, or installed it without the security team knowing. CISA's advice: reduce what faces the internet, patch known-exploited vulnerabilities first, use phishing-resistant MFA, and watch for bursts of activity and for security tools being turned off.",
+      "first_seen": "2026-11-30",
+      "published_at": "2026-12-01",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks",
+        "https://github.com/0x4m4/hexstrike-ai"
+      ],
+      "detects": {
+        "config_rules": [
+          "attack-tool-hexstrike"
+        ],
+        "signal_rules": [
+          "attack-tool-hexstrike-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server looks for a copy of HexStrike AI's source (hexstrike_server.py with hexstrike_mcp.py) in home folders, /opt, /srv, /app, temporary folders and application directories",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) named hexstrike-ai or hexstrike are shown as signals; a copy of its source inside an image is not looked for",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a copy of its source at the root, and for Dockerfile or Compose files that pull an image named like it",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.45"
+    },
+    {
       "id": "nfs2root",
       "revision": 1,
       "name": "NFS2Root (Linux kernel NFS server, CVE-2026-99362)",
