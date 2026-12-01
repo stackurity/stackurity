@@ -243,3 +243,21 @@ func TestParseRejectsRuntime(t *testing.T) {
 		t.Errorf("runtime without an edition: %v", err)
 	}
 }
+
+func TestForRuntimePHP(t *testing.T) {
+	c := Default()
+	p := c.ForRuntime("php")
+	if p == nil || p.ID != "php" || p.RuntimeEdition != "" || p.RuntimeUpdate == "" {
+		t.Fatalf("php runtime: %+v", p)
+	}
+	if !p.OwnsCPE("cpe:2.3:a:php:php:*:*:*:*:*:*:*:*") {
+		t.Error("php:php is not read for PHP")
+	}
+	// The release the official php images and php -v print.
+	if v, ok := p.SourceVersion("8.3.35"); !ok || v != "8.3.35" {
+		t.Errorf("SourceVersion(8.3.35) = %q %v", v, ok)
+	}
+	if line := p.Line("8.3.35"); line != "8.3" {
+		t.Errorf("Line(8.3.35) = %q, want 8.3", line)
+	}
+}

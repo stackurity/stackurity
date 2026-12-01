@@ -1,0 +1,3 @@
+### Added
+
+- **Tokens kept in a deployed checkout's Git remote are reported as leaked keys.** A server deployed with `git clone https://user:TOKEN@…` keeps that token in the checkout's `.git/config` for as long as the checkout exists. The agent now reads `.git/config` (and nothing else in `.git`) in the applications it scans: a GitHub or GitLab token there is reported by its own rule, any other password in a remote's address as `git-remote-credential` (high), and either is critical when the file is under a directory the web server serves. `stackurity scan` and repositories the server clones do not read it, since there the token is the scanner's own. See [Leaked keys](docs/leaked-keys.md#the-agent).

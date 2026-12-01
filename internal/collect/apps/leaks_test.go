@@ -28,6 +28,8 @@ func TestLeaks(t *testing.T) {
 	tr.file("var/www/shop/public/js/maps.js", "var k = '"+testGoogle+"';\n")
 	tr.file("var/www/shop/public/wp-config.php.bak", "define('DB_PASSWORD', 'Rt5#wq9Zp2');\n")
 	tr.file("var/www/shop/admin/.env", "DB_PASSWORD=Kq7v9Lm2xZ!\n") // its own application
+	tr.file("var/www/shop/.git/config", "[remote \"origin\"]\n\turl = https://deploy:Kq7v9Lm2xZ4wR8@git.example.net/shop.git\n")
+	tr.file("var/www/shop/public/.git/config", "[remote \"origin\"]\n\turl = https://deploy:Kq7v9Lm2xZ4wR8@git.example.net/site.git\n")
 	if err := os.Chmod(filepath.Join(tr.root, "var/www/shop/config/secrets.yml"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +48,9 @@ func TestLeaks(t *testing.T) {
 		"/var/www/shop/public/.env":              "critical served",         // anyone may download it
 		"/var/www/shop/public/index.php":         "critical world_readable", // run as PHP, but a live key in code
 		"/var/www/shop/public/js/maps.js":        "critical served",
-		"/var/www/shop/public/wp-config.php.bak": "critical served", // a copy is sent as text
+		"/var/www/shop/public/wp-config.php.bak": "critical served",     // a copy is sent as text
+		"/var/www/shop/.git/config":              "high world_readable", // a deploy token kept by the checkout
+		"/var/www/shop/public/.git/config":       "critical served",     // and anyone may download it
 	}
 	if len(got) != len(want) {
 		t.Errorf("got %v", got)
