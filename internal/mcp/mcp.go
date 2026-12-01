@@ -320,7 +320,8 @@ var tools = map[string]tool{
 			"(lodash, lodash@4.17.20, 'openssl 3.0.2', a purl), a host name, machine id, repository URL, image reference or " +
 			"digest, a team, words from a finding's title, or (for engineers and above) a workspace member's name or email. " +
 			"Results are grouped by type, exact matches first, with the affected assets for each. Returns matches only: no ranking of " +
-			"what to fix and no full finding details.",
+			"what to fix and no full finding details. A group named in incomplete ran out of time and is empty for that reason, " +
+			"not because nothing matched; the other groups are complete.",
 		schema: obj(map[string]any{
 			"query": str("What to look for, at least 2 characters"),
 			"limit": num("At most this many results per type (default 10, max 50)"),

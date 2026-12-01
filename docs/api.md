@@ -3604,6 +3604,8 @@ An invitation lets someone join the organisation with what they may see: an orga
 
 `GET /search?q=lodash@4.17.20&limit=10` looks one query up everywhere at once and returns the matches grouped by type. `q` is trimmed and must be 2 to 200 characters; `%`, `_` and `\` match themselves. `limit` (default 10, max 50) applies to each group, and `more` says which groups had more matches.
 
+Each group has a time budget. A group that runs out of time comes back empty and is named in `incomplete` (`"summary"` for the counts), and the other groups still answer, so a slow group never fails the whole search; `incomplete` is `[]` when every group answered. Searches are limited to 120 a minute per person or token and 600 a minute per organisation (`429` with `Retry-After` past that).
+
 With `summary=1` the response also has `summary`, counts of every match whatever the limit (the dashboard's results page shows them as its overview):
 
 ```json
@@ -3615,7 +3617,8 @@ With `summary=1` the response also has `summary`, counts of every match whatever
 
 ```json
 {"query": "...", "vulnerabilities": [...], "findings": [...], "assets": [...], "components": [...], "teams": [...], "members": [...],
- "more": {"vulnerabilities": false, "findings": false, "assets": true, "components": false, "teams": false, "members": false}}
+ "more": {"vulnerabilities": false, "findings": false, "assets": true, "components": false, "teams": false, "members": false},
+ "incomplete": []}
 ```
 
 - **vulnerabilities**: when the query looks like an id (one word with a digit and a `-` or `:`), advisories whose id, alias or group is the query, in any letter case (CVE, GHSA, DSA, USN, RHSA, ALAS and other OSV ids), and finding keys that contain it. Each result is a finding key with the workspace's open and resolved findings, the number of assets with an open finding, a sample of `assets` and `components`, and the public `advisory` when one is known. An advisory that affects nothing in the workspace is returned with `kind: ""` and zero counts.

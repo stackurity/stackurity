@@ -1853,6 +1853,8 @@ export interface SearchResults {
   more: Partial<Record<"vulnerabilities" | "findings" | "assets" | "components" | "teams" | "members", boolean>>;
   /** Counts of every match, with `summary=1` (the results page). */
   summary?: SearchSummary;
+  /** Groups that ran out of time: empty for that reason, not because nothing matched ("summary": the counts). */
+  incomplete?: string[];
 }
 
 /** The overview of a search: every match counted, whatever the limit. */
