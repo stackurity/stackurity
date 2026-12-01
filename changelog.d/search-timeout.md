@@ -1,0 +1,3 @@
+### Fixed
+
+- **Search no longer fails on large organisations.** Searching for an id or words from an issue title read every finding of the organisation, and on one with about 280,000 findings it ran out of time and answered with an error (the dashboard's search box and the assistants' `search` tool). Matching now reads two small indexes instead (migration 0131), so the same searches answer in under a second. Each group of results also has its own time budget: a group that still runs out of time is left empty and named (`incomplete`, and a note on the results page) while the others answer. Search is limited to 120 a minute per person or token and 600 per organisation. Finding titles are capped at 500 characters.
