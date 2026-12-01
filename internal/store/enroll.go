@@ -208,6 +208,11 @@ func (s *Store) Redeem(ctx context.Context, rd Redemption) (*Enrollment, string,
 		if project != 0 && (e.ProjectID == nil || *e.ProjectID != project) {
 			return ErrEnrollmentProject // rolls the use back
 		}
+		// Nor when the plan does not include servers (the Open Source
+		// plan): the use is rolled back.
+		if err := hostsAllowed(ctx, tx, e.WorkspaceID); err != nil {
+			return err
+		}
 		// At the limit the code is not used up: the host could not be
 		// monitored, and the code works once the organisation has room.
 		if err := s.workspaceAtLimit(ctx, tx, e.WorkspaceID); err != nil {

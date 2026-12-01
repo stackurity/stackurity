@@ -1,16 +1,16 @@
-import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ApiError, siteChecks, type SiteCheck, type SiteCheckFinding, type SiteCheckGrade, type SiteCheckReport, type SiteCheckSoftware } from "../api";
+import { siteChecks, type SiteCheck, type SiteCheckFinding, type SiteCheckGrade, type SiteCheckReport, type SiteCheckSoftware } from "../api";
 import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { absTime, plural, relTime } from "../format";
 import { Badge, SeverityBadge } from "../components/Badge";
 import { Table, type Column } from "../components/Table";
 import { Card, EmptyState, ErrorBox, GoodToKnow, Loading, PageHeader } from "../components/ui";
+import { WEBSITE_CHECK_WHAT, WebsiteCheckForm } from "../components/WebsiteCheckForm";
 import { advisoryURL, gradeMeaning, gradeTone, kindLabel, softwareSummary } from "../websiteCheck";
 
 /**
- * Reports > Website check (docs/website-check.md): what a public website
+ * Website check (docs/website-check.md), in the sidebar under Dashboard: what a public website
  * shows from the outside, matched to vulnerabilities and end of life.
  */
 export function WebsiteCheckPage() {
@@ -19,24 +19,6 @@ export function WebsiteCheckPage() {
   const openId = Number(params.get("check")) || 0;
   const list = useLoad(() => siteChecks.list(), []);
   const open = useLoad(() => (openId ? siteChecks.get(openId) : Promise.resolve(undefined)), [openId]);
-  const [url, setUrl] = useState("");
-  const [running, setRunning] = useState(false);
-  const [runError, setRunError] = useState<ApiError | null>(null);
-
-  const run = async (e: FormEvent) => {
-    e.preventDefault();
-    setRunning(true);
-    setRunError(null);
-    try {
-      const res = await siteChecks.run(url.trim());
-      setParams({ check: String(res.id) });
-      list.reload();
-    } catch (err) {
-      setRunError(err instanceof ApiError ? err : new ApiError(0, "error", String(err)));
-    } finally {
-      setRunning(false);
-    }
-  };
 
   const columns: Column<SiteCheck>[] = [
     { key: "host", header: "Website", cell: (c) => <Link to={`?check=${c.id}`}>{c.host}</Link> },
@@ -62,17 +44,14 @@ export function WebsiteCheckPage() {
         help="website-check"
       />
       {canAct("engineer") ? (
-        <Card title="Check a website" description="One visit, like a browser: the page and the scripts it loads, one TLS handshake and the domain's email records. Nothing is scanned or probed.">
-          <form className="inline-form" onSubmit={run}>
-            <label className="sr-only" htmlFor="site-url">
-              Website address
-            </label>
-            <input id="site-url" type="text" placeholder="example.com" value={url} onChange={(e) => setUrl(e.target.value)} required disabled={running} />
-            <button className="btn btn-primary" type="submit" disabled={running || !url.trim()}>
-              {running ? "Checking…" : "Check"}
-            </button>
-          </form>
-          <ErrorBox error={runError} title="The check did not run" />
+        <Card title="Check a website" description={WEBSITE_CHECK_WHAT}>
+          <WebsiteCheckForm
+            id="site-url"
+            onDone={(checkId) => {
+              setParams({ check: String(checkId) });
+              list.reload();
+            }}
+          />
         </Card>
       ) : (
         <GoodToKnow>Engineers and above can run website checks; you can open the ones run so far.</GoodToKnow>

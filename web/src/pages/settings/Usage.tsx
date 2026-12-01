@@ -6,6 +6,7 @@ import { Table, type Column } from "../../components/Table";
 import { Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, RelativeTime } from "../../components/ui";
 import { absTime } from "../../format";
 import { channelWord, limitOf, PLAN_LIMIT_WORDS } from "../../components/PlanLimit";
+import { repoNames } from "../../ossPlan";
 
 /** Plain words for asset kinds, as people count them. */
 export const KIND_WORDS: Record<string, string> = {
@@ -54,6 +55,11 @@ const refusedColumns: Column<RefusedAsset>[] = [
   { key: "kind", header: "Kind", cell: (r) => KIND_WORDS[r.kind] ?? r.kind },
   { key: "name", header: "Name", cell: (r) => <span className="break cell-name">{r.name}</span> },
   { key: "source", header: "Sent by", cell: (r) => <span className="break">{r.source || <span className="muted">unknown</span>}</span> },
+  {
+    key: "why",
+    header: "Why",
+    cell: (r) => <span className="small">{r.reason ? r.reason : <span className="muted">the asset limit was reached</span>}</span>,
+  },
   { key: "attempts", header: "Attempts", cell: (r) => r.attempts, numeric: true },
   { key: "last", header: "Last tried", cell: (r) => <RelativeTime iso={r.last_refused_at} /> },
 ];
@@ -84,6 +90,8 @@ export function UsagePage() {
 }
 
 export function UsageDetails({ u }: { u: AssetUsage }) {
+  // A plan that monitors some kinds or repositories only (the Open Source plan).
+  const planOnly = !!(u.plan?.allowed_asset_kinds || u.plan?.allowed_repositories);
   const kinds = Object.entries(u.by_kind)
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1]);
@@ -118,6 +126,21 @@ export function UsageDetails({ u }: { u: AssetUsage }) {
             stopped reporting. Stale assets count until deleted. Delete assets you no longer run to make room.
           </p>
         )}
+        {(u.plan_excluded ?? 0) > 0 && (
+          <Notice kind="info">
+            <strong>
+              {u.plan_excluded} {u.plan_excluded === 1 ? "asset is" : "assets are"} not included in your plan
+            </strong>{" "}
+            (
+            {Object.entries(u.plan_excluded_by_kind ?? {})
+              .map(([k, n]) => `${n} ${(KIND_WORDS[k] ?? k).toLowerCase()}`)
+              .join(", ")}
+            ): nothing new is collected for {u.plan_excluded === 1 ? "it" : "them"}, {u.plan_excluded === 1 ? "it is" : "they are"} not checked
+            against new advisories, no alerts are sent and {u.plan_excluded === 1 ? "it does" : "they do"} not count towards the limit. Everything
+            already collected is kept, and {u.plan_excluded === 1 ? "it resumes" : "they resume"} when your plan includes{" "}
+            {u.plan_excluded === 1 ? "it" : "them"} again.
+          </Notice>
+        )}
         <p className="small muted">
           Kubernetes workloads are not counted{u.workloads > 0 ? ` (${u.workloads} here)` : ""}: they come with their cluster and the images they
           run.
@@ -131,13 +154,22 @@ export function UsageDetails({ u }: { u: AssetUsage }) {
         </p>
       </Card>
       {u.plan && <PlanUsageCard plan={u.plan} />}
-      <Card title="New assets refused at the limit" description="Assets that tried to report while the organisation was full. Make room and they are added the next time they report.">
+      <Card
+        title={planOnly ? "Assets refused" : "New assets refused at the limit"}
+        description={
+          planOnly
+            ? "Assets that tried to report while the organisation was full, or that your plan does not include. Why says which; what was collected before is kept."
+            : "Assets that tried to report while the organisation was full. Make room and they are added the next time they report."
+        }
+      >
         {u.refused.length === 0 ? (
-          <EmptyState title="Nothing refused">New assets are refused only when the organisation is at its limit.</EmptyState>
+          <EmptyState title="Nothing refused">
+            {planOnly ? "Assets are refused when the organisation is at its limit, or when your plan does not include them." : "New assets are refused only when the organisation is at its limit."}
+          </EmptyState>
         ) : (
           <>
             <p className="small muted">
-              {u.refused_recently} tried in the last 7 days. They are added automatically the next time they report, once there is room.
+              {u.refused_recently} tried in the last 7 days. Those refused at the limit are added automatically the next time they report, once there is room.
             </p>
             <Table caption="Refused assets" columns={refusedColumns} rows={u.refused} rowKey={(r) => `${r.kind}:${r.name}`} />
           </>
@@ -162,7 +194,10 @@ function PlanUsageCard({ plan }: { plan: PlanUsage }) {
     !plan.check_again_cooldown_seconds &&
     !plan.api_requests_per_hour &&
     !plan.history_days &&
-    !plan.inactive_pause_days
+    !plan.inactive_pause_days &&
+    !plan.allowed_asset_kinds &&
+    !plan.allowed_repositories &&
+    plan.evidence_pack !== false
   )
     return null;
   return (
@@ -193,6 +228,7 @@ function PlanUsageCard({ plan }: { plan: PlanUsage }) {
       {plan.allowed_channel_kinds && (
         <p className="small">Notification channels on this plan: {plan.allowed_channel_kinds.map(channelWord).join(", ")}.</p>
       )}
+      <PlanAssetsNote plan={plan} />
       {plan.read_only_projects.length > 0 && (
         <Notice kind="warn">
           {plan.read_only_projects.length === 1 ? "One project is" : `${plan.read_only_projects.length} projects are`} over your plan's project
@@ -209,4 +245,28 @@ export function cooldownWords(seconds: number): string {
   if (seconds % 3600 === 0) return seconds === 3600 ? "hour" : `${seconds / 3600} hours`;
   if (seconds % 60 === 0) return seconds === 60 ? "minute" : `${seconds / 60} minutes`;
   return `${seconds} seconds`;
+}
+
+/** What a plan that monitors some kinds of asset, or some repositories, only includes (the Open Source plan). */
+export function PlanAssetsNote({ plan }: { plan: PlanUsage }) {
+  const kinds = plan.allowed_asset_kinds;
+  const repos = plan.allowed_repositories ? repoNames(plan.allowed_repositories) : null;
+  if (!kinds && !repos && plan.evidence_pack !== false) return null;
+  return (
+    <div className="small">
+      {kinds && (
+        <p>
+          Monitored on this plan: {kinds.length === 0 ? "nothing" : kinds.map((k) => (KIND_WORDS[k] ?? k).toLowerCase()).join(", ")}
+          {repos ? " (the repositories below)" : ""}. Anything else is not collected, and what was collected before is kept
+          {kinds.includes("host") ? "." : "; servers cannot be enrolled."}
+        </p>
+      )}
+      {repos && (
+        <p>
+          Repositories: {repos.length === 0 ? "none" : repos.join(", ")}. <Link to="/settings/billing">Change them</Link> under Plan and billing.
+        </p>
+      )}
+      {plan.evidence_pack === false && <p>The evidence report and evidence pack are not included.</p>}
+    </div>
+  );
 }

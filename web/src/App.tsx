@@ -65,6 +65,7 @@ import { HealthPage } from "./pages/admin/Health";
 import { CoverageGapsPage } from "./pages/admin/CoverageGaps";
 import { UpdatesPage } from "./pages/admin/Updates";
 import { TrialsPage } from "./pages/admin/Trials";
+import { OssGrantsPage } from "./pages/admin/OssGrants";
 import { FeedbackAdminPage } from "./pages/admin/Feedback";
 import { TeamsPage } from "./pages/settings/Teams";
 import { OwnersPage } from "./pages/settings/Owners";
@@ -659,6 +660,14 @@ export function App() {
           element={
             <RequireInstanceAdmin>
               <TrialsPage />
+            </RequireInstanceAdmin>
+          }
+        />
+        <Route
+          path="admin/open-source"
+          element={
+            <RequireInstanceAdmin>
+              <OssGrantsPage />
             </RequireInstanceAdmin>
           }
         />

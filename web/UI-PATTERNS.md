@@ -29,6 +29,16 @@ Written for anyone changing a page in `web/src`. The reader we design for is sem
 
 The reference example is `RequireMfaCard` in `src/pages/TwoFactor.tsx` (People → Users → Two-factor sign-in).
 
+## Forms
+
+Every `<form>` uses one of three shared layouts, so controls line up and errors get the same spacing everywhere (`formPatterns.test.ts` checks it):
+
+- `form`: fields stacked, one control height, `ErrorBox` inside the form so it gets the same gap.
+- `filters`: the filter bar above a list.
+- `input-row`: one input and its button on one line (Website check, Save these filters). Wrap it in a `form` when it has an `ErrorBox`.
+
+Don't add a page-only form class. If none of these fits, add a shared one to `styles.css` and to this list.
+
 ## Lists and tables
 
 The list pages (Assets, Components, Incidents, Audit) are the reference.
