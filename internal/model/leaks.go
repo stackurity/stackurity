@@ -70,6 +70,9 @@ const (
 	ExposureServed = "served"
 	// ExposureWorldReadable: every account on the host can read the file.
 	ExposureWorldReadable = "world_readable"
+	// ExposureGitHistory: the key is not in the repository's files now,
+	// only in an earlier version of one (any branch); every clone has it.
+	ExposureGitHistory = "git_history"
 )
 
 // LeakScan is what a collector's key scan found. Nil on a batch means no
@@ -81,6 +84,14 @@ type LeakScan struct {
 	Complete bool   `json:"complete"`
 	// Reason says what was not checked when the scan is not complete.
 	Reason string `json:"reason,omitempty"`
+	// HistoryChecked is true when the scan also read every earlier version
+	// of the files (a repository's Git history) to the end. Leaks found
+	// only there (ExposureGitHistory) are resolved as gone only by such a
+	// scan: a scan that did not read the history, or stopped short, keeps
+	// them open, even when Complete.
+	HistoryChecked bool `json:"history_checked,omitempty"`
+	// HistoryReason says why the history was not read to the end.
+	HistoryReason string `json:"history_reason,omitempty"`
 }
 
 // MaxLeaks bounds LeakScan.Found.
@@ -100,6 +111,9 @@ func validSeverity(s string) bool {
 func (s *LeakScan) validate(add func(string, ...any)) {
 	if len(s.Reason) > MaxFieldLen || hasControl(s.Reason) {
 		add("leaks.reason is over-long or has control characters")
+	}
+	if len(s.HistoryReason) > MaxFieldLen || hasControl(s.HistoryReason) {
+		add("leaks.history_reason is over-long or has control characters")
 	}
 	if len(s.Found) > MaxLeaks {
 		add("leaks.found has more than %d entries", MaxLeaks)
@@ -121,7 +135,7 @@ func (s *LeakScan) validate(add func(string, ...any)) {
 			return
 		}
 		switch l.Exposure {
-		case "", ExposureServed, ExposureWorldReadable:
+		case "", ExposureServed, ExposureWorldReadable, ExposureGitHistory:
 		default:
 			add("leaks.found[%d].exposure %q is not valid", i, l.Exposure)
 			return

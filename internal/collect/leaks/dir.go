@@ -228,6 +228,12 @@ func files(ctx context.Context, root string, rels []string) Result {
 	return res
 }
 
+// Skipped reports whether Dir would leave out the file at rel (a relative
+// path with forward slashes): a dependency's or a test's file, a lockfile or
+// a binary format. A scan of old file versions (Git history) leaves out the
+// same files.
+func Skipped(rel string) bool { return skipped(rel) }
+
 // skipped reports whether Dir would leave out the file at rel.
 func skipped(rel string) bool {
 	parts := strings.Split(rel, "/")

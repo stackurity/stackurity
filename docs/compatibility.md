@@ -30,11 +30,11 @@ Release binaries: linux/amd64, linux/arm64, windows/amd64, darwin/amd64 and darw
 | CentOS, Fedora, Amazon Linux 1, Oracle Linux 5 | rpm | No: evaluation gap | |
 | Windows 10, 11, Server 2016, 2019, 2022, 2025 | Registry (installed programs, OS build) | Operating system vulnerabilities through cumulative updates: the build and update revision against Microsoft's fixed builds, one finding per missing CVE naming its update (KB); see [Windows missing updates](#windows-missing-updates). Lifecycle for the operating system (see [Windows end of life](#windows-end-of-life)). Installed programs of the curated catalogue (Chrome, Edge, Firefox, 7-Zip, Acrobat, .NET and others) are matched against their vendor's advisories or NVD; others are coverage gaps with the reason (see [Windows programs](#windows-programs)). Per-user installs, installed KBs and Store apps are unsupported coverage; hotpatched hosts, .NET Framework, Office and servicing stack updates are not evaluated | Microsoft Security Update Guide (MSRC CVRF); Mozilla's security advisories; NVD; endoflife.date `windows-server`, `windows` |
 | Windows Server 2012 R2 and older, Windows 7, 8, 8.1 | Registry | No: lifecycle only; paid Extended Security Updates are not evaluated (unsupported coverage) | endoflife.date |
-| macOS 10.15 and later (Intel and Apple silicon) | `SystemVersion.plist`; applications' `Info.plist` in `/Applications` and `~/Applications`; Homebrew kegs and casks (`/opt/homebrew`, `/usr/local`); runtimes and JDKs from files; global npm and pip packages | Operating system: no (Apple's fixes are not read; unsupported coverage), lifecycle only. Global npm and pip packages: yes. Runtimes (Homebrew's Node.js, Python, PostgreSQL and others, nvm, pyenv, rbenv, asdf, python.org, JDKs): lifecycle only. Applications and other Homebrew packages: inventory only (unsupported coverage). See [macOS](#macos) | endoflife.date `macos`; OSV (npm, PyPI) |
-| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx); endoflife.date |
+| macOS 10.15 and later (Intel and Apple silicon) | `SystemVersion.plist`; applications' `Info.plist` in `/Applications` and `~/Applications`; Homebrew kegs and casks (`/opt/homebrew`, `/usr/local`); runtimes and JDKs from files; global npm and pip packages | Operating system: no (Apple's fixes are not read; unsupported coverage), lifecycle only. Global npm and pip packages: yes. Runtimes (Homebrew's Node.js, Python, PostgreSQL and others, nvm, pyenv, rbenv, asdf, python.org, JDKs): lifecycle only, except Homebrew's nginx and Node.js, which are also matched against NVD. Applications and other Homebrew packages: inventory only (unsupported coverage). See [macOS](#macos) | endoflife.date `macos`; OSV (npm, PyPI) |
+| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's) and Node.js (the official `node` images, nvm, a tarball, Homebrew's): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager) and [Node.js outside a package manager](#nodejs-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx, Node.js); endoflife.date |
 | WordPress plugins and themes on a deployed site | `Version` header of the plugin's main `.php` file (also single-file and must-use plugins) or the theme's `style.css` | No: latest release only, from wordpress.org (`releases:wordpress.org`); vulnerabilities are not matched yet | wordpress.org plugin and theme info APIs |
 | WordPress core on a deployed site | `$wp_version` in `wp-includes/version.php` | No CVE matching: no vulnerability source Stackurity reads lists WordPress core with version ranges (OSV has no WordPress ecosystem; NVD is read only for the Windows program catalogue). Lifecycle, and a finding for a version behind its supported branch's latest release, since WordPress point releases are its security releases (WordPress only) | endoflife.date `wordpress` |
-| Java web applications deployed in Tomcat or Jetty (an unpacked directory with `WEB-INF`, or a `.war` file), see [Java web applications](#java-web-applications) | The JARs in `WEB-INF/lib` through the [Java stack pack](packs.md); Apache Roller's release from its `roller-version.properties` | Libraries: OSV (Maven), with the Java pack; without it the JARs are an `unsupported` coverage gap. Apache Roller: by release against NVD (`nvd:java-apps`). Other applications: their libraries only | OSV (Maven); NVD |
+| Java web applications deployed in Tomcat or Jetty (an unpacked directory with `WEB-INF`, or a `.war` file), see [Java web applications](#java-web-applications) | The JARs in `WEB-INF/lib` through the [Java stack pack](packs.md); Apache Roller's release from its `roller-version.properties`; GeoServer's from its `gs-main` JAR | Libraries: OSV (Maven), with the Java pack; without it the JARs are an `unsupported` coverage gap. Apache Roller and GeoServer: by release against NVD (`nvd:java-apps`). Other applications: their libraries only | OSV (Maven); NVD |
 | Packages from a vendor's own repository (MongoDB, Docker, Elastic, Grafana, PGDG, NodeSource, Redis, nginx.org, MariaDB, MySQL, HashiCorp, Kubernetes and others, see [below](#packages-from-vendor-repositories)) | dpkg, rpm | The curated [vendor builds](#vendor-builds) (nginx, Node.js, PostgreSQL, PHP, MongoDB, Redis, MariaDB, MySQL, Elasticsearch, Vault, Consul, Nomad, Terraform, Docker Engine, containerd): by upstream version against NVD. Others: evaluation gap. Lifecycle with upstream dates | NVD; endoflife.date |
 
 The same rules apply to container images scanned through the bundled Syft and to imported SBOMs: the purl's `distro` qualifier selects the source.
@@ -197,7 +197,7 @@ Products Stackurity's own collectors report outside a package manager are
 by name: runtimes (`pkg:generic/nodejs`, `php`, `python`), operating systems,
 managed services and WordPress core (`pkg:generic/wordpress@6.8.1`, read from
 a site's `wp-includes/version.php`). Apache Roller (`pkg:generic/apache-roller`)
-has no endoflife.date product and is matched against NVD instead (see
+and GeoServer (`pkg:generic/geoserver`) have no endoflife.date product and are matched against NVD instead (see
 [Java web applications](#java-web-applications)). WordPress's release lines are its
 major.minor branches: `6.9-RC1` and `6.8.1` are lines 6.9 and 6.8, and a
 development build of a line endoflife.date does not list yet
@@ -249,7 +249,7 @@ upstream version against the upstream product's NVD records (feed
 
 | Product | Packages | NVD products |
 |---|---|---|
-| nginx (nginx.org) | `nginx` | `f5:nginx_open_source`, `f5:nginx` (with `open_source`), `nginx:nginx` |
+| nginx (nginx.org) | `nginx` (deb, rpm, and apk in Alpine images) | `f5:nginx_open_source`, `f5:nginx` (with `open_source`), `nginx:nginx` |
 | Node.js (NodeSource) | `nodejs` | `nodejs:node.js` (with `lts`) |
 | PostgreSQL (PGDG) | `postgresql-<major>`, `postgresql-client-<major>`, `postgresql<major>-server` | `postgresql:postgresql`, per major line |
 | PHP (Ondřej Surý, Remi) | `php<line>-common`, `-cli`, `-fpm`, the extensions built from PHP's source, `libapache2-mod-php<line>`, `php-common`, `php<NN>-php-common` | `php:php`, per minor line |
@@ -276,6 +276,24 @@ upstream version against the upstream product's NVD records (feed
 - The distribution's own builds of the same names are unchanged: their
   distribution advisories apply.
 
+#### nginx.org's packages in Alpine images
+
+The official nginx Alpine images (`nginx:*-alpine`) install nginx from
+nginx.org's own apk repository, not Alpine's. Its versions look like
+Alpine's (`1.27.5-r1`), but Alpine's advisories describe Alpine's builds:
+Alpine 3.21's nginx is fixed in `1.26.3-r4`, so nginx.org's 1.27.5 would
+compare as fixed, and an end-of-life Alpine release has no entries at all.
+
+Alpine's own packages record the aports commit they were built from (`c:` in
+`/lib/apk/db/installed`); nginx.org's leave it empty. The agent and image
+scans record it as the evidence `build_commit` (`none` when empty) with the
+`maintainer`. An apk with `build_commit` `none` is another repository's build
+("built by NGINX Packaging's repository"): nginx is matched like nginx.org's
+deb and rpm packages, by its upstream version against NVD, and any other such
+apk stays `unsupported` with the reason, as for deb and rpm. Agents and image
+scans older than 0.20.37 do not record it, so their apk rows are matched as
+Alpine's builds until the agent is updated.
+
 #### nginx outside a package manager
 
 An nginx binary no package owns is the upstream release it reports, so it is
@@ -297,6 +315,27 @@ under `f5:nginx_open_source`):
 - A build with fixes patched in by hand still matches the release it reports.
 - The action plan says "Update nginx to 1.31.9" and how such a binary is
   replaced; restart nginx afterwards, since a reload keeps the old binary.
+
+#### Node.js outside a package manager
+
+A Node.js no package owns is the upstream release it reports, so it is matched
+by that release against the same NVD records as NodeSource's packages
+(`nodejs:node.js`, feed `nvd:vendor-builds`):
+
+- The official `node` container images install nodejs.org's release in
+  `/usr/local`, and they are the base of most Node.js containers. Nothing in an
+  image is run: the version is read from the installed
+  `include/node/node_version.h`, or else the image's `NODE_VERSION`. On a host
+  the agent runs `node --version` on binaries in `/usr/local/bin`, `/opt/*/bin`,
+  nvm's directories and the other runtime directories. Homebrew's Node.js is
+  the upstream release too.
+- Node.js has no separately released editions, so no edition is asked and an
+  agent of any version is matched.
+- The action plan says "Update Node.js to 22.23.4" and how such a Node.js is
+  replaced: a newer `node` image tag, the nodejs.org release, `nvm install` or
+  `brew upgrade node`; restart the Node.js processes afterwards.
+- The Node.js that macOS's nodejs.org installer and nvm put on a Mac keeps
+  lifecycle only.
 
 Not matched: vendor builds the catalogue does not list (Docker Compose and
 Buildx, whose NVD records name no product or versions, the runc bundled in
@@ -338,6 +377,7 @@ vulnerability source lists by name. The host agent finds them in the
 | Product | Read from | NVD products |
 |---|---|---|
 | Apache Roller | `ro.version` in `roller-version.properties`, which Roller loads from its classpath: `WEB-INF/classes` (5.2 and 6.1 releases), or the root of one of its own JARs in `WEB-INF/lib` (`roller-business.jar` in 4.0, `roller-weblogger-business-<version>.jar` in 5.0) | `apache:roller` |
+| GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -349,7 +389,18 @@ so 6.1.5 is not reported as affected by it, and NVD's fixed version for
 CVE-2026-129448 is 6.1.5: every Roller row says so, and the update advice
 names 6.1.6, the release that fixes both. A development build
 (`6.1.6-SNAPSHOT`) is `unsupported`. CVEs NVD has not analysed yet are not
-matched, as for vendor builds. Other Java web applications (Jenkins,
+matched, as for vendor builds.
+
+GeoServer is reported as `pkg:generic/geoserver` (confirmed confidence, with
+the `gs-main` JAR it was read from) and matched against both NVD products,
+which include the actively exploited CVE-2024-36401 and CVE-2025-58360. **NVD
+had no record yet for the flaws GeoServer published on 23 November 2026**
+(CVE-2026-120705 and CVE-2026-129243, both actively exploited, and
+CVE-2026-129242, -129244 and -129245, fixed in 2.27.7, 2.28.6 and 3.0.2): they
+are matched once NVD records their affected versions, and every GeoServer row
+says so until then. GeoServer's own modules and GeoTools in `WEB-INF/lib`
+(`org.geoserver:gs-wfs-core`, `org.geotools:gt-metadata`) are Maven packages,
+matched through the Java stack pack. Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report
@@ -482,7 +533,7 @@ The macOS agent ([Macs](install.md#macs)) reads files only, and runs one command
 |---|---|---|
 | macOS version and build (`/System/Library/CoreServices/SystemVersion.plist`, what `sw_vers` prints) | `pkg:generic/macos@14.7` | End of life from endoflife.date `macos` (macOS 14 ended on 2026-09-14). Security updates are **not evaluated**: no source Stackurity reads lists Apple's fixes by macOS version, so the row is `unsupported` ("macOS security updates are not evaluated"), never clean. Pending updates (`softwareupdate --list`) are not read: it contacts Apple's servers and can take minutes; the batch says so (`macos:software-updates`, unsupported). |
 | Applications in `/Applications` (and one folder down, such as Utilities) and in each readable `~/Applications`: `CFBundleDisplayName` or `CFBundleName`, `CFBundleShortVersionString`, `CFBundleVersion`, `CFBundleIdentifier`, from XML or binary `Info.plist`; iPhone and iPad apps on Apple silicon from their wrapped bundle | `pkg:generic/<name>@<version>`, evidence `kind: macos-app`, `bundle_id` | **Inventory only.** No vulnerability source is matched for macOS applications yet (`unsupported`, "macOS application: inventory only"). Chrome, Firefox, Zoom and others are listed with their versions, but the Windows program catalogue is not applied to them. A bundle whose `Info.plist` cannot be read is still listed, without a version. Applications in `/System/Applications` are part of macOS and not listed. |
-| Homebrew formulae (`Cellar/<formula>/<version>` with `INSTALL_RECEIPT.json`) under `/opt/homebrew` and `/usr/local` | `pkg:brew/<formula>@<version>` (Homebrew's `_1` rebuild suffix dropped; `keg_version` keeps it) | Inventory only (`unsupported`: OSV publishes no Homebrew advisories). Formulae of the runtimes the Linux agent detects (`node`, `python@3.x`, `go`, `ruby`, `php`, `postgresql@N`, `mysql`, `mariadb`, `redis`, `valkey`, `mongodb-community`, `nginx`, `haproxy`, `meilisearch`) are reported as that product (`pkg:generic/nodejs@22.11.0`, evidence `install: homebrew`): **end of life** is evaluated, vulnerabilities are not. Every keg present is reported; `linked: true` marks the one `opt/` points at. |
+| Homebrew formulae (`Cellar/<formula>/<version>` with `INSTALL_RECEIPT.json`) under `/opt/homebrew` and `/usr/local` | `pkg:brew/<formula>@<version>` (Homebrew's `_1` rebuild suffix dropped; `keg_version` keeps it) | Inventory only (`unsupported`: OSV publishes no Homebrew advisories). Formulae of the runtimes the Linux agent detects (`node`, `python@3.x`, `go`, `ruby`, `php`, `postgresql@N`, `mysql`, `mariadb`, `redis`, `valkey`, `mongodb-community`, `nginx`, `haproxy`, `meilisearch`) are reported as that product (`pkg:generic/nodejs@22.11.0`, evidence `install: homebrew`): **end of life** is evaluated; vulnerabilities only for `nginx` and `node`, which are matched against NVD as the upstream release. Every keg present is reported; `linked: true` marks the one `opt/` points at. |
 | Homebrew casks (`Caskroom/<token>/<version>`) | `pkg:brew/cask/<token>@<version>` | Inventory only. A cask whose version is `latest` has no version. |
 | Runtimes outside Homebrew: the Go installer (`/usr/local/go/VERSION`), python.org (`/Library/Frameworks/Python.framework`), nodejs.org (`/usr/local/include/node/node_version.h`), and in readable home directories nvm, pyenv, rbenv and asdf (the version is the folder name) | `pkg:generic/<product>@<version>`, `kind: runtime` | End of life; vulnerabilities not matched, as on Linux. Nothing is run to read a version. |
 | JDKs (`/Library/Java/JavaVirtualMachines`, `~/Library/Java/JavaVirtualMachines`: `JavaVM.JVMVersion` and `CFBundleIdentifier`) | Temurin, Corretto, Zulu, Microsoft, SapMachine, Liberica and Oracle as their endoflife.date product; others as `jdk` | End of life for the recognised vendors; `jdk` has no lifecycle product (listed in the coverage-gap report). |

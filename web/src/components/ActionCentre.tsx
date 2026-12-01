@@ -533,7 +533,7 @@ export function ViewsMenu({
             ))}
           </ul>
         )}
-        <form onSubmit={save} aria-label="Save the current filters as a view">
+        <form className="input-row" onSubmit={save} aria-label="Save the current filters as a view">
           <input type="text" aria-label="Name of the view" placeholder="Name these filters" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           <button type="submit" className="btn btn-sm" disabled={act.pending || !name.trim()}>
             Save

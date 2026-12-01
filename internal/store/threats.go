@@ -74,10 +74,10 @@ func (s *Store) ThreatEvidence(ctx context.Context, rules, vulns, signalRules []
 			UNION SELECT a.id FROM advisories a WHERE cardinality($2::text[]) > 0
 			  AND (a.id = ANY($2) OR a.group_key = ANY($2) OR a.aliases && $2::text[])),
 		hits AS (
-			SELECT c.asset_id FROM config_findings c JOIN assets x ON x.id = c.asset_id AND x.merged_into IS NULL
+			SELECT c.asset_id FROM config_findings c JOIN assets x ON x.id = c.asset_id AND x.merged_into IS NULL AND NOT x.plan_excluded
 			WHERE c.status = 'open' AND c.rule = ANY($1)
 			UNION ALL
-			SELECT f.asset_id FROM findings f JOIN assets x ON x.id = f.asset_id AND x.merged_into IS NULL
+			SELECT f.asset_id FROM findings f JOIN assets x ON x.id = f.asset_id AND x.merged_into IS NULL AND NOT x.plan_excluded
 			WHERE f.status = 'open' AND f.kind = 'vulnerability' AND f.verification <> 'rejected'
 			  AND f.key IN (SELECT key FROM keys))
 		SELECT asset_id, count(*) FROM hits GROUP BY asset_id ORDER BY asset_id`, rules, vulns)
@@ -101,7 +101,7 @@ func (s *Store) ThreatEvidence(ctx context.Context, rules, vulns, signalRules []
 		return 0, 0, 0, nil, err
 	}
 	if len(signalRules) > 0 {
-		err = s.Pool.QueryRow(ctx, `SELECT count(*) FROM config_findings c JOIN assets x ON x.id = c.asset_id AND x.merged_into IS NULL
+		err = s.Pool.QueryRow(ctx, `SELECT count(*) FROM config_findings c JOIN assets x ON x.id = c.asset_id AND x.merged_into IS NULL AND NOT x.plan_excluded
 			WHERE c.status = 'open' AND c.rule = ANY($1)`, signalRules).Scan(&signals)
 	}
 	return findings, assets, signals, assetIDs, err
@@ -130,7 +130,7 @@ func (s *Store) ThreatConnectionVersions(ctx context.Context) ([]ConnectionVersi
 			            WHEN a.kind = 'repository' THEN 'repository'
 			            WHEN a.kind = 'managed_service' THEN 'cloud_account'
 			            WHEN a.kind = 'cluster' THEN 'kubernetes' END AS conn
-			FROM assets a WHERE a.merged_into IS NULL AND a.collection_status <> 'removed') x
+			FROM assets a WHERE a.merged_into IS NULL AND NOT a.plan_excluded AND a.collection_status <> 'removed') x
 		LEFT JOIN LATERAL (SELECT c.collector_id, c.collector_version FROM collections c WHERE c.asset_id = x.id AND c.complete
 			ORDER BY c.received_at DESC, c.id DESC LIMIT 1) l ON true
 		WHERE x.conn IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`)

@@ -184,7 +184,7 @@ func (e *Evaluator) EvaluateLocked(ctx context.Context, componentIDs []int64, as
 		unsupported := func(reason string) { rc.State, rc.Reason = store.CoverageUnsupported, reason }
 		notEvaluated := func(reason string) { rc.State, rc.Reason = store.CoverageNotEvaluated, reason }
 		t, ok := osv.TargetFor(r.Purl, r.Version, r.Evidence)
-		vendor := thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version)
+		vendor := thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version, r.Evidence)
 		// A runtime found outside a package manager that the vendor build
 		// catalogue lists (nginx): matched like the vendor's packages.
 		runtimeVP, runtimeWhy := runtimePlan(e.vendorCatalogue(), r)
@@ -222,7 +222,7 @@ func (e *Evaluator) EvaluateLocked(ctx context.Context, componentIDs []int64, as
 			unsupported(macOSAppInventoryOnly)
 		case isJavaApp(r):
 			// A Java web application the agent identified by its own files
-			// (Apache Roller): matched by its release against the product's
+			// (Apache Roller, GeoServer): matched by its release against the product's
 			// NVD records if the curated catalogue lists it.
 			found, err := e.evaluateJavaApp(ctx, r, feedState, javaAdvs, javaUnfixed, &rc)
 			if err != nil {

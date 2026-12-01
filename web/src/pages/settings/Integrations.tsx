@@ -94,7 +94,7 @@ function fromSource(i: Integration): HubItem {
     target: "",
     enabled: i.enabled,
     ok: i.last_success,
-    error: i.last_error,
+    error: i.plan_paused ? "Paused: your plan does not include what this integration collects. It resumes when your plan includes it." : i.last_error,
     to: "/integrations/sources",
     scope: { label: "Organisation" },
     sourceId: i.id,

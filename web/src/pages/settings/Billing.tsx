@@ -10,6 +10,7 @@ import { UsageMeter } from "./Usage";
 import { confirmAction } from "../../components/ConfirmDialog";
 import { errorView } from "../../errors";
 import { detailsComplete, detailsRule } from "../../billingDetails";
+import { OpenSourcePlanCard } from "./OpenSourcePlan";
 
 /** Money in a currency's smallest unit (paise, cents), formatted for people. */
 export function money(amount: number, currency: string): string {
@@ -35,6 +36,7 @@ const STATUS_WORDS: Record<BillingStatus, string> = {
   cancelling: "Ends at the end of the period",
   cancelled: "Ended",
   free: "Free plan",
+  oss: "Open Source plan",
 };
 
 const PERIOD_WORDS = { monthly: "month", yearly: "year" } as const;
@@ -173,6 +175,7 @@ export function BillingPage() {
             </Notice>
           )}
           <Current b={b} onChanged={setBilling} />
+          <OpenSourcePlanCard />
           {b.billing_enabled ? (
             <>
               <ChoosePlan b={b} onChanged={setBilling} />
