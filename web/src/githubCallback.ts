@@ -8,7 +8,23 @@
  * which repositories the installation covers; GitHub's webhook already
  * tells the server, so when this organisation has that installation the
  * page says the change was saved instead of asking to connect again.
+ *
+ * When the installation is not this organisation's yet (the app was
+ * already on that GitHub account, so GitHub showed Configure and sent no
+ * code), the setup answers with GitHub's authorise page. The browser keeps
+ * the installation id in sessionStorage (the server never trusts it on its
+ * own) and comes back with ?code&state only.
  */
+
+/** sessionStorage key: the installation id waiting for GitHub's authorise step. */
+export const GITHUB_PENDING_INSTALLATION_KEY = "stk-github-pending-installation";
+
+/** The installation to finish: GitHub's ?installation_id=, else the one kept before the authorise step (only when GitHub sent a code). */
+export function pendingInstallation(installation: string, code: string, kept: string | null): string {
+  if (installation) return installation;
+  if (!code || !kept || !/^[0-9]{1,20}$/.test(kept)) return "";
+  return kept;
+}
 
 export interface GitHubCallbackInput {
   admin: boolean;
