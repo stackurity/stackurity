@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -33,7 +34,9 @@ import (
 func CountsAsMonitored(k model.AssetKind) bool { return k != model.AssetWorkload }
 
 // monitoredWhere selects the monitored assets of workspace $1.
-const monitoredWhere = `workspace_id = $1 AND merged_into IS NULL AND kind <> 'workload'`
+// Assets the plan leaves out (plan_excluded, plan_assets.go) are kept but
+// not counted.
+const monitoredWhere = `workspace_id = $1 AND merged_into IS NULL AND kind <> 'workload' AND NOT plan_excluded`
 
 // ErrAssetLimit matches an *AssetLimitError with errors.Is.
 var ErrAssetLimit = errors.New("monitored-asset limit reached")
@@ -48,9 +51,24 @@ type AssetLimitError struct {
 	Kind, Name string
 	// NoCluster: a workload whose cluster is not monitored.
 	NoCluster bool
+	// NotInPlan is set when the plan does not include the asset, whatever
+	// the count (plan_assets.go): NotInPlanKind or NotInPlanRepository.
+	// Plan and NextPlan name the plan and the one to upgrade to;
+	// AllowedKinds is what the plan includes; PublicOnly: it includes
+	// public repositories it was granted for only. Repository is the
+	// asset's GitHub "owner/name" ("" when none) and Why says why that
+	// repository is not included.
+	NotInPlan       string
+	Plan, NextPlan  string
+	AllowedKinds    []string
+	PublicOnly      bool
+	Repository, Why string
 }
 
 func (e *AssetLimitError) Error() string {
+	if e.NotInPlan != "" {
+		return e.notInPlan()
+	}
 	what := "a new asset"
 	if e.Kind != "" {
 		what = fmt.Sprintf("the new %s %q", e.Kind, e.Name)
@@ -65,6 +83,57 @@ func (e *AssetLimitError) Error() string {
 }
 
 func (e *AssetLimitError) Is(target error) bool { return target == ErrAssetLimit }
+
+// notInPlan is the message of a refusal by the plan: "The Open Source plan
+// monitors public repositories only, so nothing is collected for the host
+// "web-1" …".
+func (e *AssetLimitError) notInPlan() string {
+	upgrade := "Upgrade your plan to monitor it."
+	if e.NextPlan != "" {
+		upgrade = "Upgrade to " + e.NextPlan + " to monitor it."
+	}
+	what := fmt.Sprintf("the %s %q", e.Kind, e.Name)
+	if e.NotInPlan == NotInPlanRepository {
+		return fmt.Sprintf("%s includes only the repositories it was granted for, so nothing is collected for %s: %s. "+
+			"What was collected before is kept. Add the repository to the plan from Plan and billing, or %s",
+			planName(e.Plan), what, e.Why, strings.ToLower(upgrade[:1])+upgrade[1:])
+	}
+	kinds := make([]string, 0, len(e.AllowedKinds))
+	for _, k := range e.AllowedKinds {
+		kinds = append(kinds, kindPlural(k))
+	}
+	only := "nothing"
+	if len(kinds) > 0 {
+		only = strings.Join(kinds, ", ") + " only"
+	}
+	if e.PublicOnly && len(e.AllowedKinds) == 1 && e.AllowedKinds[0] == string(model.AssetRepository) {
+		only = "public repositories only"
+	}
+	return fmt.Sprintf("%s monitors %s, so nothing is collected for %s. What was collected before is kept. %s",
+		planName(e.Plan), only, what, upgrade)
+}
+
+func kindPlural(k string) string {
+	switch k {
+	case "host":
+		return "servers"
+	case "repository":
+		return "repositories"
+	case "image":
+		return "container images"
+	case "application":
+		return "applications"
+	case "managed_service":
+		return "cloud services"
+	case "sbom":
+		return "SBOMs"
+	case "cluster":
+		return "Kubernetes clusters"
+	case "workload":
+		return "Kubernetes workloads"
+	}
+	return k
+}
 
 // assetLimitLock serialises the check-and-create of new assets within one
 // workspace (pg_advisory_xact_lock(key, workspace)), so two collectors
@@ -134,7 +203,15 @@ func checkNewAsset(ctx context.Context, tx pgx.Tx, b *model.ObservationBatch) er
 
 // recordRefused remembers a refused asset for the Usage page. It keeps the
 // most recent 200 per workspace.
-func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch) error {
+func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch, refusal error) error {
+	reason := ""
+	var le *AssetLimitError
+	if errors.As(refusal, &le) && le.NotInPlan != "" {
+		reason = le.Error()
+	}
+	if len(reason) > 1000 {
+		reason = strings.ToValidUTF8(reason[:1000], "")
+	}
 	name := b.Asset.Name
 	if len(name) > 500 {
 		name = name[:500]
@@ -144,9 +221,10 @@ func (s *Store) recordRefused(ctx context.Context, b *model.ObservationBatch) er
 		src = src[:200]
 	}
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO refused_assets AS r (kind, name, source) VALUES ($1, $2, $3)
-			ON CONFLICT (workspace_id, kind, name) DO UPDATE SET attempts = r.attempts + 1, last_refused_at = now(), source = EXCLUDED.source`,
-			string(b.Asset.Kind), name, src); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO refused_assets AS r (kind, name, source, reason) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (workspace_id, kind, name) DO UPDATE SET attempts = r.attempts + 1, last_refused_at = now(), source = EXCLUDED.source,
+			  reason = EXCLUDED.reason`,
+			string(b.Asset.Kind), name, src, reason); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM refused_assets WHERE id IN (
@@ -189,6 +267,9 @@ type RefusedAsset struct {
 	Attempts       int       `json:"attempts"`
 	FirstRefusedAt time.Time `json:"first_refused_at"`
 	LastRefusedAt  time.Time `json:"last_refused_at"`
+	// Reason is why the plan does not include it; empty for a refusal at
+	// the monitored-asset limit.
+	Reason string `json:"reason"`
 }
 
 // AssetUsage is a workspace's monitored assets against its limit.
@@ -204,6 +285,11 @@ type AssetUsage struct {
 	Stale int64 `json:"stale"`
 	// Workloads are Kubernetes workloads, which are not counted.
 	Workloads int64 `json:"workloads"`
+	// PlanExcluded counts assets the plan leaves out (plan_assets.go), per
+	// kind in PlanExcludedByKind: kept, not collected, evaluated, alerted
+	// on or counted while the plan applies.
+	PlanExcluded       int64            `json:"plan_excluded"`
+	PlanExcludedByKind map[string]int64 `json:"plan_excluded_by_kind"`
 	// Refused lists the most recent new assets refused at the limit.
 	Refused []RefusedAsset `json:"refused"`
 	// RefusedRecently counts refused assets last tried in the past 7 days.
@@ -236,22 +322,30 @@ func (s *Store) AssetUsage(ctx context.Context) (*AssetUsage, error) {
 // sees the organisation's total.
 func (s *Store) WorkspaceAssetUsage(ctx context.Context, ws int64) (*AssetUsage, error) {
 	sys := tenant.System(ctx)
-	u := &AssetUsage{ByKind: map[string]int64{}, Refused: []RefusedAsset{}}
+	u := &AssetUsage{ByKind: map[string]int64{}, Refused: []RefusedAsset{}, PlanExcludedByKind: map[string]int64{}}
 	var err error
 	if u.Limit, err = assetLimit(sys, s.Pool, ws); err != nil {
 		return nil, err
 	}
-	rows, err := s.Pool.Query(sys, `SELECT kind, count(*), count(*) FILTER (WHERE collection_status = 'stale')
+	rows, err := s.Pool.Query(sys, `SELECT kind, count(*) FILTER (WHERE NOT plan_excluded), count(*) FILTER (WHERE collection_status = 'stale' AND NOT plan_excluded),
+		count(*) FILTER (WHERE plan_excluded)
 		FROM assets WHERE workspace_id = $1 AND merged_into IS NULL GROUP BY kind`, ws)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var kind string
-		var n, stale int64
-		if err := rows.Scan(&kind, &n, &stale); err != nil {
+		var n, stale, excluded int64
+		if err := rows.Scan(&kind, &n, &stale, &excluded); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if excluded > 0 {
+			u.PlanExcluded += excluded
+			u.PlanExcludedByKind[kind] = excluded
+		}
+		if n == 0 {
+			continue
 		}
 		if !CountsAsMonitored(model.AssetKind(kind)) {
 			u.Workloads += n
@@ -266,7 +360,7 @@ func (s *Store) WorkspaceAssetUsage(ctx context.Context, ws int64) (*AssetUsage,
 		return nil, err
 	}
 	u.AtLimit = u.Limit != nil && u.Monitored >= *u.Limit
-	rows, err = s.Pool.Query(sys, `SELECT kind, name, source, attempts, first_refused_at, last_refused_at
+	rows, err = s.Pool.Query(sys, `SELECT kind, name, source, attempts, first_refused_at, last_refused_at, reason
 		FROM refused_assets WHERE workspace_id = $1 ORDER BY last_refused_at DESC LIMIT 50`, ws)
 	if err != nil {
 		return nil, err

@@ -6,6 +6,68 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.44
+
+### Added
+
+- **Plans that monitor some kinds of asset, or some GitHub repositories, only.** The plan limits `allowed_asset_kinds` and `allowed_repositories` (`"owner/name#<GitHub repository id>"`) refuse every other upload, and set aside assets monitored before that the plan leaves out: kept, but not collected, evaluated, alerted on, marked stale or counted until the plan includes them again. **Settings → Usage** says which and why. A repository is collected only by the GitHub App's scan of a granted, public repository id, or by a GitHub Actions job whose OIDC token gave that id and public visibility. Integrations the plan leaves out are refused (`403 plan_required`) and paused, taking no room; without `host`, enrollment codes and AWS install codes are refused (`403 plan_required`), also from the `create_enrollment` assistant tool. `no_evidence_pack` withholds the evidence report and pack and the Compliance add-on in every feature check. See [Plan limits](docs/asset-limits.md#plan-limits).
+- **Open Source plan on Stackurity Cloud.** Plan and billing has an Open Source plan panel: the organisation's GitHub repositories with whether each can be included and why not, apply, renew, change the repositories or end it, with exactly what stops being collected said first (and confirmed again when servers or other assets would stop). Instance administrators see every grant under **Admin → Open Source plan** and can revoke one.
+- The GitHub App records each repository's visibility, and handles GitHub's `repository` events (made private, renamed, archived, transferred, deleted) at once. See [GitHub App](docs/github-app.md).
+
+### Upgrading
+
+- Migration `0128_plan_assets` adds `github_app_repositories.private` and `visibility_at` (unknown until the next sync of each installation), `refused_assets.reason`, `assets.plan_excluded`, `integrations.plan_paused`, and `api_tokens.ci_repository_id` and `ci_repository_visibility`; its CHECK constraints are added `NOT VALID` and validated by `0129_plan_assets_validate`, so no table is scanned under an exclusive lock. `0130_plan_assets_indexes` builds three small partial indexes with `CREATE INDEX CONCURRENTLY`, outside a transaction: the first migration to do so (a migration whose first line is `-- stackurity:no-transaction`).
+- A GitHub App made from the manifest before this release should also subscribe to the **Repository** event in its settings on GitHub; without it, visibility changes are recorded at the next sync.
+
+## 0.20.43
+
+### Added
+
+- **GeoServer is identified and matched against NVD.** The agent reads GeoServer's release from `META-INF/maven/org.geoserver/gs-main/pom.properties` in its `WEB-INF/lib/gs-main-<release>.jar`, deployed in Tomcat or Jetty, unpacked or as a `.war` file, on servers and in images, and also in the `webapps` directory of GeoServer's binary distribution (`/usr/share/geoserver*`, `/opt/geoserver*`). It is reported as `pkg:generic/geoserver` and matched against NVD's records for `geoserver:geoserver` and `osgeo:geoserver`, which include the actively exploited CVE-2024-36401 and CVE-2025-58360, without needing the Java stack pack. The GeoServer flaws CISA added to its Known Exploited Vulnerabilities catalogue on 27 November 2026 (CVE-2026-120705, CVE-2026-129243; fixed in 2.27.7, 2.28.6 and 3.0.2) are matched once NVD records their affected versions, and every GeoServer row says so until then. See [Java web applications](docs/compatibility.md#java-web-applications).
+- **Leaked keys are now also found in connected repositories' Git history.** A key deleted from a repository's files is still in the earlier version of the file, and every clone has it. Each scan of a repository the server clones (Settings → Repositories, the GitHub App, GitLab groups) now also reads every earlier version of every file on every branch. Only commits and file lists are cloned, and each old file version is fetched once: later scans read only what was pushed since. A key found only in the history is shown as "Only in Git history" (exposure `git_history`), one severity step below its own, so a critical key still raises an alert. Marking one rotated dismisses it with a note, since the old key stays in the history. A scan that could not read the whole history says why on the asset and keeps the history's leaks open. See [Leaked keys](docs/leaked-keys.md#git-history-connected-repositories).
+- **Servers running the kernel NFS server with NFSv4.1 or 4.2 sessions are flagged (NFS2Root).** NFS2Root (CVE-2026-99362, November 2026) lets a client that reaches TCP port 2049 become root on a kernel without the fix. The kernel package's CVE finding already says whether the fix is installed; the new `kernel-nfsd-v4-sessions` risky setting (medium) says where nfsd actually serves NFSv4.1 or 4.2, read from `/proc/fs/nfsd`, with how to limit port 2049 or turn those versions off until the patched kernel runs. NFS2Root is also in the threat catalogue, so `threat_check` and threat notices report it from the kernel CVE. See [Risky settings](docs/config-checks.md#kernel-nfs-server-nfs2root).
+
+## 0.20.42
+
+### Fixed
+
+- **`threat_check` finds a threat by a word of its name.** Asking for "Brotli" found nothing: a threat matched only its id, its full name or an alias. It now also matches its short name, and a word of only one threat's name or short name, so "Brotli" or "Roller" works. A word several threats share, such as "Drupal", still lists the threats to choose from.
+
+## 0.20.41
+
+### Added
+
+- **Attack tools: PentAGI.** Servers, container images and repositories are checked for PentAGI, an open-source autonomous AI penetration testing system. Google Threat Intelligence reported on 17 November 2026 that threat actors deployed it in the wild. A Go executable built from its `pentagi` module (the server in the `vxcontrol/pentagi` image is one), or a `go.mod` or `backend/go.mod` declaring it, is a high finding (`attack-tool-pentagi`); a module or image only named like it is medium (`attack-tool-pentagi-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
+- **Threat catalogue: Drupal core CVE-2026-136716 (SA-CORE-2026-019).** Drupal's 25 November 2026 follow-up to the installer takeover flaw, exploited in the wild, is in the threat catalogue, so `threat_check` and threat notices cover it. Sites that upgraded to 10.6.22, 11.3.22 or 11.4.13 for CVE-2026-132165 are still affected and need 10.6.23, 11.3.23 or 11.4.14 and `update.php`. Stackurity already matched it from OSV's `drupal/core` record: the release is read from `composer.lock` or `vendor/composer/installed.json` on servers, in images and in repositories. See [Threat notices](docs/threat-notices.md).
+
+### Changed
+
+- **Single sign-on is now an Enterprise feature.** OpenID Connect and SAML sign-in need an Enterprise licence, as single sign-on for an organisation on Stackurity Cloud already did. A Pro licence issued before 27 November 2026 keeps single sign-on until it expires, so nobody who already signs in through their identity provider is locked out. See [Editions](docs/editions.md).
+
+### Fixed
+
+- **The release email's footer no longer says you subscribed to Marketing emails.** The release email goes to every Stackurity Cloud account as a service message, so its footer now says you get it because you have a Stackurity account and tells you what changed in the service, with an **Unsubscribe from these emails** link (one click, as before). Marketing emails keep their subscription line. See [Email sent by Stackurity](docs/install.md).
+
+## 0.20.40
+
+### Security
+
+- **go-jose updated to 4.1.9 (from 4.1.6).** Stackurity uses go-jose to verify CI OIDC tokens, OAuth client assertions and Microsoft Teams bot tokens. go-jose 4.1.7 fixes five advisories that go-jose published on 30 October 2026 (not yet in the GitHub Advisory Database or OSV, so the dependency scans did not report them): [GHSA-p9j4-2j95-j4rv](https://github.com/go-jose/go-jose/security/advisories/GHSA-p9j4-2j95-j4rv) (medium, unprotected JWE headers can override empty or null protected values), [GHSA-c67m-wr4h-2ccg](https://github.com/go-jose/go-jose/security/advisories/GHSA-c67m-wr4h-2ccg) (medium, denial of service from JWS and JWE JSON serialization), [GHSA-v6h2-qj3f-2h6v](https://github.com/go-jose/go-jose/security/advisories/GHSA-v6h2-qj3f-2h6v) (medium, denial of service when verifying certificates), [GHSA-27pc-rm86-68pq](https://github.com/go-jose/go-jose/security/advisories/GHSA-27pc-rm86-68pq) (low, panic on a JWT claim matching an embedded unexported field) and [GHSA-r39w-98wm-9pp6](https://github.com/go-jose/go-jose/security/advisories/GHSA-r39w-98wm-9pp6) (low, panic during RSA JWK thumbprint processing).
+
+### Added
+
+- **`stackurity evidence verify` checks an evidence pack.** It checks every file in an evidence pack ZIP against the pack's SHA-256 manifest and, for a signed pack, the Ed25519 signature against the published key set (`--keys FILE` works offline); `stackurity evidence pubkey` prints a key's entry for a key set. Evidence packs are not signed yet: signing arrives in a later release, and until then `verify` reports a pack as unsigned. See [Checking a pack's signature](docs/compliance-audits.md#checking-a-packs-signature).
+
+### Changed
+
+- **AI providers' keys in a server's configuration file are medium, not low.** An OpenAI, Anthropic, Gemini, OpenRouter, Groq, xAI or Hugging Face key, or a setting named for Mistral, DeepSeek, Cohere, LiteLLM and other AI providers, found in a `.env` or other configuration file on a server is now graded medium: a stolen AI key is resold and runs up the provider's bill within hours. It still raises no alert (the file is where keys belong), but it gets a rotate-by date (30 days by default) and its own one-line reason on the dashboard, the API and MCP. Other keys and passwords kept in configuration files stay low (medium when every account can read the file). See [Leaked keys](docs/leaked-keys.md#severity-and-exposure).
+- **Sign-up: product emails are a checkbox you can untick.** On Stackurity Cloud the sentence about product emails under the sign-up form (email and Google/Microsoft/GitHub sign-up) is now a ticked checkbox. Leave it ticked and the account is subscribed as before; untick it and the sign-up subscribes nobody (the form sends no notice version). This gives people the chance to refuse at sign-up that the e-Privacy "soft opt-in" rules (UK PECR reg. 22(3), EU ePrivacy art. 13(2)) require. Every email still has one-click unsubscribe. Self-hosted servers show no notice and are unchanged.
+- **Product emails ask the relay not to track them.** Bulk email (release, vulnerability news, campaigns) now carries `X-Mailjet-TrackOpen: 0` and `X-Mailjet-TrackClick: 0`, so a relay that tracks by default (Mailjet, which Stackurity Cloud uses for product email) adds no open pixel and does not route the signed unsubscribe and preference links through itself. Other relays ignore the headers. Alerts and account email are unchanged.
+
+### Upgrading
+
+- The agent grades leaks, so existing AI keys move from low to medium on each server's first scan after its agent is upgraded. No migration.
+
 ## 0.20.39
 
 ### Added

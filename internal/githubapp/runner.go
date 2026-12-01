@@ -84,7 +84,7 @@ func (r *Runner) log() *slog.Logger {
 // workspace. It returns an error only when trying again can help (or a
 // worker.Deferred for GitHub's rate limit or this installation's).
 func (r *Runner) Run(ctx context.Context, in *store.Integration) error {
-	b, err := r.Scan(ctx, in)
+	b, repoID, err := r.scan(ctx, in)
 	var d *worker.Deferred
 	if errors.As(err, &d) {
 		return err
@@ -95,14 +95,16 @@ func (r *Runner) Run(ctx context.Context, in *store.Integration) error {
 	var assetID int64
 	if err == nil {
 		var res *store.IngestResult
-		res, err = r.Store.Ingest(store.AsServerCollection(ctx), b, 0)
+		// The upload names the exact repository cloned, by GitHub's id: a
+		// plan that includes some repositories only checks that id.
+		res, err = r.Store.Ingest(store.AsGitHubAppCollection(store.AsServerCollection(ctx), repoID), b, 0)
 		if res != nil {
 			assetID = res.AssetID
 		}
 	}
 	if err != nil {
 		_ = r.Store.IntegrationResult(context.WithoutCancel(ctx), in.ID, 0, err)
-		if errors.Is(err, ErrInactive) || errors.Is(err, store.ErrAssetLimit) || errors.Is(err, store.ErrReadOnly) {
+		if errors.Is(err, ErrInactive) || errors.Is(err, store.ErrAssetLimit) || errors.Is(err, store.ErrReadOnly) || errors.Is(err, store.ErrNotInPlan) {
 			return nil
 		}
 		return err
@@ -115,16 +117,31 @@ func (r *Runner) Run(ctx context.Context, in *store.Integration) error {
 // The token lives only in this call (and in git's environment while it
 // runs); it is never stored or logged.
 func (r *Runner) Scan(ctx context.Context, in *store.Integration) (*model.ObservationBatch, error) {
+	b, _, err := r.scan(ctx, in)
+	return b, err
+}
+
+// scan is Scan that also returns the GitHub id of the repository cloned.
+func (r *Runner) scan(ctx context.Context, in *store.Integration) (*model.ObservationBatch, int64, error) {
 	if in.Kind != store.KindGitHubApp {
-		return nil, fmt.Errorf("not a GitHub App integration: %q", in.Kind)
+		return nil, 0, fmt.Errorf("not a GitHub App integration: %q", in.Kind)
 	}
 	repo, err := r.Store.GitHubRepoForIntegration(ctx, in.ID)
 	if errors.Is(err, store.ErrNotFound) {
-		return nil, fmt.Errorf("%w: the GitHub installation was disconnected from this organisation", ErrInactive)
+		return nil, 0, fmt.Errorf("%w: the GitHub installation was disconnected from this organisation", ErrInactive)
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
+	// Nothing is cloned for a repository the plan leaves out.
+	if err := r.Store.IntegrationInPlan(ctx, in); err != nil {
+		return nil, 0, err
+	}
+	b, err := r.scanRepo(ctx, repo)
+	return b, repo.RepositoryID, err
+}
+
+func (r *Runner) scanRepo(ctx context.Context, repo *store.GitHubAppRepo) (*model.ObservationBatch, error) {
 	switch {
 	case repo.InstallationStatus == "suspended":
 		return nil, fmt.Errorf("%w: the app is suspended on GitHub", ErrInactive)
@@ -198,6 +215,14 @@ func (r *Runner) Sync(ctx context.Context, installationID int64) error {
 	if err != nil {
 		return deferRateLimit(err)
 	}
+	// The listing's visibility is as of now, by the database's clock (the
+	// one repository events are stamped with), so this server's clock
+	// cannot make an old listing win: an event learnt later is kept
+	// (store visibilitySet).
+	fetched, err := r.Store.DBNow(ctx)
+	if err != nil {
+		return err
+	}
 	repos, err := r.App.Repositories(ctx, token)
 	if err != nil {
 		return deferRateLimit(err)
@@ -211,7 +236,7 @@ func (r *Runner) Sync(ctx context.Context, installationID int64) error {
 		}
 		cfg, _ := json.Marshal(IntegrationConfig{InstallationID: installationID, RepositoryID: rp.ID, FullName: rp.FullName})
 		list = append(list, store.GitHubRepo{ID: rp.ID, FullName: rp.FullName, DefaultBranch: rp.DefaultBranch,
-			GitURL: gitrepo.NormalizeURL(url), Config: cfg})
+			Private: rp.Private, FetchedAt: fetched, GitURL: gitrepo.NormalizeURL(url), Config: cfg})
 	}
 	sched := r.Schedule
 	if sched <= 0 {

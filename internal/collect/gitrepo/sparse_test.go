@@ -110,6 +110,20 @@ func TestEveryGitStepIsHardened(t *testing.T) {
 				t.Errorf("rev-parse environment:\n%s", env)
 			}
 			continue
+		case strings.Contains(args, "\nlog\n") || strings.Contains(args, "\nls-tree\n") || strings.Contains(args, "\ncat-file\n"):
+			// The history scan's local steps: no network, no credential.
+			steps = append(steps, "history-"+strings.Split(strings.SplitN(args, "\n-C\n", 2)[1], "\n")[1])
+			if !strings.Contains(env, "GIT_NO_LAZY_FETCH=1") || strings.Contains(env, basic) || !strings.Contains(args, "protocol.allow=never\n") {
+				t.Errorf("%s: %s\nenvironment:\n%s", steps[len(steps)-1], args, env)
+			}
+			continue
+		case strings.Contains(args, "\nclone\n") && strings.Contains(args, "\n--bare\n"):
+			steps = append(steps, "history-clone")
+			for _, want := range []string{"--filter=blob:none", "--no-tags", "--no-recurse-submodules", "--\nhttps://github.com/acme/shop.git\n"} {
+				if !strings.Contains(args, want) {
+					t.Errorf("history clone lacks %q:\n%s", want, args)
+				}
+			}
 		case strings.Contains(args, "\nclone\n"):
 			steps = append(steps, "clone")
 			for _, want := range []string{"--filter=blob:none", "--no-checkout", "--sparse", "--depth\n1", "--single-branch",
@@ -147,7 +161,7 @@ func TestEveryGitStepIsHardened(t *testing.T) {
 			t.Errorf("%s environment:\n%s", steps[len(steps)-1], env)
 		}
 	}
-	want := []string{"clone", "sparse-checkout", "checkout", "remote-remove", "rev-parse"}
+	want := []string{"clone", "sparse-checkout", "checkout", "remote-remove", "rev-parse", "history-clone", "history-log"}
 	if !slices.Equal(steps, want) {
 		t.Errorf("git steps %v; want %v", steps, want)
 	}

@@ -10,7 +10,9 @@ import (
 )
 
 // has reports whether a paid feature is on for the request's workspace.
-func (s *Server) has(r *http.Request, f license.Feature) bool { return s.Gate.Has(r.Context(), f) }
+func (s *Server) has(r *http.Request, f license.Feature) bool {
+	return !s.withheldHere(r, f) && s.Gate.Has(r.Context(), f)
+}
 
 // planRequired answers a request for a paid feature the workspace's plan
 // does not include. 402 lets clients tell it apart from a permissions error.
@@ -55,10 +57,11 @@ func (s *Server) planOption(r *http.Request, f license.Feature) (*license.Offer,
 	if p == nil || p.Workspace <= 0 {
 		return o, false
 	}
+	withheld := s.withheld(r.Context(), p.Workspace, f)
 	if editionPlanOffer != nil {
 		on, err := editionPlanOffer(s, r, p.Workspace, f, o)
 		if err == nil {
-			return o, on || s.broughtIn(r, p.Workspace, f)
+			return o, !withheld && (on || s.broughtIn(r, p.Workspace, f))
 		}
 		// The answer still goes out, with the licence editions only.
 		s.Log.Warn("plan offer", "feature", f, "err", err)
@@ -68,7 +71,7 @@ func (s *Server) planOption(r *http.Request, f license.Feature) (*license.Offer,
 	if err != nil {
 		s.Log.Warn("plan offer", "feature", f, "err", err)
 	}
-	return o, on || s.broughtIn(r, p.Workspace, f)
+	return o, !withheld && (on || s.broughtIn(r, p.Workspace, f))
 }
 
 // broughtIn reports whether f is on in workspace ws because an add-on it
@@ -88,7 +91,13 @@ func (s *Server) broughtIn(r *http.Request, ws int64, f license.Feature) bool {
 func (s *Server) requireFeature(f license.Feature) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !s.has(r, f) && !s.broughtByAddon(r, f) {
+			withheld, err := s.withheldErr(r.Context(), requestWorkspace(r), f)
+			if err != nil {
+				s.Log.Error("plan limits unavailable; refusing the feature for now", "feature", f, "err", err)
+				planUnavailable(w)
+				return
+			}
+			if withheld || !s.has(r, f) && !s.broughtByAddon(r, f) {
 				s.planRequired(w, r, f)
 				return
 			}

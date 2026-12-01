@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -75,8 +76,10 @@ const (
 )
 
 var editionFeatures = map[Edition][]Feature{
-	Community:  nil,
-	Pro:        {Remediation, Teams, EvidenceReport, SSO, FixLoop, Reachability, GateEnforce, GateDeploy},
+	Community: nil,
+	// Single sign-on is Enterprise only (owner decision, 26 Nov 2026); a Pro
+	// licence issued before SSOEnterpriseFrom keeps it (Grandfathered).
+	Pro:        {Remediation, Teams, EvidenceReport, FixLoop, Reachability, GateEnforce, GateDeploy},
 	Enterprise: {Remediation, Teams, EvidenceReport, SSO, EnterprisePacks, PhishingResistantMFA, FixLoop, Reachability, ComplianceAddon, GateEnforce, GateDeploy},
 }
 
@@ -137,6 +140,21 @@ type License struct {
 
 // addonFeatures are the features sold as add-ons to a paid edition.
 var addonFeatures = []Feature{ComplianceAddon}
+
+// SSOEnterpriseFrom is when single sign-on became Enterprise only. Pro
+// licences issued before it included single sign-on, and keep it until
+// they expire, so nobody already signing in through their identity
+// provider is locked out mid-term. A renewal issued after it does not.
+var SSOEnterpriseFrom = time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)
+
+// Grandfathered lists the features the licence keeps beyond its edition
+// because they were in the edition when it was issued.
+func (l *License) Grandfathered() []Feature {
+	if l != nil && l.Edition == Pro && !l.IssuedAt.IsZero() && l.IssuedAt.Before(SSOEnterpriseFrom) {
+		return []Feature{SSO}
+	}
+	return nil
+}
 
 // Addons lists the features that can be bought as add-ons.
 func Addons() []Feature { return append([]Feature{}, addonFeatures...) }
@@ -317,6 +335,11 @@ func StatusAt(l *License, now time.Time) Status {
 				st.Features = append(st.Features, a)
 			}
 		}
+		for _, g := range l.Grandfathered() {
+			if !st.Edition.Includes(g) {
+				st.Features = append(st.Features, g)
+			}
+		}
 	}
 	return st
 }
@@ -368,13 +391,26 @@ type PlanFunc func(ctx context.Context) Edition
 type Gate struct {
 	Licence *Holder
 	Plan    PlanFunc
+	// Withheld, when set, lists the features the plan of the workspace in
+	// ctx leaves out whatever its edition: Has answers false for them.
+	// Stackurity Cloud's Open Source plan withholds EvidenceFeatures
+	// (store plan limit no_evidence_pack). Nil withholds nothing.
+	Withheld func(ctx context.Context) []Feature
 }
+
+// EvidenceFeatures are what a plan without the evidence pack withholds:
+// the evidence report and pack, and the Compliance add-on (its framework
+// evidence and the compliance connectors).
+var EvidenceFeatures = []Feature{EvidenceReport, ComplianceAddon}
 
 // Has reports whether the feature is on for the workspace in ctx. An
 // add-on on the licence is on for every workspace whose plan is a paid
 // edition (on Stackurity Cloud the organisation's plan decides instead).
 func (g *Gate) Has(ctx context.Context, f Feature) bool {
 	if g == nil || g.Licence == nil {
+		return false
+	}
+	if g.Withheld != nil && slices.Contains(g.Withheld(ctx), f) {
 		return false
 	}
 	st := g.Licence.Status()
@@ -384,6 +420,15 @@ func (g *Gate) Has(ctx context.Context, f Feature) bool {
 	}
 	if e.Includes(f) {
 		return true
+	}
+	// A feature a Pro licence kept when it left the Pro edition
+	// (Grandfathered), for workspaces whose plan is a paid edition.
+	if e != Community && st.License != nil && st.State != StateExpired {
+		for _, x := range st.License.Grandfathered() {
+			if x == f {
+				return true
+			}
+		}
 	}
 	// Only an add-on bought on the licence counts here: an Enterprise
 	// licence includes the add-on by its edition, which the workspace's
@@ -409,6 +454,39 @@ func (g *Gate) Edition(ctx context.Context) Edition {
 		e = Min(e, g.Plan(ctx))
 	}
 	return e
+}
+
+// CachedWithheld turns a lookup of the features the current workspace's
+// plan withholds into a Gate.Withheld, caching each answer briefly. An
+// error withholds EvidenceFeatures (fail closed) and is not cached; system
+// scope withholds nothing.
+func CachedWithheld(lookup func(ctx context.Context) ([]Feature, error), ttl time.Duration) func(ctx context.Context) []Feature {
+	type entry struct {
+		f  []Feature
+		at time.Time
+	}
+	var mu sync.Mutex
+	cache := map[int64]entry{}
+	return func(ctx context.Context) []Feature {
+		ws, ok := tenant.Workspace(ctx)
+		if !ok {
+			return nil
+		}
+		mu.Lock()
+		e, hit := cache[ws]
+		mu.Unlock()
+		if hit && time.Since(e.at) < ttl {
+			return e.f
+		}
+		f, err := lookup(ctx)
+		if err != nil {
+			return EvidenceFeatures
+		}
+		mu.Lock()
+		cache[ws] = entry{f, time.Now()}
+		mu.Unlock()
+		return f
+	}
 }
 
 // CachedPlan turns a lookup of the current workspace's plan ("inherit",

@@ -1205,6 +1205,31 @@ select:disabled {
 .inline-form {
   max-width: 420px;
 }
+/* One input and its button on one line (Website check, Save these
+   filters). Same control height as filter bars and forms; the button wraps
+   under the input on narrow screens. Use this instead of a page-only class. */
+.input-row {
+  --control-h: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.input-row > input {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 420px;
+}
+.input-row > input,
+.input-row > .btn {
+  height: var(--control-h);
+  min-height: var(--control-h);
+  box-sizing: border-box;
+}
+.input-row > input {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .radio-row {
   display: flex;
   gap: 14px;

@@ -209,9 +209,12 @@ type Integration struct {
 	LastSuccess *time.Time      `json:"last_success"`
 	LastError   string          `json:"last_error"`
 	CreatedAt   time.Time       `json:"created_at"`
+	// PlanPaused: the organisation's plan does not include what it
+	// collects (plan_assets.go); it does not run until the plan does.
+	PlanPaused bool `json:"plan_paused"`
 }
 
-const integrationCols = `id, kind, name, config, secret_ref, (extract(epoch FROM schedule) / 60)::bigint, enabled, asset_id, last_attempt, last_success, last_error, created_at`
+const integrationCols = `id, kind, name, config, secret_ref, (extract(epoch FROM schedule) / 60)::bigint, enabled, asset_id, last_attempt, last_success, last_error, created_at, plan_paused`
 
 func (s *Store) ListIntegrations(ctx context.Context) ([]Integration, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+integrationCols+` FROM integrations ORDER BY kind, name`)
@@ -305,7 +308,7 @@ func (s *Store) IntegrationResult(ctx context.Context, id int64, assetID int64, 
 // DueIntegrations returns enabled integrations whose schedule has elapsed.
 func (s *Store) DueIntegrations(ctx context.Context) ([]Integration, error) {
 	rows, err := s.Pool.Query(ctx, `SELECT `+integrationCols+` FROM integrations
-		WHERE enabled AND (last_attempt IS NULL OR last_attempt + schedule <= now())`)
+		WHERE enabled AND NOT plan_paused AND (last_attempt IS NULL OR last_attempt + schedule <= now())`)
 	if err != nil {
 		return nil, err
 	}

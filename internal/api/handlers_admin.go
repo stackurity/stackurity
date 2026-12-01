@@ -509,6 +509,12 @@ func (s *Server) createIntegration(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// Not when the plan leaves out what it collects (the Open Source plan:
+	// the GitHub App only), and at the limit it could add none.
+	if err := s.Store.IntegrationAllowed(r.Context(), req.Kind); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	// An integration exists to add assets; at the limit it could add none.
 	if err := s.Store.AssetLimitReached(r.Context()); err != nil {
 		s.fail(w, r, err)
@@ -592,6 +598,14 @@ func (s *Server) updateIntegration(w http.ResponseWriter, r *http.Request) {
 	ref := cur.SecretRef
 	if req.SecretRef != nil {
 		ref = *req.SecretRef
+	}
+	// Switching on (or changing) one the plan leaves out: refused. Off is
+	// always allowed.
+	if req.Enabled == nil || *req.Enabled {
+		if err := s.Store.IntegrationInPlan(r.Context(), cur); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
 	if cur.Kind == store.KindGitHubApp {
 		// Made and named by the GitHub App, from what is granted on GitHub;
@@ -681,7 +695,12 @@ func (s *Server) runIntegration(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if _, err := s.Store.GetIntegration(r.Context(), id); err != nil {
+	in, err := s.Store.GetIntegration(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if err := s.Store.IntegrationInPlan(r.Context(), in); err != nil {
 		s.fail(w, r, err)
 		return
 	}

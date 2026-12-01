@@ -168,6 +168,50 @@
       "min_version": "0.20.37"
     },
     {
+      "id": "drupal-cve-2026-136716",
+      "revision": 1,
+      "name": "Drupal core installer takeover, follow-up fix (CVE-2026-136716)",
+      "aliases": [
+        "cve-2026-136716",
+        "sa-core-2026-019",
+        "drupal-core-2026-019"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Drupal sites left in an unusual or incomplete install state could still be taken over through the installer after the SA-CORE-2026-017 fix (CVE-2026-132165). Drupal published SA-CORE-2026-019 (CVE-2026-136716) on 25 November 2026 and says it is being exploited in the wild. Affected: every Drupal core release before 10.6.23, 11.0.0 to 11.3.22 and 11.4.0 to 11.4.13, so sites that upgraded to 10.6.22, 11.3.22 or 11.4.13 for the earlier flaw are still affected. Upgrade to 10.6.23, 11.3.23 or 11.4.14 and run update.php: an update hook fixes existing sites in this state. Drupal 11.2 and older 11.x, and 10.5 and older 10.x, are end of life, so move to a supported line. Secure the installer on every site, check the logs for changes to or by user 1, make sure user 1's email address is one you control and consider resetting its password.",
+      "first_seen": "2026-11-25",
+      "published_at": "2026-11-27",
+      "sources": [
+        "https://www.drupal.org/sa-core-2026-019",
+        "https://osv.dev/vulnerability/DRUPAL-CORE-2026-019",
+        "https://thehackernews.com/2026/11/drupal-warns-of-new-highly-critical.html"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-136716"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Drupal sites and reads the drupal/core release from their composer.lock or vendor/composer/installed.json (Drupal's release archives ship both), then matches it against this vulnerability",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Drupal sites with an affected drupal/core release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected drupal/core release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.37"
+    },
+    {
       "id": "nginx2root",
       "revision": 3,
       "name": "nginx2root (nginx memory-corruption bugs fixed in 1.31.9 and 1.30.7)",
@@ -245,6 +289,86 @@
         }
       ],
       "min_version": "0.20.39"
+    },
+    {
+      "id": "pentagi",
+      "revision": 1,
+      "name": "PentAGI",
+      "aliases": [
+        "pent agi",
+        "vxcontrol/pentagi"
+      ],
+      "kind": "attack_tool",
+      "severity": "high",
+      "summary": "PentAGI is an open-source autonomous AI penetration testing system (github.com/vxcontrol/pentagi): a Go backend (Go module pentagi) with a web console, usually run from the vxcontrol/pentagi image with Docker Compose, that plans and runs reconnaissance, scanning and exploitation with LLM agents. On 17 November 2026 Google Threat Intelligence reported that threat actors had deployed PentAGI in the wild; from late August to early October 2026 one actor used a customised platform built on it to scan a wide range of organisations in Asia. It is not a vulnerability: there is nothing to patch. Finding it on a server, in an image or in a repository you did not put it in means the machine is being used for an attack or someone installed it without the security team knowing.",
+      "first_seen": "2026-11-17",
+      "published_at": "2026-11-27",
+      "sources": [
+        "https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold",
+        "https://github.com/vxcontrol/pentagi"
+      ],
+      "detects": {
+        "config_rules": [
+          "attack-tool-pentagi"
+        ],
+        "signal_rules": [
+          "attack-tool-pentagi-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server looks for a PentAGI server binary (by its Go build record) or a copy of its source installed there",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the PentAGI server binary built into them, and for images named like it",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a copy of PentAGI's source (a go.mod or backend/go.mod declaring its module) or a file that runs an image named like it",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.41"
+    },
+    {
+      "id": "nfs2root",
+      "revision": 1,
+      "name": "NFS2Root (Linux kernel NFS server, CVE-2026-99362)",
+      "short_name": "NFS2Root",
+      "aliases": [
+        "nfs2root",
+        "cve-2026-99362",
+        "nfsd sequence overflow"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "NFS2Root is the name given to CVE-2026-99362, an out-of-bounds write in the Linux kernel's NFS server (nfsd) published on 19 November 2026. A client that reaches TCP port 2049 can negotiate a tiny cached-reply size for an NFSv4.1 or 4.2 session and then make nfsd4_sequence() write past it, which researchers turned into remote root with no login. It is in every kernel since 3.16 (2014) that lacks the fix, and only matters where the kernel NFS server runs with NFSv4.1 or 4.2 turned on (the default for nfs-server). Fixed upstream in 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61 and 7.3.2; distributions backport the fix into their own kernel versions, so compare the full package version with your distribution's advisory, and reboot into the new kernel. As of 27 November there were no reports of exploitation and it is not in CISA's KEV catalogue. Until you can patch, allow port 2049 only from the clients that need it, or set vers4.1=n and vers4.2=n under [nfsd] in /etc/nfs.conf, or stop nfs-server where nothing uses NFS.",
+      "first_seen": "2026-11-19",
+      "published_at": "2026-11-29",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-99362",
+        "https://git.kernel.org/stable/c/35ff1a7a7e3835c3e974bc5c45d335897564ceae",
+        "https://www.bleepingcomputer.com/news/security/new-nfs2root-linux-flaw-can-let-attackers-gain-root-privileges/"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-99362"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server matches the installed kernel packages against CVE-2026-99362 (with your distribution's backported fixes taken into account), and flags, under Risky settings, servers where the kernel NFS server is running with NFSv4.1 or 4.2 sessions, which is where the attack works",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.43"
     }
   ]
 }

@@ -90,6 +90,9 @@ const (
 		"Rotate the key and move the file out of the document root."
 	whyRepository = "Committed to the repository: everyone with access to it, and every clone, has the key. " +
 		"Rotate it; deleting the file does not remove it from history."
+	whyGitHistory = "Deleted from the repository's files, but still in an earlier version of one in its Git history: " +
+		"everyone with access to the repository, and every clone, can still read the key. Rotate it. " +
+		"Rewriting the history removes it from the repository, not from clones already made."
 	whyImage = "Built into the container image: anyone who can pull the image has the key. " +
 		"Rotate it and pass it to the container when it starts instead."
 	whyWorldReadable = "In a configuration file every account on this server can read. " +
@@ -111,6 +114,8 @@ func LeakWhy(assetKind, exposure, severity string, aiConfig bool) string {
 	switch {
 	case exposure == model.ExposureServed:
 		return whyServed
+	case exposure == model.ExposureGitHistory:
+		return whyGitHistory
 	case assetKind == string(model.AssetRepository):
 		return whyRepository
 	case assetKind == string(model.AssetImage) || assetKind == string(model.AssetWorkload):
@@ -217,6 +222,13 @@ func leakDueDaysTx(ctx context.Context, tx pgx.Tx) (map[string]int, error) {
 	return LeakDueDays(p), nil
 }
 
+// historyRotatedNote is the resolution note of a leak in the Git history
+// that was marked rotated. Every later scan still finds the old key there
+// (only a rewrite removes it), so marking it rotated dismisses it, as a key
+// already rotated is: no scan can verify it gone. No quotes: it is written
+// into SQL.
+const historyRotatedNote = "Rotated. The old key is still in the Git history, but no longer works."
+
 // writeLeaks stores a batch's key scan: found leaks are added or seen
 // again, and when the scan was complete the collector's open leaks on the
 // asset it no longer saw are resolved as gone. A dismissed leak stays
@@ -264,25 +276,37 @@ func writeLeaks(ctx context.Context, tx pgx.Tx, assetID, collectionID int64, b *
 		  due_at = CASE WHEN l.resolution = 'dismissed' THEN l.due_at WHEN l.resolution = 'gone' THEN EXCLUDED.due_at
 		    ELSE LEAST(l.due_at, EXCLUDED.due_at) END,
 		  last_seen = GREATEST(l.last_seen, EXCLUDED.last_seen), last_collection_id = EXCLUDED.last_collection_id,
-		  status = CASE WHEN l.resolution = 'dismissed' THEN l.status ELSE 'open' END,
-		  resolution = CASE WHEN l.resolution = 'dismissed' THEN l.resolution ELSE '' END,
-		  resolution_note = CASE WHEN l.resolution = 'dismissed' THEN l.resolution_note ELSE '' END,
-		  resolved_by = CASE WHEN l.resolution = 'dismissed' THEN l.resolved_by END,
-		  resolved_at = CASE WHEN l.resolution = 'dismissed' THEN l.resolved_at END`,
+		  status = CASE WHEN l.resolution = 'dismissed' THEN l.status
+		    WHEN EXCLUDED.exposure = 'git_history' AND l.rotated_at IS NOT NULL THEN 'resolved' ELSE 'open' END,
+		  resolution = CASE WHEN l.resolution = 'dismissed' THEN l.resolution
+		    WHEN EXCLUDED.exposure = 'git_history' AND l.rotated_at IS NOT NULL THEN 'dismissed' ELSE '' END,
+		  resolution_note = CASE WHEN l.resolution = 'dismissed' THEN l.resolution_note
+		    WHEN EXCLUDED.exposure = 'git_history' AND l.rotated_at IS NOT NULL THEN '`+historyRotatedNote+`' ELSE '' END,
+		  resolved_by = CASE WHEN l.resolution = 'dismissed' THEN l.resolved_by
+		    WHEN EXCLUDED.exposure = 'git_history' AND l.rotated_at IS NOT NULL THEN l.rotated_by END,
+		  resolved_at = CASE WHEN l.resolution = 'dismissed' THEN l.resolved_at
+		    WHEN EXCLUDED.exposure = 'git_history' AND l.rotated_at IS NOT NULL THEN EXCLUDED.last_seen END`,
 		assetID, b.Collector.ID, b.ObservedAt, collectionID, due["critical"], due["high"], due["medium"]); err != nil {
 		return 0, 0, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO leak_scans (asset_id, collector_id, complete, reason, found, scanned_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
+	if _, err := tx.Exec(ctx, `INSERT INTO leak_scans (asset_id, collector_id, complete, reason, found, scanned_at,
+		  history_checked, history_reason)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (asset_id, collector_id) DO UPDATE SET complete = EXCLUDED.complete, reason = EXCLUDED.reason,
-		  found = EXCLUDED.found, scanned_at = EXCLUDED.scanned_at`,
-		assetID, b.Collector.ID, b.Leaks.Complete, b.Leaks.Reason, len(b.Leaks.Found), b.ObservedAt); err != nil {
+		  found = EXCLUDED.found, scanned_at = EXCLUDED.scanned_at, history_checked = EXCLUDED.history_checked,
+		  history_reason = EXCLUDED.history_reason`,
+		assetID, b.Collector.ID, b.Leaks.Complete, b.Leaks.Reason, len(b.Leaks.Found), b.ObservedAt,
+		b.Leaks.HistoryChecked, b.Leaks.HistoryReason); err != nil {
 		return 0, 0, err
 	}
 	if b.Leaks.Complete {
+		// A leak found only in the Git history is gone only when this scan
+		// read the whole history too: one that did not (turned off, a
+		// limit, a failed fetch) proves nothing about it.
 		tag, err := tx.Exec(ctx, `UPDATE leaks SET status = 'resolved', resolution = 'gone', resolved_at = $3
-			WHERE asset_id = $1 AND collector_id = $2 AND status = 'open' AND last_collection_id IS DISTINCT FROM $4`,
-			assetID, b.Collector.ID, b.ObservedAt, collectionID)
+			WHERE asset_id = $1 AND collector_id = $2 AND status = 'open' AND last_collection_id IS DISTINCT FROM $4
+			  AND (exposure <> 'git_history' OR $5)`,
+			assetID, b.Collector.ID, b.ObservedAt, collectionID, b.Leaks.HistoryChecked)
 		if err != nil {
 			return 0, 0, err
 		}
@@ -468,9 +492,16 @@ func (s *Store) AssignLeak(ctx context.Context, id int64, user, team *int64) (*L
 
 // MarkLeakRotated records "I've revoked it and issued a new one" on an open
 // leak. It stays open: a complete scan that no longer sees the key resolves
-// it as gone; one that still sees it shows it still found.
+// it as gone; one that still sees it shows it still found. A leak found only
+// in the Git history is dismissed at once, with a note saying so: a scan will
+// always see the old key there, so no scan can verify it gone.
 func (s *Store) MarkLeakRotated(ctx context.Context, id int64, userID *int64, note string) (*Leak, error) {
-	tag, err := s.Pool.Exec(ctx, `UPDATE leaks SET rotated_at = now(), rotated_by = $2, rotation_note = $3
+	tag, err := s.Pool.Exec(ctx, `UPDATE leaks SET rotated_at = now(), rotated_by = $2, rotation_note = $3,
+		  status = CASE WHEN exposure = 'git_history' THEN 'resolved' ELSE status END,
+		  resolution = CASE WHEN exposure = 'git_history' THEN 'dismissed' ELSE resolution END,
+		  resolution_note = CASE WHEN exposure = 'git_history' THEN '`+historyRotatedNote+`' ELSE resolution_note END,
+		  resolved_by = CASE WHEN exposure = 'git_history' THEN $2 ELSE resolved_by END,
+		  resolved_at = CASE WHEN exposure = 'git_history' THEN now() ELSE resolved_at END
 		WHERE id = $1 AND status = 'open'`, id, userID, note)
 	if err != nil {
 		return nil, err
@@ -600,13 +631,17 @@ type LeakScan struct {
 	Reason      string    `json:"reason"`
 	Found       int       `json:"found"`
 	ScannedAt   time.Time `json:"scanned_at"`
+	// HistoryChecked: the scan also read every earlier version of the
+	// files (a repository's Git history); HistoryReason says why not.
+	HistoryChecked bool   `json:"history_checked"`
+	HistoryReason  string `json:"history_reason"`
 }
 
 // LeakScans returns the last key scan of an asset by each collector. None
 // means the asset's files were never scanned for keys, which is not the
 // same as no leaks.
 func (s *Store) LeakScans(ctx context.Context, assetID int64) ([]LeakScan, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT collector_id, complete, reason, found, scanned_at FROM leak_scans
+	rows, err := s.Pool.Query(ctx, `SELECT collector_id, complete, reason, found, scanned_at, history_checked, history_reason FROM leak_scans
 		WHERE asset_id = $1 ORDER BY collector_id`, assetID)
 	if err != nil {
 		return nil, err
