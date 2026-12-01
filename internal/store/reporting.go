@@ -297,7 +297,7 @@ func (s *Store) markStale(ctx context.Context, id int64, staleAfter time.Duratio
 	var marked int64
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `UPDATE assets a SET collection_status = 'stale'
-			WHERE a.merged_into IS NULL AND a.collection_status NOT IN ('stale', 'removed') AND ($2 = 0 OR a.id = $2)
+			WHERE a.merged_into IS NULL AND NOT a.plan_excluded AND a.collection_status NOT IN ('stale', 'removed') AND ($2 = 0 OR a.id = $2)
 			  AND `+dueSQL+` IS NOT NULL AND a.last_seen < now() - `+dueSQL+` RETURNING a.id`, staleAfter.Seconds(), id)
 		if err != nil {
 			return err

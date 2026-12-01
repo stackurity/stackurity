@@ -203,7 +203,12 @@ func (s *Server) createAWSConnection(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, badRequest(fmt.Sprintf("invalid stack region %q", req.StackRegion)))
 		return
 	}
-	// A connection exists to add assets; at the limit it could add none.
+	// A connection exists to add assets: not on a plan that leaves out
+	// what it reports, and at the limit it could add none.
+	if err := s.Store.IntegrationAllowed(r.Context(), KindPlugin); err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	if err := s.Store.AssetLimitReached(r.Context()); err != nil {
 		s.fail(w, r, err)
 		return
@@ -311,6 +316,10 @@ func (s *Server) deleteAWSConnection(w http.ResponseWriter, r *http.Request) {
 // integration is created and run. attempts > 1 retries while a new role is
 // not usable yet. Failures are recorded on the connection.
 func (s *Server) verifyAWS(ctx context.Context, c *store.AWSConnection, roleARN string, attempts int) (*store.AWSConnection, error) {
+	if err := s.Store.IntegrationAllowed(ctx, KindPlugin); err != nil {
+		_ = s.Store.FailAWSConnection(ctx, c.ID, err.Error())
+		return nil, err
+	}
 	if err := s.Store.AssetLimitReached(ctx); err != nil {
 		_ = s.Store.FailAWSConnection(ctx, c.ID, err.Error())
 		return nil, err
@@ -609,6 +618,11 @@ func (s *Server) installAWSAgents(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		seen[in.InstanceID] = true
+	}
+	// Install codes add servers: not on a plan without them.
+	if err := s.Store.HostsAllowed(r.Context()); err != nil {
+		s.fail(w, r, err)
+		return
 	}
 	if err := s.Store.AssetLimitReached(r.Context()); err != nil {
 		s.fail(w, r, err)

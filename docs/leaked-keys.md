@@ -45,8 +45,12 @@ Keeping keys in a `.env` or other configuration file on the server, out of the c
 | A file under a directory the web server serves (a document root or alias in the Apache or nginx configuration) that it sends as it is, not as PHP: `.env`, `config.php.bak`, `.sql`, `.js` | `served` | critical |
 | A key with its own format (Stripe, AWS, GitHub, …) written into the application's code | none or `world_readable` | its own (above) |
 | Any key or password in a configuration file (`.env`, `wp-config.php`, `config/*.yml`) every account on the host can read | `world_readable` | medium |
-| Any key or password in a configuration file only its owner can read | none | low |
+| An AI provider's key (OpenAI, Anthropic, Gemini, OpenRouter, Groq, xAI, Hugging Face, or a setting named for Mistral, DeepSeek, Cohere, LiteLLM and others) in a configuration file, whoever can read it | none or `world_readable` | medium |
+| Any other key or password in a configuration file only its owner can read | none | low |
 | Anything committed to a repository, `.env` included | none | its own (above) |
+| A key deleted from a repository's files but still in its Git history ([below](#git-history-connected-repositories)) | `git_history` | one step below its own |
+
+AI providers' keys are medium rather than low because a stolen one is resold and runs up the provider's bill within hours (LLMjacking), and few of them can be limited to one address. A configuration file is still the right place for one, so it raises no alert either; being medium, it gets a rotate-by date (30 days by default, see [Due](#rotating-a-leak)) and counts with the medium leaks.
 
 Only critical and high leaks raise an alert; medium and low ones are listed on the asset. The agent does not read the web server's deny rules: a `.env` under a document root is reported as served even if a rule blocks it, since one configuration change would expose it. Apache's default denial of `.ht*` files (`.htpasswd`) is assumed.
 
@@ -66,7 +70,17 @@ leak: critical GitHub token ghp_…2Qex at src/deploy.js:12
 
 `stackurity scan --fail-on-leak high` exits with status 3 when a leak of that severity or higher is found, to stop a pipeline. It needs no server, so it also works with `--output`. `stackurity scan --no-leaks` turns the scan off. Repositories the server clones (Settings → Repositories, the GitHub App) are scanned the same way, on the cloned branch.
 
-Only the files as they are now are read, not the repository's history: a key committed and then deleted is not found, though it still needs rotating.
+`stackurity scan` reads only the files as they are now. Repositories the server clones are also checked through their Git history, below.
+
+## Git history (connected repositories)
+
+A key deleted from a repository's files is still in the earlier version of the file, in the repository's history, and everyone with access to the repository, and every clone, can still read it. So for every repository the server clones (Settings → Repositories, the GitHub App, a connected GitLab group), each scan also reads every earlier version of every file on every branch:
+
+- Only the commits and the list of files are cloned; each old file version is then fetched by its id, and only once: the server keeps which versions it has read (their ids, and the fingerprints and masked previews of what was found in them, never a value) in its work directory, so a later scan reads only what was pushed since. New detection rules read them all again.
+- The same files are left out as from the current files (dependencies, tests, lockfiles, binaries), and so are versions over 1 MiB.
+- A key still in the files is reported there, once. One found only in the history has the exposure `git_history` ("Only in Git history"), the path it had, and a severity one step below its own: critical becomes high (so it still raises an alert), high medium, medium and low low.
+- Each scan reports the whole history's leaks, so one removed by rewriting the history (git filter-repo) is resolved as gone at the next scan. A scan that did not read the history to the end (more than 50,000 old file versions, the 6-minute limit, a server that will not send versions by id) adds what it found, says why on the asset (`history_reason`), and resolves none of the history's leaks.
+- Rewriting the history does not reach clones already made: rotating the key is the fix. Marking a history leak rotated dismisses it with a note, since every later scan still sees the old key there and none can verify it gone.
 
 ## Keeping a line out
 
@@ -80,7 +94,7 @@ TEST_KEY = "sk_test_…"  # stackurity:allow
 
 Open critical and high leaks raise one incident per asset (kind `leak`): `P1` when one is critical, otherwise `P2`. A leak the [second check](#second-check) found likely not a real key because of its value (a published sample, a placeholder, a too-regular value, a test-mode key, a GitHub token whose checksum does not match) is left out, unless the web server may send its file. One flagged only because it is in a test or docs file still alerts. The incident is sent where new issues go right away (a route's **Urgent** and **New issues** triggers, at their priority thresholds), not with problems about Stackurity itself, and it follows the route's projects, owner teams and environments like any issue. It resolves when no critical or high leak is open on the asset, after a complete scan no longer sees them or they are dismissed. The incident's page lists those keys under **Leaked keys in this incident**, each with the same actions as the asset's Leaked keys tab (Assign, Mark as rotated, Check again, Dismiss).
 
-Low and medium leaks never alert. On a server they are mostly keys kept in the application's configuration file, where they belong: the dashboard lists them under **Where keys are kept**, apart from the leaks that need action.
+Low and medium leaks never alert. On a server they are mostly keys kept in the application's configuration file, where they belong: the dashboard lists them under **Where keys are kept**, apart from the leaks that need action. The medium ones there (AI providers' keys, and files every account can read) have a rotate-by date.
 
 The message names the kind of key, the file and line, and one line saying why it matters and what to do (the same line the dashboard, the API's `why` and MCP's `list_leaks` show):
 

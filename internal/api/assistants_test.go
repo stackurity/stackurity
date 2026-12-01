@@ -896,6 +896,9 @@ func TestOAuthTokenLimits(t *testing.T) {
 		resp.Body.Close()
 		return resp.StatusCode
 	}
+	// The per-credential limit counts in minute windows aligned to the
+	// clock; 12 tries across a window edge would start counting again.
+	clearOfWindowEnd(t, time.Minute, 10*time.Second)
 	limited := false
 	for i := range 12 {
 		if post(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"stkr_same"}, "client_id": {"stkc_x"}}) == 429 {

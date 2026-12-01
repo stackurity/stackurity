@@ -26,6 +26,7 @@ import { NOT_FALSE_POSITIVE, falsePositiveSummary } from "../secondCheck";
 export const EXPOSURE_LABEL: Record<string, string> = {
   served: "Web server may send it",
   world_readable: "Every account can read it",
+  git_history: "Only in Git history",
 };
 
 /** Which leaks a view lists: what needs action, or where keys are kept. */
@@ -105,11 +106,19 @@ export function RotationSteps({ leak }: { leak: Leak }) {
           </>
         )}
       </p>
-      <p>
-        Then remove the old key from {leakWhere(leak)}
-        {leak.asset_kind === "repository" ? " and from the repository's history (git filter-repo); every clone still has it, so rotating comes first" : ""}
-        .
-      </p>
+      {leak.exposure === "git_history" ? (
+        <p>
+          The key is already gone from the files; only {leakWhere(leak)} in the repository's Git history still has it. Rewriting the
+          history (git filter-repo) does not reach clones already made, so rotating is what makes it harmless. Every scan still finds
+          the old key in the history, so marking it rotated closes it.
+        </p>
+      ) : (
+        <p>
+          Then remove the old key from {leakWhere(leak)}
+          {leak.asset_kind === "repository" ? " and from the repository's history (git filter-repo); every clone still has it, so rotating comes first" : ""}
+          .
+        </p>
+      )}
     </div>
   );
 }
@@ -404,7 +413,7 @@ export const VIEW_LABEL: Record<LeakView, string> = {
 const VIEW_HINT: Record<LeakView, string> = {
   action:
     "Critical and high: keys the web server may send, keys committed to a repository or written into code. Rotate each one: revoke it, issue a new one, and remove it from the file. A scan then confirms it is gone.",
-  kept: "Keys kept in configuration files, where they belong. Nothing to do now: this is where each key lives when you rotate it.",
+  kept: "Keys kept in configuration files, where they belong. Low ones need nothing now: this is where each key lives when you rotate it. Medium ones (AI providers' keys, files every account can read) have a rotate-by date.",
   resolved: "Leaked keys a complete scan no longer finds, and those dismissed.",
 };
 

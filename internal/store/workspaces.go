@@ -267,7 +267,13 @@ func (s *Store) UpdateWorkspace(ctx context.Context, id int64, u WorkspaceUpdate
 	if u.Disabled != nil && *u.Disabled && id == tenant.DefaultWorkspace {
 		return fmt.Errorf("the default workspace cannot be disabled: %w", ErrConflict)
 	}
-	tag, err := s.Pool.Exec(ctx, `UPDATE workspaces SET name = COALESCE($2, name),
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		return updateWorkspace(ctx, tx, id, u)
+	})
+}
+
+func updateWorkspace(ctx context.Context, tx pgx.Tx, id int64, u WorkspaceUpdate) error {
+	tag, err := tx.Exec(ctx, `UPDATE workspaces SET name = COALESCE($2, name),
 		disabled_at = CASE WHEN $3::boolean IS NULL THEN disabled_at WHEN $3 THEN COALESCE(disabled_at, now()) ELSE NULL END,
 		plan = COALESCE($4, plan),
 		asset_limit = CASE WHEN $5::bigint IS NULL THEN asset_limit WHEN $5 < 0 THEN NULL ELSE $5 END,
@@ -280,7 +286,12 @@ func (s *Store) UpdateWorkspace(ctx context.Context, id int64, u WorkspaceUpdate
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return err
+	if err != nil || u.PlanLimits == nil {
+		return err
+	}
+	// New plan limits: set aside what they leave out and resume what they
+	// include, in the same transaction (plan_assets.go).
+	return applyPlan(ctx, tx, id)
 }
 
 // ensureUser returns the id of the user with email, creating the account
