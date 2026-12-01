@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { api, type AssetUsage } from "../../api";
 import { useAuth } from "../../auth";
-import { useAction, useLoad } from "../../hooks";
+import { announcePlanChanged, useAction, useLoad } from "../../hooks";
 import { Badge } from "../../components/Badge";
 import { confirmAction } from "../../components/ConfirmDialog";
 import { Card, CardFooter, CheckCard, ErrorBox, GoodToKnow, KeyValues, Notice } from "../../components/ui";
@@ -36,7 +36,7 @@ function day(iso: string | null | undefined): string {
  * program is off (GET /cloud/oss answers 404) or the organisation can neither
  * apply nor has had a grant.
  */
-export function OpenSourcePlanCard() {
+export function OpenSourcePlanCard({ onPlanChanged }: { onPlanChanged?: () => void } = {}) {
   const res = useLoad(() => api.get<OssStatus>("/cloud/oss"), []);
   const [s, setS] = useState<OssStatus | null>(null);
   useEffect(() => {
@@ -49,7 +49,14 @@ export function OpenSourcePlanCard() {
     if (s && !s.available && s.grant === null && needsGitHub(s)) return <OpenSourceConnect s={s} />;
     return null;
   }
-  return <OpenSourcePanel s={s!} onChanged={setS} reload={res.reload} />;
+  const reload = () => {
+    res.reload();
+    // The plan this organisation is on changed: whatever shows it (the
+    // Your plan card, the asset-limit banner) reads it again.
+    onPlanChanged?.();
+    announcePlanChanged();
+  };
+  return <OpenSourcePanel s={s!} onChanged={setS} reload={reload} />;
 }
 
 /** Not available because GitHub is not connected: the one step that opens it. */
@@ -60,7 +67,7 @@ function OpenSourceConnect({ s }: { s: OssStatus }) {
       description={`${s.plan.name} gives public open-source GitHub repositories Team features for free, for ${s.plan.months} months at a time.`}
     >
       <Notice kind="info">
-        {s.reason} <Link to="/integrations">Connect GitHub</Link> with the Stackurity GitHub App, pick your public repositories there, then come back here.
+        <Link to="/integrations">Connect GitHub</Link> with the Stackurity GitHub App and pick your public repositories there, then come back here.
       </Notice>
     </Card>
   );

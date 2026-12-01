@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { api, type GateException, type IgnoreRequest, type Incident, type List, type Membership, type Plan, type ReadOnlyState, type SSORequired } from "../api";
-import { useAction, useLoad } from "../hooks";
+import { useAction, useLoad, usePlanChanged } from "../hooks";
 import { useAuth } from "../auth";
 import { ProjectProvider, useProject } from "../project";
 import { GlobalSearch } from "./Search";
@@ -748,8 +748,12 @@ function KeyGraceBanner({ graceEnds }: { graceEnds?: string }) {
 function AssetLimitBanner({ workspaceId }: { workspaceId: number }) {
   const { can } = useAuth();
   const usage = useLoad(() => api.usage(), [workspaceId]);
+  usePlanChanged(usage.reload);
   const u = usage.data;
-  if (!u || !u.at_limit || u.limit === null) return null;
+  // On a plan that monitors picked repositories only (the Open Source
+  // plan), the limit is the number picked, so it is always "reached": the
+  // Usage page and Plan and billing say how to pick more instead.
+  if (!u || !u.at_limit || u.limit === null || u.plan?.allowed_repositories) return null;
   return (
     <div className="alert alert-warn limit-banner" role="status">
       This organisation monitors {u.monitored} of {u.limit} assets allowed. New servers, repositories and images are not added; everything already
