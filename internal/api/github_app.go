@@ -28,7 +28,10 @@ import (
 //     person, valid once for 10 minutes, and sends the browser to GitHub's
 //     install page, where they pick the account and the repositories.
 //  2. GitHub sends the browser back to /integrations/github/callback with
-//     the state, an OAuth code and the installation_id. That dashboard page
+//     the state, an OAuth code and the installation_id. When the app was
+//     already installed on that account GitHub sends no code
+//     (setup_action=update); the setup then answers with GitHub's
+//     authorise page under a new state, which comes back with a code. That dashboard page
 //     posts them to POST /integrations/github/setup. The state is claimed
 //     before GitHub is called. The installation_id is not trusted: anyone
 //     can type another organisation's number into the address. The code is
@@ -141,8 +144,23 @@ func (s *Server) finishGitHubInstall(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, badRequest("GitHub did not say which installation; start Install on GitHub again"))
 		return
 	}
-	if req.Code == "" || len(req.Code) > 200 {
-		s.fail(w, r, badRequest("GitHub did not send the authorisation code back; check that the app requests user authorisation during installation (docs/github-app.md)"))
+	if len(req.Code) > 200 {
+		s.fail(w, r, badRequest("GitHub sent an authorisation code that is not valid; start Install on GitHub again"))
+		return
+	}
+	if req.Code == "" {
+		// GitHub sends no code when the app was already installed on the
+		// account (setup_action=update: "Configure" instead of "Install").
+		// Ask GitHub to authorise the person instead: it comes back here
+		// with a fresh state and a code, and the checks below run as for a
+		// first install. The installation id rides along in the browser; it
+		// is never trusted on its own.
+		next, err := s.Store.CreateGitHubAppState(ctx, userID(p), returnTo)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"authorize_url": app.AuthorizeURL(next), "installation_id": id})
 		return
 	}
 	userToken, err := app.ExchangeCode(ctx, req.Code)

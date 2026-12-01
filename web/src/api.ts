@@ -3292,7 +3292,10 @@ export const NO_GITHUB_APP: GitHubAppStatus = { configured: false, installations
 export interface GitHubSetupResult {
   installation?: GitHubInstallation;
   requested?: boolean;
-  return_to: string;
+  return_to?: string;
+  /** GitHub came back without a code (the app was already installed on that account): send the browser here to authorise; it comes back with a code. */
+  authorize_url?: string;
+  installation_id?: number;
 }
 
 /** Route choices saved before "Add to Slack" during onboarding (sessionStorage). */
