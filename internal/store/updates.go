@@ -108,7 +108,9 @@ type BehindInstall struct {
 // available, optionally for one asset. It reads the caller's workspace
 // (and project) only, as inventory listings do.
 func (s *Store) BehindInstalls(ctx context.Context, assetID int64) ([]BehindInstall, error) {
-	w := &where{conds: []string{"i.removed_at IS NULL", "a.merged_into IS NULL"}}
+	// Not for assets the plan leaves out (plan_excluded): summaries and
+	// notifications say nothing new about them.
+	w := &where{conds: []string{"i.removed_at IS NULL", "a.merged_into IS NULL", "NOT a.plan_excluded"}}
 	w.addBehind()
 	if assetID > 0 {
 		w.add("i.asset_id = ?", assetID)

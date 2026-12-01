@@ -58,7 +58,7 @@ func (s *Store) reportingProblems(ctx context.Context) ([]SystemIncident, error)
 		    WHERE r.from_asset = a.id AND r.kind = 'runs_on' AND h.merged_into IS NULL AND h.collection_status = 'stale'
 		      AND h.report_source = 'agent'), 0)
 		FROM assets a
-		WHERE a.merged_into IS NULL AND a.collection_status = 'stale' AND a.report_source IN ('agent', 'scan', 'manual')
+		WHERE a.merged_into IS NULL AND NOT a.plan_excluded AND a.collection_status = 'stale' AND a.report_source IN ('agent', 'scan', 'manual')
 		  AND `+due+` IS NOT NULL AND a.last_seen < now() - `+due+`
 		ORDER BY a.last_seen, a.id`, defaultProductionEnvs(), s.staleAfter().Seconds())
 	if err != nil {

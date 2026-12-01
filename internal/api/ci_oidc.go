@@ -207,8 +207,13 @@ type ciClaims struct {
 	Environment   string
 	WorkflowRef   string // job_workflow_ref, ci_config_ref_uri
 	RepositoryURL string // the git-url identity scans must use
-	JTI           string
-	Detail        map[string]any // for the audit log
+	// RepositoryID and Visibility: GitHub's repository_id and
+	// repository_visibility ("public", "private", "internal"); 0 and ""
+	// for GitLab. A plan that includes some repositories only checks them.
+	RepositoryID int64
+	Visibility   string
+	JTI          string
+	Detail       map[string]any // for the audit log
 }
 
 func claimString(m map[string]any, k string) string {
@@ -242,6 +247,12 @@ func readCIClaims(provider, issuer string, m map[string]any) (*ciClaims, error) 
 			claimString(m, "ref"), claimString(m, "job_workflow_ref")
 		c.OwnerPath = claimString(m, "repository_owner")
 		c.RepositoryURL = "https://github.com/" + c.Repository
+		if id, err := strconv.ParseInt(claimString(m, "repository_id"), 10, 64); err == nil && id > 0 {
+			c.RepositoryID = id
+		}
+		if v := claimString(m, "repository_visibility"); len(v) <= 20 {
+			c.Visibility = v
+		}
 		keep("run_id", "run_attempt", "sha", "actor", "event_name", "workflow", "repository_id")
 	case "gitlab":
 		c.Repository, c.OwnerID, c.WorkflowRef = claimString(m, "project_path"), claimString(m, "namespace_id"), claimString(m, "ci_config_ref_uri")
@@ -516,7 +527,7 @@ func (s *Server) ciToken(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := tenant.WithWorkspace(r.Context(), t.WorkspaceID)
 	actor := store.Actor{Type: "ci", Name: t.Provider + ":" + claims.Repository, RemoteAddr: clientIP(r)}
-	issued, secret, err := s.Store.IssueCIToken(r.Context(), t, store.CIToken{Name: name, RepositoryURL: claims.RepositoryURL,
+	issued, secret, err := s.Store.IssueCIToken(r.Context(), t, store.CIToken{Name: name, RepositoryURL: claims.RepositoryURL, RepositoryID: claims.RepositoryID, Visibility: claims.Visibility,
 		OwnerID: pinnedOwnerID(t, claims), TTL: ciTokenTTL})
 	if errors.Is(err, store.ErrCITrustOwner) {
 		_ = s.Store.Audit(ctx, actor, "ci.token_refused", "ci_trust", itoa(t.ID), ciAuditDetail(claims, map[string]any{"reason": "owner id changed", "owner_id": claims.OwnerID}))

@@ -409,7 +409,10 @@ func githubAppSetup(t *testing.T) *ghFx {
 	e.user("other-admin@x.io", auth.RoleAdmin)
 	e.user("eng@x.io", auth.RoleEngineer)
 	runner := &githubapp.Runner{Store: e.st, App: app, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Spacing: -1,
-		Scanner: &gitrepo.Scanner{WorkDir: t.TempDir(), Version: "test", CAFile: caFile, Timeout: time.Minute}}
+		Scanner: &gitrepo.Scanner{WorkDir: t.TempDir(), Version: "test", CAFile: caFile, Timeout: time.Minute,
+			// The fake counts each clone as a scan; the history pass (a
+			// second clone) is tested in internal/collect/gitrepo.
+			NoHistory: true}}
 	pemKey := string(pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)}))
 	return &ghFx{e: e, gh: gh, srv: srv, app: app, runner: runner, pemKey: pemKey}
 }

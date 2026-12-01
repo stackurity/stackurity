@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import {
   api,
   type ApiError,
@@ -38,6 +38,7 @@ import type { AskStatus } from "../ask";
 import { fixPlaces, FixVerify, useCheckOptions, type CheckOptions } from "../components/FixVerify";
 import {
   IconActionPlan,
+  IconGlobe,
   IconCheckCircle,
   IconClock,
   IconClockAlert,
@@ -50,6 +51,7 @@ import {
   IconSignalOff,
   IconTrend,
 } from "../components/Icons";
+import { WEBSITE_CHECK_WHAT, WebsiteCheckForm } from "../components/WebsiteCheckForm";
 import { FlowBars, Sparkline, WeekBars } from "../components/Sparkline";
 import {
   feedFreshness,
@@ -728,6 +730,29 @@ function AskStartBlock({ admin, status }: { admin: boolean; status: AskStatus | 
   );
 }
 
+/**
+ * Check a website from the Dashboard (docs/website-check.md): the quickest
+ * thing anyone can try, so it is here and not only on its own page. The
+ * report opens on the Website check page.
+ */
+function WebsiteCheckBlock() {
+  const { canAct } = useAuth();
+  const navigate = useNavigate();
+  if (!canAct("engineer")) return null;
+  return (
+    <Block
+      id="dash-website-check"
+      icon={<IconGlobe />}
+      title="Check a website"
+      description={WEBSITE_CHECK_WHAT}
+      link={{ to: "/website-check", label: "Earlier checks" }}
+      className="dash-website-check"
+    >
+      <WebsiteCheckForm id="dash-site-url" onDone={(id) => navigate(`/website-check?check=${id}`)} />
+    </Block>
+  );
+}
+
 export function DashboardPage() {
   const { me, meta, can, canAct, projectOnly } = useAuth();
   const { project } = useProject();
@@ -803,6 +828,7 @@ export function DashboardPage() {
       <>
         <PageHeader help="getting-started" title="Welcome" sub={workspace} />
         {checklist}
+        <WebsiteCheckBlock />
         <EmptyState title="No assets yet" help="add-server" helpLabel="Add your first server">
           <p>
             Run <Code>stackurity agent --once</Code> on a host, <Code>stackurity scan DIR</Code> in CI, or add a Git repository under{" "}
@@ -895,6 +921,7 @@ export function DashboardPage() {
         {/* Below what is urgent, so it comes first on a phone too. */}
         {setup ? <SetupChecklist o={setup} onChange={ob.reload} compact /> : checklist}
         <AskStartBlock admin={admin} status={askStatus.data} />
+        <WebsiteCheckBlock />
         <PackSuggestions />
         <UnfiledAssets />
 
