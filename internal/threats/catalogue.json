@@ -379,7 +379,7 @@
           "help": "/help/repositories"
         }
       ],
-      "min_version": "0.20.45"
+      "min_version": "0.20.46"
     },
     {
       "id": "nfs2root",
