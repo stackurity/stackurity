@@ -38,6 +38,14 @@ export const IconOverview = (p: P) => (
     <rect width="7" height="5" x="3" y="16" rx="1" />
   </Svg>
 );
+/** Lucide: globe */
+export const IconGlobe = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+    <path d="M2 12h20" />
+  </Svg>
+);
 /** Lucide: list-checks */
 export const IconActionPlan = (p: P) => (
   <Svg {...p}>

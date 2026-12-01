@@ -38,7 +38,7 @@ const link = (a: Access, id: string) => visibleNav(a).flatMap((g) => g.items).fi
 
 test("the sidebar groups, in the order people look for them", () => {
   assert.deepEqual(shape(access("admin", { instanceAdmin: true })), [
-    "Overview: Dashboard",
+    "Overview: Dashboard, Website check",
     "Security: Fixes, All issues, Leaked keys, Risky settings, Code findings, Automatic fixes, Incidents, Checks",
     "Environment: Assets, Components, Projects, Coverage",
     "Governance: Approvals, Reports and audit",
@@ -57,7 +57,7 @@ test("every item opens a page the router already has", () => {
 test("items follow the role checks: no item for a page someone cannot open", () => {
   // A viewer: no Projects, People, Admin; Integrations opens API tokens (the first tab they may open).
   assert.deepEqual(shape(access("viewer")), [
-    "Overview: Dashboard",
+    "Overview: Dashboard, Website check",
     "Security: Fixes, All issues, Leaked keys, Risky settings, Code findings, Automatic fixes, Incidents, Checks",
     "Environment: Assets, Components, Coverage",
     "Governance: Approvals, Reports and audit",
@@ -120,6 +120,7 @@ test("active item: sub-pages and old addresses light up the item they belong to"
     ["/outcomes", "reports"],
     ["/reports", "reports"],
     ["/audit", "reports"],
+    ["/website-check", "website-check"],
     ["/integrations/sources", "integrations"],
     ["/integrations/channels/4", "integrations"],
     ["/people/teams", "people"],

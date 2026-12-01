@@ -30,11 +30,66 @@ func TestEmbedded(t *testing.T) {
 		t.Errorf("ARTEX rules = %v / %v, want %v and the name rule as a signal (internal/collect/confcheck/attacktools.go)",
 			a.Detects.ConfigRules, a.Detects.SignalRules, want)
 	}
+	cs, ok := c.Find("cyberstrike-ai")
+	if !ok || cs.ID != "cyberstrikeai" || cs.Kind != KindAttackTool ||
+		strings.Join(cs.Detects.ConfigRules, ",") != "attack-tool-cyberstrikeai" ||
+		strings.Join(cs.Detects.SignalRules, ",") != "attack-tool-cyberstrikeai-name" {
+		t.Errorf("Find(cyberstrike-ai) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", cs, ok)
+	}
+	pa, ok := c.Find("vxcontrol/pentagi")
+	if !ok || pa.ID != "pentagi" || pa.Kind != KindAttackTool ||
+		strings.Join(pa.Detects.ConfigRules, ",") != "attack-tool-pentagi" ||
+		strings.Join(pa.Detects.SignalRules, ",") != "attack-tool-pentagi-name" {
+		t.Errorf("Find(vxcontrol/pentagi) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", pa, ok)
+	}
+	d, ok := c.Find("SA-CORE-2026-017")
+	if !ok || d.ID != "drupal-cve-2026-132165" || d.Kind != KindExploitedVuln || strings.Join(d.Detects.CVEs, ",") != "CVE-2026-132165" {
+		t.Errorf("Find(SA-CORE-2026-017) = %+v, %v", d, ok)
+	}
+	d2, ok := c.Find("SA-CORE-2026-019")
+	if !ok || d2.ID != "drupal-cve-2026-136716" || d2.Kind != KindExploitedVuln || strings.Join(d2.Detects.CVEs, ",") != "CVE-2026-136716" {
+		t.Errorf("Find(SA-CORE-2026-019) = %+v, %v", d2, ok)
+	}
 	n, ok := c.Find("CVE-2026-123007")
 	if !ok || n.ID != "nginx2root" || n.Kind != KindDisclosedVuln || len(n.Detects.CVEs) != 5 || len(n.Detects.ConfigRules) != 0 {
 		// Only the CVEs make it found: a loadable SCTP module is a risky
 		// setting of its own, not a sign that nginx2root is there.
 		t.Errorf("Find(CVE-2026-123007) = %+v, %v", n, ok)
+	}
+	// NFS2Root is found from its kernel CVE alone: nfsd running with
+	// NFSv4.1 sessions is a risky setting of its own, also on a patched kernel.
+	nf, ok := c.Find("NFS2Root")
+	if !ok || nf.ID != "nfs2root" || nf.Kind != KindDisclosedVuln || strings.Join(nf.Detects.CVEs, ",") != "CVE-2026-99362" || len(nf.Detects.ConfigRules) != 0 {
+		t.Errorf("Find(NFS2Root) = %+v, %v", nf, ok)
+	}
+	// Found from its CVE wherever Brotli is: distribution packages, Node.js
+	// (packaged or not), Go modules and Python packages.
+	br, ok := c.Find("Node2Shell")
+	if !ok || br.ID != "brotli-cve-2026-111497" || br.Kind != KindExploitedVuln || strings.Join(br.Detects.CVEs, ",") != "CVE-2026-111497" {
+		t.Errorf("Find(Node2Shell) = %+v, %v", br, ok)
+	}
+	// A word of one threat's name or short name finds it (threat_check
+	// "Brotli"); a word several threats share finds none.
+	for q, want := range map[string]string{
+		"Brotli":                 "brotli-cve-2026-111497",
+		" brotli ":               "brotli-cve-2026-111497",
+		"Brotli CVE-2026-111497": "brotli-cve-2026-111497",
+		"Roller":                 "apache-roller-cve-2026-129448",
+		"nginx":                  "nginx2root",
+		"Drupal":                 "",
+		"core":                   "",
+		"in":                     "",
+		"brot":                   "",
+		"":                       "",
+	} {
+		got, ok := c.Find(q)
+		if want == "" {
+			if ok {
+				t.Errorf("Find(%q) = %s, want no match", q, got.ID)
+			}
+		} else if !ok || got.ID != want {
+			t.Errorf("Find(%q) = %s, %v, want %s", q, got.ID, ok, want)
+		}
 	}
 	if c.ExpiresAt != nil {
 		t.Error("the embedded catalogue never expires")

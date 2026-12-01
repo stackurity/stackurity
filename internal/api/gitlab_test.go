@@ -576,7 +576,10 @@ func gitlabSetup(t *testing.T) *glFx {
 	e.user("eng@x.io", auth.RoleEngineer)
 	runner := &gitlab.Runner{Store: e.st, Client: client, Box: box, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Spacing: -1,
 		RedirectURL: "https://stk.example/integrations/gitlab/callback",
-		Scanner:     &gitrepo.Scanner{WorkDir: t.TempDir(), Version: "test", CAFile: caFile, Timeout: time.Minute}}
+		Scanner: &gitrepo.Scanner{WorkDir: t.TempDir(), Version: "test", CAFile: caFile, Timeout: time.Minute,
+			// The fake counts each clone as a scan; the history pass (a
+			// second clone) is tested in internal/collect/gitrepo.
+			NoHistory: true}}
 	return &glFx{e: e, gl: gl, srv: srv, client: client, runner: runner, box: box}
 }
 

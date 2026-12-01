@@ -100,6 +100,11 @@ type CIToken struct {
 	// API).
 	OwnerID string
 	TTL     time.Duration
+	// RepositoryID and Visibility are what the CI provider's token said
+	// of the repository (GitHub's repository_id, repository_visibility);
+	// 0 and "" when it did not say.
+	RepositoryID int64
+	Visibility   string
 }
 
 // IssueCIToken records that trust t accepted a token (pinning the owner's
@@ -130,8 +135,9 @@ func (s *Store) IssueCIToken(ctx context.Context, t CITrust, req CIToken) (*Toke
 			return err
 		}
 		rows, err := tx.Query(ctx, `INSERT INTO api_tokens (name, prefix, token_hash, role, created_by, workspace_id, project_id, expires_at,
-			ci_trust_id, repository_url) VALUES ($1,$2,$3,$4,NULL,$5,$6, now() + make_interval(secs => $7), $8, $9) RETURNING `+tokenCols,
-			req.Name, prefix, auth.HashToken(value), auth.RoleCollector, t.WorkspaceID, t.ProjectID, req.TTL.Seconds(), t.ID, req.RepositoryURL)
+			ci_trust_id, repository_url, ci_repository_id, ci_repository_visibility) VALUES ($1,$2,$3,$4,NULL,$5,$6, now() + make_interval(secs => $7), $8, $9, $10, $11) RETURNING `+tokenCols,
+			req.Name, prefix, auth.HashToken(value), auth.RoleCollector, t.WorkspaceID, t.ProjectID, req.TTL.Seconds(), t.ID, req.RepositoryURL,
+			ciRepoID(req.RepositoryID), clip(req.Visibility, 20))
 		if err != nil {
 			return err
 		}
@@ -151,4 +157,11 @@ func (s *Store) IssueCIToken(ctx context.Context, t CITrust, req CIToken) (*Toke
 func (s *Store) PurgeCITokens(ctx context.Context) (int64, error) {
 	tag, err := s.Pool.Exec(tenant.System(ctx), `DELETE FROM api_tokens WHERE ci_trust_id IS NOT NULL AND expires_at < now() - interval '1 day'`)
 	return tag.RowsAffected(), err
+}
+
+func ciRepoID(id int64) *int64 {
+	if id <= 0 {
+		return nil
+	}
+	return &id
 }
