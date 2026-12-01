@@ -6,6 +6,19 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.46
+
+### Added
+
+- **Attack tools: HexStrike AI.** Servers, container images and repositories are checked for HexStrike AI, an open-source MCP server that lets AI agents run more than 150 offensive security tools. On 30 November 2026 CISA named it among the agentic offensive frameworks that malicious actors use. A folder holding both `hexstrike_server.py` and `hexstrike_mcp.py`, with the project's header, is a copy of its source and a high finding (`attack-tool-hexstrike`). An image only named `hexstrike-ai` or `hexstrike` is medium (`attack-tool-hexstrike-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
+
+### Fixed
+
+- **Plan and billing shows the new plan as soon as the Open Source plan starts or ends.** The Your plan card and the asset-limit banner read the plan again after applying, changing repositories or ending the plan, instead of showing the old plan until the page was reloaded.
+- **The Open Source plan no longer says its asset limit is reached.** Its limit is the number of repositories picked, so Usage and Plan and billing now say how many picked repositories are monitored and where to pick more, and the "limit reached" banner is not shown on it. The Connect GitHub note on Plan and billing no longer says the same thing twice.
+- **Install on GitHub works when the Stackurity app is already on that GitHub account.** GitHub then shows **Configure** instead of **Install** and sends no authorisation code back, so connecting failed with "GitHub did not send the authorisation code back". This happened to anyone connecting a second time, or connecting an account where the app was installed from GitHub's side. Stackurity now asks GitHub to confirm who you are (one extra click on GitHub) and connects the installation with the same checks as a first install. An installation already connected to another organisation is still refused, and the message now says to disconnect it there or use a different GitHub account or organisation.
+- **Search no longer fails on large organisations.** Searching for an id or words from an issue title read every finding of the organisation, and on one with about 280,000 findings it ran out of time and answered with an error (the dashboard's search box and the assistants' `search` tool). Matching now reads two small indexes instead (migration 0131), so the same searches answer in under a second. Each group of results also has its own time budget: a group that still runs out of time is left empty and named (`incomplete`, and a note on the results page) while the others answer. Search is limited to 120 a minute per person or token and 600 per organisation. Finding titles are capped at 500 characters.
+
 ## 0.20.45
 
 ### Security

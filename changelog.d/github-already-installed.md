@@ -1,3 +1,0 @@
-### Fixed
-
-- **Install on GitHub works when the Stackurity app is already on that GitHub account.** GitHub then shows **Configure** instead of **Install** and sends no authorisation code back, so connecting failed with "GitHub did not send the authorisation code back". This happened to anyone connecting a second time, or connecting an account where the app was installed from GitHub's side. Stackurity now asks GitHub to confirm who you are (one extra click on GitHub) and connects the installation with the same checks as a first install. An installation already connected to another organisation is still refused, and the message now says to disconnect it there or use a different GitHub account or organisation.
