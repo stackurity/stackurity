@@ -210,3 +210,26 @@ export function useUnsavedChanges(dirty: boolean, message = "You have unsaved ch
     };
   }, [dirty, message, navigate]);
 }
+
+/** The window event announcePlanChanged sends. */
+export const PLAN_CHANGED_EVENT = "stackurity:plan-changed";
+
+/**
+ * Tells every part of the page that shows the organisation's plan or its
+ * limits (the asset-limit banner, the Your plan card) to read it again: the
+ * plan just changed (applying for or ending the Open Source plan).
+ */
+export function announcePlanChanged(): void {
+  window.dispatchEvent(new Event(PLAN_CHANGED_EVENT));
+}
+
+/** Calls fn whenever announcePlanChanged is called. */
+export function usePlanChanged(fn: () => void): void {
+  const fnRef = useRef(fn);
+  fnRef.current = fn;
+  useEffect(() => {
+    const h = () => fnRef.current();
+    window.addEventListener(PLAN_CHANGED_EVENT, h);
+    return () => window.removeEventListener(PLAN_CHANGED_EVENT, h);
+  }, []);
+}
