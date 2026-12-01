@@ -1,0 +1,174 @@
+package intel
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stackurity/stackurity/internal/model"
+	"github.com/stackurity/stackurity/internal/osv"
+	"github.com/stackurity/stackurity/internal/store"
+	"github.com/stackurity/stackurity/internal/tenant"
+)
+
+// Every embedded curated advisory is a well-formed OSV record that the
+// matcher can use: its own id, the upstream ids it stands for, a package of
+// an ecosystem Stackurity has an OSV feed for, a range with a fix, a score
+// and its sources.
+func TestCuratedAdvisoriesWellFormed(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) == 0 {
+		t.Fatal("no curated advisories")
+	}
+	seen := map[string]bool{}
+	for _, v := range vs {
+		if !strings.HasPrefix(v.ID, CuratedPrefix) || seen[v.ID] {
+			t.Errorf("%s: id must start %q and be unique", v.ID, CuratedPrefix)
+		}
+		seen[v.ID] = true
+		if len(v.Aliases) == 0 || v.ID != CuratedPrefix+v.Aliases[0] {
+			t.Errorf("%s: the first alias must be the upstream id the record stands for: %v", v.ID, v.Aliases)
+		}
+		if v.Modified.IsZero() || v.Published.IsZero() || v.Summary == "" || v.Details == "" {
+			t.Errorf("%s: needs published, modified, summary and details", v.ID)
+		}
+		if r := osv.Rate(v); r.Score <= 0 {
+			t.Errorf("%s: no score from its severity %v", v.ID, v.Severity)
+		}
+		if len(v.References) == 0 {
+			t.Errorf("%s: cite its sources", v.ID)
+		}
+		for _, ref := range v.References {
+			if !strings.HasPrefix(ref.URL, "https://") {
+				t.Errorf("%s: reference %q", v.ID, ref.URL)
+			}
+		}
+		if len(v.Affected) == 0 {
+			t.Errorf("%s: names no package", v.ID)
+		}
+		for _, a := range v.Affected {
+			base := osv.BaseEcosystem(a.Package.Ecosystem)
+			if a.Package.Name == "" || purlTypesFor(base) == nil {
+				t.Errorf("%s: package %+v is not in an ecosystem with an OSV feed", v.ID, a.Package)
+			}
+			fixed := false
+			for _, r := range a.Ranges {
+				if r.Type != "SEMVER" && r.Type != "ECOSYSTEM" {
+					t.Errorf("%s: range type %s is not matched", v.ID, r.Type)
+				}
+				for _, e := range r.Events {
+					fixed = fixed || e.Fixed != ""
+				}
+			}
+			if !fixed {
+				t.Errorf("%s: %s has no fixed version", v.ID, a.Package.Name)
+			}
+		}
+	}
+}
+
+// The curated ranges match the affected releases and not the fixed ones, as
+// the matcher compares them.
+func TestCuratedAdvisoriesMatch(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]*osv.Vulnerability{}
+	for _, v := range vs {
+		byID[v.ID] = v
+	}
+	for _, c := range []struct {
+		id, purl string
+		affected bool
+		fix      string
+	}{
+		{"STACKURITY-CVE-2026-61500", "pkg:npm/hfs@3.2.0", true, "3.2.1"},
+		{"STACKURITY-CVE-2026-61500", "pkg:npm/hfs@3.0.0", true, "3.2.1"},
+		{"STACKURITY-CVE-2026-61500", "pkg:npm/hfs@3.2.1", false, ""},
+		{"STACKURITY-CVE-2026-61500", "pkg:npm/hfs@3.4.2", false, ""},
+		{"STACKURITY-CVE-2026-61500", "pkg:npm/hfs@0.57.26", false, ""}, // HFS 2 line, not affected
+		{"STACKURITY-CVE-2026-125160", "pkg:composer/typo3/cms-form@13.4.39", true, "13.4.40"},
+		{"STACKURITY-CVE-2026-125160", "pkg:composer/typo3/cms-form@v12.4.51", true, "12.4.52"},
+		{"STACKURITY-CVE-2026-125160", "pkg:composer/typo3/cms-form@14.3.12", false, ""},
+		{"STACKURITY-CVE-2026-125160", "pkg:composer/typo3/cms-form@11.5.57", false, ""},
+		{"STACKURITY-CVE-2026-125160", "pkg:composer/typo3/cms-form@9.5.40", false, ""},
+		{"STACKURITY-GHSA-gfjg-c3x6-24gw", "pkg:pypi/monailabel@0.8.7", true, "0.8.8"},
+		{"STACKURITY-GHSA-gfjg-c3x6-24gw", "pkg:pypi/monailabel@0.6.0", false, ""},
+		{"STACKURITY-GHSA-gfjg-c3x6-24gw", "pkg:pypi/monailabel@0.8.8", false, ""},
+		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.5", true, "0.8.8"},
+		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.8", false, ""},
+	} {
+		v := byID[c.id]
+		if v == nil {
+			t.Fatalf("%s missing", c.id)
+		}
+		name, ver, _ := strings.Cut(c.purl, "@")
+		tg, ok := osv.TargetFor(c.purl, ver, nil)
+		if !ok {
+			t.Fatalf("%s: no OSV target", c.purl)
+		}
+		var got osv.Match
+		for _, a := range v.Affected {
+			if a.Package.Name != tg.Name || !osv.MatchEcosystem(a.Package.Ecosystem, tg.Ecosystem) {
+				continue
+			}
+			if got, err = osv.Check(a, tg); err != nil {
+				t.Fatalf("%s %s: %v", c.id, c.purl, err)
+			}
+		}
+		if got.Affected != c.affected || (c.affected && strings.TrimPrefix(got.FixedVersion, "v") != c.fix) {
+			t.Errorf("%s %s (%s): affected %v fix %q; want %v %q", c.id, c.purl, name, got.Affected, got.FixedVersion, c.affected, c.fix)
+		}
+	}
+}
+
+// An OSV sync stores the curated advisories of its own ecosystem only, an
+// unchanged one is not written again, and a component they cover gets a
+// finding grouped under the upstream CVE.
+func TestCuratedAdvisoriesSync(t *testing.T) {
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	st, sy, ev, up := setup(t)
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sy.curated = func() []*osv.Vulnerability { return vs }
+
+	repo := ingest(t, st, model.AssetRepository, "files", true, confirmed("pkg:npm/hfs@3.2.0", nil), confirmed("pkg:npm/left-pad@1.3.0", nil))
+	if err := EnsureFeeds(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	up.set("/osv/npm/all.zip", zipOf(t, map[string]string{}))
+	res, err := sy.Sync(ctx, "osv:npm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Changed != 1 || !res.Packages[store.PackageRef{BaseEcosystem: "npm", Name: "hfs"}] {
+		t.Errorf("first sync: changed %d, packages %v; want the HFS record alone", res.Changed, res.Packages)
+	}
+	up.set("/osv/npm/modified_id.csv", "")
+	if res, err := sy.Sync(ctx, "osv:npm"); err != nil || res.Changed != 0 {
+		t.Errorf("unchanged curated record written again: %v %+v", err, res)
+	}
+	if _, err := ev.Evaluate(ctx, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	fs, _, err := st.ListFindings(ctx, store.FindingFilter{AssetID: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, f := range fs {
+		if f.Kind == "vulnerability" {
+			ids = append(ids, f.ComponentName+" "+f.Key)
+		}
+	}
+	if !slices.Contains(ids, "hfs CVE-2026-61500") || len(ids) != 1 {
+		t.Errorf("findings %v; want CVE-2026-61500 on hfs 3.2.0 only", ids)
+	}
+}

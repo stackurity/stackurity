@@ -226,6 +226,16 @@ Ubuntu's data comes from OSV (`osv:Ubuntu`): one record per CVE (`UBUNTU-CVE-…
 - When OSV delivers the notice, its record replaces this feed's copy (the feed never writes over a record another feed stored), and the finding keeps one entry per CVE.
 - If ubuntu.com cannot be reached, matching is as it would be without the feed, and Platform health shows a warning (not a critical problem). See [Network](network.md#intelligence-feeds) for what is requested.
 
+### Advisories OSV does not tie to a package yet
+
+A new CVE often reaches OSV as a record that names only a Git commit range, with no npm, PyPI or Composer package, and a project's own GitHub advisory reaches OSV only after GitHub reviews it. Until then nothing matches it, even when the vulnerability is being exploited and the package is in inventory. For those that matter (exploited, or critical in a package Stackurity inventories), Stackurity ships its own records: [`internal/intel/curated/advisories.json`](../internal/intel/curated/advisories.json), embedded in the binary, in OSV's format.
+
+- Each record's id is `STACKURITY-` followed by the upstream id (`STACKURITY-CVE-2026-61500`), and its aliases are the upstream ids, so the finding is filed under the CVE, shows as known exploited when CISA lists it, and is the same finding as the upstream record's once that arrives.
+- The OSV feed of the record's ecosystem (`osv:npm`, `osv:PyPI`, `osv:Packagist`) stores it on every sync, after OSV's own records. No request is made for it. An unchanged record is not written again.
+- Each record cites its sources (the vendor's advisory or release, CISA) in its references, and the explanation of a finding links them.
+- When the upstream record names the package, the curated one is withdrawn (it gets a `withdrawn` time) rather than deleted, so it stops matching on every server.
+- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7).
+
 ### Packages from vendor repositories
 
 Debian, Ubuntu and RHEL-family advisories describe the distribution's own
