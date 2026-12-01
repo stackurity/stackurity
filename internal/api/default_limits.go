@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -84,6 +85,10 @@ func callerKey(p *Principal) string {
 	return ""
 }
 
+// callerLimitsOff turns the default limits off; only tests that send far
+// more requests than a person could (the isolation sweeps) set it.
+var callerLimitsOff atomic.Bool
+
 // callerLimits applies the default limits; it runs after authentication.
 func (s *Server) callerLimits(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,7 +97,7 @@ func (s *Server) callerLimits(next http.Handler) http.Handler {
 		if p != nil {
 			who = callerKey(p)
 		}
-		if who == "" {
+		if who == "" || callerLimitsOff.Load() {
 			next.ServeHTTP(w, r)
 			return
 		}
