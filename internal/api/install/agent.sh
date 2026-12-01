@@ -107,9 +107,16 @@ if ! id stackurity >/dev/null 2>&1; then
 fi
 install -d -m 0750 -o root -g stackurity "$CONF"
 
+if [ -s "$CONF/token" ] && [ ! -f "$CONF/agent.env" ] && [ ! -f "$UNIT" ]; then
+  # A token without settings or a service: an enrollment that did not finish
+  # (older agents wrote the token first). The token is no use without its
+  # settings, so drop it and enroll again with a new code.
+  say "a previous enrollment did not finish ($CONF/token exists but $CONF/agent.env does not); a new code is needed"
+  rm -f "$CONF/token"
+fi
 if [ ! -s "$CONF/token" ]; then
   [ -n "$CODE" ] || die "no enrollment code: create one under Assets > Add server and set STACKURITY_ENROLL_CODE"
-  STACKURITY_ENROLL_CODE="$CODE" "$BIN" enroll --server "$SERVER" --dir "$CONF"
+  STACKURITY_ENROLL_CODE="$CODE" "$BIN" enroll --server "$SERVER" --dir "$CONF" --force
 elif [ ! -f "$CONF/agent.env" ]; then
   # Installed by hand: its service unit holds settings this script cannot
   # know (application directories, an SSH tunnel), so leave it alone.

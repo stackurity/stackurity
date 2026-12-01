@@ -551,6 +551,25 @@ func (d *Dispatcher) planOverdue(ctx context.Context, routes []store.Route, trac
 	for id := range esc {
 		ids = append(ids, id)
 	}
+	// Nothing is escalated for findings only on assets the plan leaves out.
+	out, err := d.Store.IncidentsOutOfPlan(ctx, ids)
+	if err != nil {
+		return err
+	}
+	if len(out) > 0 {
+		kept := ids[:0]
+		for _, id := range ids {
+			if out[id] {
+				delete(esc, id)
+				continue
+			}
+			kept = append(kept, id)
+		}
+		ids = kept
+		if len(ids) == 0 {
+			return nil
+		}
+	}
 	incs, err := d.Store.IncidentsByID(ctx, ids)
 	if err != nil {
 		return err

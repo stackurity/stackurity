@@ -62,7 +62,8 @@ type Product struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 	// Packages match "<purl type>/<package name>" ("deb/nginx",
-	// "rpm/php-common"). When several of a product's packages are installed
+	// "rpm/php-common", "apk/nginx": an apk only counts when Alpine did not
+	// build it, see internal/intel thirdPartyRepo). When several of a product's packages are installed
 	// at one version on a host, its findings are reported once, on the
 	// package of the earliest pattern that matches.
 	Packages []string `json:"packages"`
@@ -92,7 +93,8 @@ type Product struct {
 	// RuntimeEdition is the edition evidence a binary found outside a
 	// package manager must carry to be matched ("open-source" for nginx, not
 	// NGINX Plus or OpenResty, which have releases of their own). Homebrew
-	// builds the open-source edition and is not asked.
+	// builds the open-source edition and is not asked. Empty for a product
+	// with no other editions (PHP): every build is matched by its release.
 	RuntimeEdition string `json:"runtime_edition,omitempty"`
 	// RuntimeUpdate says how such a binary is usually updated.
 	RuntimeUpdate string   `json:"runtime_update,omitempty"`
@@ -164,8 +166,8 @@ func Parse(b []byte) (*Catalogue, error) {
 			if err != nil {
 				return nil, fail(err)
 			}
-			if !strings.HasPrefix(s, "^deb/") && !strings.HasPrefix(s, "^rpm/") {
-				return nil, fail(fmt.Errorf("package pattern %q must start with ^deb/ or ^rpm/", s))
+			if !strings.HasPrefix(s, "^deb/") && !strings.HasPrefix(s, "^rpm/") && !strings.HasPrefix(s, "^apk/") {
+				return nil, fail(fmt.Errorf("package pattern %q must start with ^deb/, ^rpm/ or ^apk/", s))
 			}
 			p.packages = append(p.packages, re)
 		}
@@ -200,8 +202,8 @@ func Parse(b []byte) (*Catalogue, error) {
 			if prev := c.byRuntime[p.Runtime]; prev != nil {
 				return nil, fail(fmt.Errorf("runtime %s is also listed for %s", p.Runtime, prev.ID))
 			}
-			if p.RuntimeEdition == "" || p.RuntimeUpdate == "" {
-				return nil, fail(errors.New("a runtime needs runtime_edition and runtime_update"))
+			if p.RuntimeUpdate == "" {
+				return nil, fail(errors.New("a runtime needs runtime_update"))
 			}
 			c.byRuntime[p.Runtime] = p
 		} else if p.RuntimeEdition != "" || p.RuntimeUpdate != "" {

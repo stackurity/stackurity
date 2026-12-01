@@ -308,6 +308,9 @@ func (s *Server) githubWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := s.handleGitHubEvent(r.Context(), event, body)
+	if err == nil {
+		err = s.afterGitHubEvent(r.Context(), event, body)
+	}
 	if err != nil {
 		// Let GitHub's redelivery be handled.
 		_ = s.Store.ForgetGitHubDelivery(context.WithoutCancel(r.Context()), delivery)
@@ -315,6 +318,73 @@ func (s *Server) githubWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]string{"result": result})
+}
+
+// GitHubRepoEvent is a verified GitHub App delivery that can change what
+// a repository is (editionGitHubRepoEvent): an installation deleted or
+// suspended, repositories removed from it, or a repository event
+// (privatized, publicized, archived, renamed, transferred, deleted, edited).
+type GitHubRepoEvent struct {
+	// Event and Action are GitHub's X-GitHub-Event and the payload's action.
+	Event, Action string
+	// Workspace is the organisation the installation is connected to.
+	Workspace      int64
+	InstallationID int64
+	// AccountLogin is the account the app is installed on.
+	AccountLogin string
+	// RepositoryIDs are the repositories concerned (GitHub's numeric ids);
+	// empty for an event about the whole installation.
+	RepositoryIDs []int64
+}
+
+// afterGitHubEvent passes a delivery that can change what a repository is
+// to editionGitHubRepoEvent (Stackurity Cloud re-checks the repositories
+// of its Open Source plan at once). An error makes GitHub deliver it again.
+func (s *Server) afterGitHubEvent(ctx context.Context, event string, body []byte) error {
+	if editionGitHubRepoEvent == nil {
+		return nil
+	}
+	var ev struct {
+		Action       string `json:"action"`
+		Installation struct {
+			ID      int64 `json:"id"`
+			Account struct {
+				Login string `json:"login"`
+			} `json:"account"`
+		} `json:"installation"`
+		RepositoriesRemoved []struct {
+			ID int64 `json:"id"`
+		} `json:"repositories_removed"`
+		Repository struct {
+			ID int64 `json:"id"`
+		} `json:"repository"`
+	}
+	if json.Unmarshal(body, &ev) != nil || ev.Installation.ID <= 0 {
+		return nil
+	}
+	out := GitHubRepoEvent{Event: event, Action: ev.Action, InstallationID: ev.Installation.ID, AccountLogin: ev.Installation.Account.Login}
+	switch {
+	case event == "installation" && (ev.Action == "deleted" || ev.Action == "suspend"):
+	case event == "installation_repositories" && len(ev.RepositoriesRemoved) > 0:
+		for _, rp := range ev.RepositoriesRemoved {
+			if rp.ID > 0 && len(out.RepositoryIDs) < 1000 {
+				out.RepositoryIDs = append(out.RepositoryIDs, rp.ID)
+			}
+		}
+	case event == "repository" && ev.Repository.ID > 0:
+		out.RepositoryIDs = []int64{ev.Repository.ID}
+	default:
+		return nil
+	}
+	ws, err := s.Store.GitHubInstallationOwner(ctx, ev.Installation.ID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	out.Workspace = ws
+	return editionGitHubRepoEvent(s, tenant.WithWorkspace(ctx, ws), out)
 }
 
 // handleGitHubEvent acts on a verified delivery; it answers what it did.
@@ -327,11 +397,16 @@ func (s *Server) handleGitHubEvent(ctx context.Context, event string, body []byt
 		RepositoriesRemoved []struct {
 			ID int64 `json:"id"`
 		} `json:"repositories_removed"`
+		Repository struct {
+			ID       int64  `json:"id"`
+			FullName string `json:"full_name"`
+			Private  bool   `json:"private"`
+		} `json:"repository"`
 	}
 	if event == "ping" {
 		return "pong", nil
 	}
-	if event != "installation" && event != "installation_repositories" && event != "push" {
+	if event != "installation" && event != "installation_repositories" && event != "push" && event != "repository" {
 		return "ignored", nil
 	}
 	if err := json.Unmarshal(body, &ev); err != nil {
@@ -383,6 +458,26 @@ func (s *Server) handleGitHubEvent(ctx context.Context, event string, body []byt
 			}
 		}
 		// What is granted now comes from GitHub's API, not the payload.
+		return "sync queued", s.queueGitHubSync(wctx, id)
+	case "repository":
+		// Made private or public, renamed, archived, transferred or
+		// deleted: the visibility and name are recorded at once (a plan
+		// that includes public repositories only stops collecting a
+		// repository made private), and the sync works out the rest from
+		// GitHub's API.
+		rp := ev.Repository
+		if rp.ID <= 0 {
+			return "ignored", nil
+		}
+		if rp.FullName != "" && len(rp.FullName) <= 200 {
+			known, err := s.Store.SetGitHubRepoState(wctx, id, rp.ID, rp.FullName, rp.Private)
+			if err != nil {
+				return "", err
+			}
+			if !known {
+				return "ignored: repository not connected", nil
+			}
+		}
 		return "sync queued", s.queueGitHubSync(wctx, id)
 	case "push":
 		var p githubapp.PushEvent

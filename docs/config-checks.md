@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules; Shirudo micropatches |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules and the kernel NFS server; Shirudo micropatches |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -68,6 +68,10 @@ Some tools built for penetration testing are now run by attackers. When one turn
 
 The first tool covered is **ARTEX**, an AI-driven attack framework. Its source appeared on GitHub as `Autumn-27/ARTEX` in July 2026 and was removed on 8 October. The FBI warned about it in FLASH 261113 on 13 November 2026, and more than 1,600 of its consoles are reachable on the internet. Renamed forks, such as ScopeWeaver, are covered too.
 
+**CyberStrikeAI** is covered too. It is an open-source, AI-driven offensive security platform written in Go ([AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI)), with web shell management and a built-in command-and-control server. On 24 November 2026 [Unit 42 reported](https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/) that attackers ran it on the command-and-control server of campaigns in which AI agents broke into Linux web servers through web shells.
+
+**PentAGI** is covered too. It is an open-source autonomous AI penetration testing system with a Go backend ([vxcontrol/pentagi](https://github.com/vxcontrol/pentagi)), usually run from the `vxcontrol/pentagi` image with Docker Compose. On 17 November 2026 [Google Threat Intelligence reported](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) that threat actors deployed it in the wild, one of them to scan a wide range of organisations in Asia from late August to early October 2026.
+
 A **high** finding rests on evidence that only the tool leaves: the Go module its executable was built from, a `go.mod` that declares that module, or the name of a backdoored image. A file that is only *named* `artex` is not reported. A module or image that is only *named* like the tool is reported as **medium**, because forks rename the module. "Artex" is also an ordinary name, and medium findings never alert.
 
 | Severity | Rule | When |
@@ -75,6 +79,10 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 | high | `attack-tool-artex` | A Go executable whose build record names an ARTEX module (`github.com/Autumn-27/ARTEX` or a known fork). The record is read; the binary is never run. Also a `go.mod` declaring that module, meaning a copy of its source. |
 | high | `attack-tool-artex-backdoored-image` | The image `tomicdd/artex` or `congdonglinux/artex`, either on the host (by tag, or by digest when it was pulled by digest) or in a `Dockerfile` `FROM` or Compose `image:`. BadByte reported in November 2026 that these prebuilt images carry a backdoored login handler, which runs any command sent to it before checking the password. Docker Hub removed them on 5 November, but copies already pulled are still backdoored. |
 | medium | `attack-tool-artex-name` | A Go module or a container image only named `artex` or `scopeweaver` (for example `github.com/someone/artex` or `acme/artex`). |
+| high | `attack-tool-cyberstrikeai` | A Go executable whose build record names the module `cyberstrike-ai` (its server is built from `cyberstrike-ai/cmd/server`), or a `go.mod` declaring that module, meaning a copy of its source. The record is read; the binary is never run. |
+| medium | `attack-tool-cyberstrikeai-name` | A Go module or a container image only named `cyberstrike-ai` or `cyberstrikeai` (for example `github.com/someone/cyberstrikeai` or `acme/cyberstrike-ai`). The project publishes no image of its own. |
+| high | `attack-tool-pentagi` | A Go executable whose build record names the module `pentagi` (its server is built from `pentagi/cmd/pentagi`, and the official image keeps it at `/pentagi`), or a `go.mod` declaring that module, meaning a copy of its source. The record is read; the binary is never run. |
+| medium | `attack-tool-pentagi-name` | A Go module or a container image only named `pentagi`, including the project's own `vxcontrol/pentagi` image by name: the server binary inside a scanned image is the high finding. |
 
 **On a server**, the agent looks in:
 
@@ -89,7 +97,7 @@ It skips other folders whose names start with `.`, and it never walks deeper. It
 
 **In a container image**, every Go executable that no OS package installed is read, as for vulnerability matching. If that read stops at its limits, the check is incomplete.
 
-**In a repository**, Stackurity reads `go.mod`, `Dockerfile` and the Compose files at the root. Only `FROM` instructions count, not lines inside a heredoc or a `RUN` script.
+**In a repository**, Stackurity reads `go.mod` (and `backend/go.mod`, where PentAGI keeps its server), `Dockerfile` and the Compose files at the root. Only `FROM` instructions count, not lines inside a heredoc or a `RUN` script.
 
 `--no-config-checks` turns these checks off along with the others, for images too.
 
@@ -124,6 +132,27 @@ To stop it, unless something on the server uses SCTP:
 echo "install sctp /bin/false" | sudo tee /etc/modprobe.d/disable-sctp.conf
 sudo rmmod sctp   # only if it is loaded; fails while something uses it, then restart the server
 ```
+
+#### Kernel NFS server (NFS2Root)
+
+**NFS2Root** (CVE-2026-99362, published 19 November 2026) is an out-of-bounds write in the kernel NFS server, nfsd. A client that reaches TCP port 2049 can become root with no login, through an NFSv4.1 or 4.2 session. It is in every kernel since 3.16 that lacks the fix (upstream 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, 7.3.2; distributions backport it).
+
+The kernel package's CVE-2026-99362 finding says whether a server's kernel has the fix. This check says where the vulnerable code is actually serving, which is where the attack works. It reads only `/proc/fs/nfsd`, so it runs on servers, not images.
+
+| Severity | Rule | When |
+|---|---|---|
+| medium | `kernel-nfsd-v4-sessions` | `/proc/fs/nfsd/versions` shows NFSv4 with 4.1 or 4.2 turned on (`+4 +4.1`, `+4.2`), and `/proc/fs/nfsd/threads` is not `0` (a stopped server is not reported). |
+
+Patch first: install the distribution's kernel update and reboot into it. Until then, allow port 2049 only from the NFS clients that need it, or turn the session versions off if no client needs them:
+
+```ini
+# /etc/nfs.conf
+[nfsd]
+vers4.1=n
+vers4.2=n
+```
+
+Then `sudo systemctl restart nfs-server`. Where nothing uses NFS, `sudo systemctl disable --now nfs-server`. The finding stays while nfsd serves NFSv4.1 or 4.2, also on a fixed kernel: once the fixed kernel runs and port 2049 is limited, dismiss it with a note.
 
 This removes only the root step. Upgrading nginx is still the fix for the nginx bugs; see your vulnerability findings for nginx. Remove the line once your distribution ships a kernel with the fix.
 

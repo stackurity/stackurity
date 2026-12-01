@@ -88,6 +88,24 @@ if ($Server -notmatch '^https://' -and $Server -notmatch '^http://(127\.0\.0\.1|
   if ($env:STACKURITY_ALLOW_HTTP -ne '1') { Die 'the server URL must use https (set $env:STACKURITY_ALLOW_HTTP = ''1'' to override)' }
 }
 $enrolled = (Test-Path -LiteralPath $Token -PathType Leaf) -and ((Get-Item -LiteralPath $Token).Length -gt 0)
+if ($enrolled -and -not (Test-Path -LiteralPath $EnvFile) -and -not (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue)) {
+  # A token without settings: either a manual install (run as a scheduled
+  # task) or an enrollment that did not finish (older agents wrote the
+  # token first).
+  $handTask = $null
+  try {
+    $handTask = Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.Actions | Where-Object { $_.Execute -like '*stackurity*' } } | Select-Object -First 1
+  } catch {
+    $handTask = $null
+  }
+  if (-not $handTask) {
+    if (-not $Code) {
+      Die "a previous enrollment did not finish ($Token exists but $EnvFile does not): create a new code under Assets > Add server and run this again with `$env:STACKURITY_ENROLL_CODE"
+    }
+    Say 'a previous enrollment did not finish; enrolling again'
+    $enrolled = $false
+  }
+}
 if (-not $enrolled -and -not $Code) {
   Die 'no enrollment code: create one under Assets > Add server and set $env:STACKURITY_ENROLL_CODE'
 }

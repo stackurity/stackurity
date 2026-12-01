@@ -203,7 +203,15 @@ func serverCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			gate := &license.Gate{Licence: holder, Plan: license.CachedPlan(st.WorkspacePlan, 30*time.Second)}
+			gate := &license.Gate{Licence: holder, Plan: license.CachedPlan(st.WorkspacePlan, 30*time.Second),
+				Withheld: license.CachedWithheld(func(ctx context.Context) ([]license.Feature, error) {
+					ws, _ := tenant.Workspace(ctx)
+					no, err := st.NoEvidencePack(ctx, ws)
+					if err != nil || !no {
+						return nil, err
+					}
+					return license.EvidenceFeatures, nil
+				}, 30*time.Second)}
 			setPolicySteps(st, gate)
 			keyReq, err := keyRequirement(ctx, st, holder, log)
 			if err != nil {
@@ -770,6 +778,16 @@ func registerJobs(w *worker.Worker, st *store.Store, res secrets.Resolver, dataD
 		}
 		if err != nil {
 			return err
+		}
+		// Nothing is cloned, scanned or fetched for an integration the
+		// organisation's plan leaves out (the Open Source plan); it resumes
+		// when the plan includes it again.
+		if perr := st.IntegrationInPlan(ctx, in); perr != nil {
+			if errors.Is(perr, store.ErrNotInPlan) {
+				_ = st.IntegrationResult(ctx, in.ID, 0, perr)
+				return nil
+			}
+			return perr
 		}
 		// What it collects reports through this integration, on its schedule.
 		ctx = store.WithReportSource(ctx, store.ReportSource{Source: store.SourceIntegration, IntegrationID: in.ID})
