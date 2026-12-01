@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/stackurity/stackurity/internal/client"
@@ -192,6 +194,9 @@ func accountOverview(ctx context.Context, api API, _ map[string]any) (any, error
 			HistoryDays          int64           `json:"history_days"`
 			InactivePauseDays    int64           `json:"inactive_pause_days"`
 			ReadOnlyProjects     []int64         `json:"read_only_projects"`
+			AllowedAssetKinds    []string        `json:"allowed_asset_kinds"`
+			AllowedRepositories  []string        `json:"allowed_repositories"`
+			EvidencePack         *bool           `json:"evidence_pack"`
 		} `json:"plan"`
 	}
 	if p.get(ctx, api, "usage", "/api/v1/usage", &u) {
@@ -215,6 +220,19 @@ func accountOverview(ctx context.Context, api API, _ map[string]any) (any, error
 			}
 			if len(pl.ReadOnlyProjects) > 0 {
 				plan["read_only_projects"] = pl.ReadOnlyProjects
+			}
+			// A plan that monitors some kinds of asset, or some
+			// repositories, only (the Open Source plan): nothing else is
+			// collected, and servers cannot be enrolled.
+			if pl.AllowedAssetKinds != nil {
+				plan["asset_kinds_monitored"] = pl.AllowedAssetKinds
+				plan["servers_included"] = slices.Contains(pl.AllowedAssetKinds, "host")
+			}
+			if pl.AllowedRepositories != nil {
+				plan["repositories_monitored"] = repoNames(pl.AllowedRepositories)
+			}
+			if pl.EvidencePack != nil && !*pl.EvidencePack {
+				plan["evidence_pack_included"] = false
 			}
 			out["plan"] = plan
 		} else {
@@ -604,4 +622,15 @@ func (v evidenceConnectorView) public() map[string]any {
 		}
 	}
 	return m
+}
+
+// repoNames: the "owner/name" of each "owner/name#<id>" entry of a plan's
+// repositories.
+func repoNames(entries []string) []string {
+	out := make([]string, 0, len(entries))
+	for _, e := range entries {
+		name, _, _ := strings.Cut(e, "#")
+		out = append(out, name)
+	}
+	return out
 }

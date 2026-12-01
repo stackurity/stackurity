@@ -22,7 +22,7 @@ What Community, Pro and Enterprise include, their limits and what each capabilit
 | Audit evidence pack: SOC 2 and ISO 27001:2022 (PDF, ZIP of CSV tables, JSON) | | ✓ | ✓ | Licensed build only ([api.md](api.md#audit-evidence-pack)). On Stackurity Cloud: Team and Business |
 | Compliance add-on: PCI DSS 4.0 and EU Cyber Resilience Act evidence, SBOM and VEX files in the pack, Vanta and Drata connectors | | Add-on | ✓ | A Pro licence with `"addons": ["compliance_addon"]`; on Stackurity Cloud, a plan that lists `compliance_addon`. Connectors: [evidence-connectors.md](evidence-connectors.md) |
 | Reachability downgrade: findings in packages not imported or not running drop one priority level; the reachability filter on All issues and `GET /findings` (Reachable and Not reached presets) | | ✓ | ✓ | Licensed build only. Every edition shows the reachability status and evidence ([reachability.md](reachability.md)) |
-| Single sign-on (OpenID Connect or SAML) | | ✓ | ✓ | Licensed build only. The `STACKURITY_OIDC_*` or `STACKURITY_SAML_*` settings ([install.md](install.md#single-sign-on)), one provider of each kind per installation; people join `STACKURITY_OIDC_WORKSPACE` or `STACKURITY_SAML_WORKSPACE`, whose plan must include it. On Stackurity Cloud each organisation connects its own SAML provider instead (on plans that include it; [install.md](install.md#your-organisations-own-single-sign-on-stackurity-cloud)) |
+| Single sign-on (OpenID Connect or SAML) | | | ✓ | Licensed build only. Enterprise only since 27 Nov 2026: a Pro licence issued before then keeps it until it expires. The `STACKURITY_OIDC_*` or `STACKURITY_SAML_*` settings ([install.md](install.md#single-sign-on)), one provider of each kind per installation; people join `STACKURITY_OIDC_WORKSPACE` or `STACKURITY_SAML_WORKSPACE`, whose plan must include it. On Stackurity Cloud each organisation connects its own SAML provider instead (on plans that include it; [install.md](install.md#your-organisations-own-single-sign-on-stackurity-cloud)) |
 | Automatic fixing on hosts | | ✓ | ✓ | Licensed build only. See [prerequisites](#automatic-fixing-prerequisites) below |
 | Renovate pull requests for repositories | | ✓ | ✓ | Licensed build only. npm and Composer; you run Renovate, which reads the configuration from Stackurity with a token |
 | Requiring phishing-resistant sign-in (passkeys only) for admins | | | ✓ | Either build. Community and Pro: turning it on answers `402 plan_required`; once on, it stays enforced if the plan lapses and can always be turned off |
@@ -34,7 +34,7 @@ Where a workspace's plan does not include a feature, its API answers `402 plan_r
 
 | | Community | Pro and Enterprise |
 |---|---|---|
-| Build | The public image, `ghcr.io/stackurity/stackurity`, built from this repository | The licensed build (`stackurity-ee`): this repository plus the private `stackurity-pro` repository, compiled with the `ee` build tag |
+| Build | The public image, `ghcr.io/stackurity/stackurity`, built from this repository | The licensed build, `ghcr.io/stackurity/stackurity-pro`: this repository plus the private `stackurity-pro` repository, compiled with the `ee` build tag. Public, for linux/amd64 and linux/arm64, signed ([below](#the-self-hosted-licensed-image)) |
 | Licence | A free key from a sign-up ([install.md](install.md#the-free-key)), installed the same way | A signed key installed under **Admin → Licence**, with `stackurity admin set-license`, or with `STACKURITY_LICENSE` / `STACKURITY_LICENSE_FILE` (which then wins) |
 | Licence checks | Offline, as for paid licences; the key does not expire | Offline (Ed25519 signature), never phone home; air-gapped installs work |
 | Expiry | | Paid features keep working for 30 days after expiry, then the installation behaves as Community. Detection and alerts are never affected |
@@ -42,6 +42,42 @@ Where a workspace's plan does not include a feature, its API answers `402 plan_r
 | Per-workspace plan | | **Admin → Workspaces**: As licensed, Community, Pro or Enterprise. A workspace gets the lower of its plan and the licence; plan changes reach every replica within 30 seconds |
 
 The licence and the build are separate: several teams, routing by team, passkeys required for admins and Enterprise stack packs are checked against the licence and the workspace's plan in either build, but escalation, the evidence report, single sign-on and automatic fixing are only compiled into the licensed build. A licence installed on the Community image therefore enables only the first group.
+
+## The self-hosted licensed image
+
+Pro and Enterprise customers who run Stackurity on their own servers use `ghcr.io/stackurity/stackurity-pro`, tagged like the Community image (`vX.Y.Z`, `X.Y.Z`, `latest`) and published for linux/amd64 and linux/arm64 (so it runs natively on Graviton servers and, under Colima or Docker Desktop, on Apple silicon Macs). Anyone can pull it: without a paid licence it behaves exactly like Community. It does not contain the code of Stackurity Cloud.
+
+Each release is signed with cosign. Check an image before you run it:
+
+```sh
+cosign verify --key https://raw.githubusercontent.com/stackurity/stackurity/main/docs/cosign-selfhosted.pub \
+  ghcr.io/stackurity/stackurity-pro:vX.Y.Z
+```
+
+The key is [cosign-selfhosted.pub](cosign-selfhosted.pub) in this repository.
+
+### Upgrading from Community
+
+Your data stays where it is: the licensed image uses the same database and settings.
+
+1. Back up the database (`docker compose exec postgres pg_dump -U stackurity -Fc stackurity > stackurity.dump`).
+2. Set the image in `.env` to the licensed build of the same or a newer version, for example `STACKURITY_IMAGE=ghcr.io/stackurity/stackurity-pro:vX.Y.Z`, and run `docker compose pull && docker compose up -d`. With Helm, set `image.repository` to `ghcr.io/stackurity/stackurity-pro`.
+3. Install the licence under **Admin → Licence** (it replaces the free key).
+
+Users, organisations, assets, inventory, findings, teams and settings carry over unchanged. Going back works the same way: set the Community image again; the data stays and the paid features switch off.
+
+## Support
+
+A Pro or Enterprise licence includes every release and security update during its term, and email support from the people who build Stackurity:
+
+| | Pro | Enterprise |
+|---|---|---|
+| Channel | Email, in English, on business days (Monday to Friday, India time) | Email, plus rollout help |
+| First response, urgent (the server is down, a security problem, an upgrade that went wrong) | Within 1 business day | Agreed in the contract |
+| First response, everything else | Within 2 business days | Agreed in the contract |
+| Covers | Installing and upgrading, licence questions, bugs (fixed in a release) | Pro, plus priority support |
+
+We support the latest release; security fixes ship as new releases, so plan to upgrade within about a month of each one. Phone or chat support, round-the-clock cover, uptime guarantees and work on your own servers are not included in Pro.
 
 ## Automatic fixing prerequisites
 

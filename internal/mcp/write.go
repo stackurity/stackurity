@@ -8,10 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stackurity/stackurity/internal/client"
 )
 
 // Tools that change something work in two steps. Called without confirm,
@@ -541,6 +544,11 @@ func init() {
 			if uses < 1 || uses > maxEnrollUses || ttl < 1 || ttl > maxEnrollHours {
 				return nil, fmt.Errorf("servers must be 1 to %d and valid_hours 1 to %d; create larger codes in Stackurity under Add servers", maxEnrollUses, maxEnrollHours)
 			}
+			// A plan without servers (the Open Source plan) is said in the
+			// preview; the server refuses the code either way.
+			if err := hostsInPlan(ctx, s.API); err != nil {
+				return nil, err
+			}
 			apps := true
 			if b, ok := a["check_apps"].(bool); ok {
 				apps = b
@@ -913,4 +921,31 @@ func insecureBase(base string) bool {
 		return false
 	}
 	return true
+}
+
+// hostsInPlan returns a plan_required error when the organisation's plan
+// monitors some kinds of asset only, and not servers (GET /usage, plan
+// allowed_asset_kinds). A usage it cannot read is left to the server.
+func hostsInPlan(ctx context.Context, api API) error {
+	var u struct {
+		Plan *struct {
+			Plan              string   `json:"plan"`
+			NextPlan          string   `json:"next_plan"`
+			AllowedAssetKinds []string `json:"allowed_asset_kinds"`
+		} `json:"plan"`
+	}
+	if err := api.Do(ctx, "GET", "/api/v1/usage", nil, nil, &u); err != nil || u.Plan == nil || u.Plan.AllowedAssetKinds == nil {
+		return nil
+	}
+	if slices.Contains(u.Plan.AllowedAssetKinds, "host") {
+		return nil
+	}
+	plan, upgrade := "Your plan", "Upgrade your plan to monitor servers."
+	if u.Plan.Plan != "" {
+		plan = "The " + u.Plan.Plan + " plan"
+	}
+	if u.Plan.NextPlan != "" {
+		upgrade = "Upgrade to " + u.Plan.NextPlan + " to monitor servers."
+	}
+	return &client.APIError{Status: 403, Code: "plan_required", Message: plan + " does not include servers, so no install code can be made. " + upgrade}
 }

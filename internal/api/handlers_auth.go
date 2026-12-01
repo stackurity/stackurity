@@ -266,7 +266,13 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	ed := s.Gate.Edition(r.Context())
-	features := append([]license.Feature{}, ed.Features()...)
+	features := []license.Feature{}
+	for _, f := range ed.Features() {
+		// A plan without the evidence pack (withheld) leaves it out.
+		if p.Workspace <= 0 || !s.withheld(r.Context(), p.Workspace, f) {
+			features = append(features, f)
+		}
+	}
 	// Add-ons count on Community too: Stackurity Cloud sells the Compliance
 	// add-on on Starter (a Community plan). A self-hosted Community server
 	// never has one (license.Gate.Has).
@@ -278,7 +284,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 			if on, err := s.hasFeatureIn(r, p.Workspace, a); err == nil && on {
 				features = append(features, a)
 				for _, f := range license.Brings(a) {
-					if !slices.Contains(features, f) {
+					if !slices.Contains(features, f) && !s.withheld(r.Context(), p.Workspace, f) {
 						features = append(features, f)
 					}
 				}

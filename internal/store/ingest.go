@@ -70,6 +70,12 @@ func (s *Store) Ingest(ctx context.Context, b *model.ObservationBatch, tokenID i
 	}
 	res := &IngestResult{Observations: len(b.Observations)}
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		// A plan that includes some kinds, or some repositories, only
+		// collects nothing for the others, monitored before or not
+		// (plan_assets.go).
+		if err := checkPlanAsset(ctx, tx, b, tokenID); err != nil {
+			return err
+		}
 		assetID, isNew, conflict, err := resolveAsset(ctx, tx, b)
 		if errors.Is(err, ErrAssetLimit) {
 			return err
@@ -226,7 +232,7 @@ func (s *Store) Ingest(ctx context.Context, b *model.ObservationBatch, tokenID i
 	if err != nil {
 		if errors.Is(err, ErrAssetLimit) {
 			// Remembered for the Usage page; the refusal stands either way.
-			_ = s.recordRefused(ctx, b)
+			_ = s.recordRefused(ctx, b, err)
 		}
 		return nil, err
 	}
