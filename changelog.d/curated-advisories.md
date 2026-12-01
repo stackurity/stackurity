@@ -1,0 +1,3 @@
+### Security
+
+- **Exploited vulnerabilities that OSV does not tie to a package yet are found.** Stackurity now ships its own OSV records for them, stored with the OSV feed of their ecosystem, so they match like any other advisory and group under their CVE: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, fixed in 3.2.1) and TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029), both added to CISA's Known Exploited Vulnerabilities catalogue on 30 November 2026, and MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7, fixed in 0.8.8). See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).

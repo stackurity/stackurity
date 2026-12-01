@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/stackurity/stackurity/internal/model"
+	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
 	"github.com/stackurity/stackurity/internal/testdb"
 )
@@ -99,7 +100,11 @@ func setup(t *testing.T) (*store.Store, *Syncer, *Evaluator, *upstream) {
 	cfg.EPSSURL = srv.URL + "/epss_scores-current.csv.gz"
 	cfg.WorkDir = t.TempDir()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return st, NewSyncer(st, log, cfg), &Evaluator{Store: st}, up
+	sy := NewSyncer(st, log, cfg)
+	// The embedded curated advisories are left out, so a test sees only the
+	// records it serves (TestCuratedAdvisoriesSync puts them back).
+	sy.curated = func() []*osv.Vulnerability { return nil }
+	return st, sy, &Evaluator{Store: st}, up
 }
 
 func ingest(t *testing.T, st *store.Store, kind model.AssetKind, id string, complete bool, obs ...model.Observation) int64 {

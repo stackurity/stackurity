@@ -369,6 +369,142 @@
         }
       ],
       "min_version": "0.20.43"
+    },
+  {
+      "id": "rejetto-hfs-cve-2026-61500",
+      "revision": 1,
+      "name": "Rejetto HFS forged admin session (CVE-2026-61500)",
+      "short_name": "Rejetto HFS CVE-2026-61500",
+      "aliases": [
+        "cve-2026-61500",
+        "ghsa-xxrm-3f86-v97j",
+        "rejetto hfs",
+        "hfs session forgery"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Rejetto HFS (HTTP File Server) 3.0.0 to 3.2.0 derives the key that signs its session cookies from JavaScript's Math.random() and shows outputs of the same generator to anyone who tries to log in, so an attacker with no account can work out the key, forge an administrator session and run code on the server through HFS's server_code setting. CISA added it to its Known Exploited Vulnerabilities catalogue on 30 November 2026. Upgrade to HFS 3.2.1 or later (3.4.2 is current), then check the admin account list, the server_code setting and the shared folders for changes you did not make, and change the admin password. Stackurity finds HFS installed from npm (the hfs package); the standalone HFS executable is not identified, so check servers that run it by hand.",
+      "first_seen": "2026-11-30",
+      "published_at": "2026-12-01",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog",
+        "https://github.com/advisories/GHSA-xxrm-3f86-v97j",
+        "https://github.com/rejetto/hfs/releases/tag/v3.2.1"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-61500"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads globally installed npm packages and applications' package-lock.json and finds the hfs package at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the hfs npm package at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.45"
+    },
+    {
+      "id": "typo3-cve-2026-125160",
+      "revision": 1,
+      "name": "TYPO3 form upload path disclosure (CVE-2026-125160)",
+      "short_name": "TYPO3 CVE-2026-125160",
+      "aliases": [
+        "cve-2026-125160",
+        "typo3-core-sa-2026-029",
+        "typo3 form framework"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "medium",
+      "summary": "In TYPO3's Form Framework (ext:form, the Composer package typo3/cms-form), a failed upload showed the raw error to the visitor, including where uploaded files are stored. An attacker can use it to find the public address of a file they uploaded through a form; if the form accepts files a browser runs (such as HTML) and the upload folder has no Content-Security-Policy, that becomes stored cross-site scripting. TYPO3 says it is actively exploited (TYPO3-CORE-SA-2026-029, 17 November 2026), and CISA added it to its Known Exploited Vulnerabilities catalogue on 30 November 2026. Affected: 10.0.0 to 10.4.62, 11.0.0 to 11.5.56, 12.0.0 to 12.4.51, 13.0.0 to 13.4.39 and 14.0.0 to 14.3.11. Upgrade to 13.4.40 or 14.3.12 (10.4.63, 11.5.57 and 12.4.52 are paid ELTS releases). On nginx, add the Content-Security-Policy that TYPO3's fileadmin/.htaccess sets on Apache to the upload folders.",
+      "first_seen": "2026-11-17",
+      "published_at": "2026-12-01",
+      "sources": [
+        "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029",
+        "https://www.cisa.gov/news-events/alerts/2026/11/30/cisa-adds-two-known-exploited-vulnerabilities-catalog"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-125160"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PHP applications and reads the typo3/cms-form release from their composer.lock or vendor/composer/installed.json; TYPO3 installed from a release archive without Composer is not identified",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for TYPO3 sites with an affected typo3/cms-form release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected typo3/cms-form release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.45"
+    },
+    {
+      "id": "monai-label-cve-2026-133968",
+      "revision": 1,
+      "name": "MONAI Label remote code execution (CVE-2026-133968 and two later advisories)",
+      "short_name": "MONAI Label",
+      "aliases": [
+        "cve-2026-133968",
+        "ghsa-qc22-rmgc-vg94",
+        "ghsa-gfjg-c3x6-24gw",
+        "ghsa-xhxp-5f3g-gxxx",
+        "monailabel"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "MONAI Label, a server for AI-assisted labelling of medical images (the Python package monailabel), has authentication turned off by default. CVE-2026-133968, a path traversal that lets anyone who reaches the server write files and run code, is fixed in 0.8.6 and was added to CISA's Known Exploited Vulnerabilities catalogue on 23 November 2026. MONAI Label 0.8.8 (25 November 2026) fixes two further critical advisories: request values evaluated as Python in bundle inference and training (GHSA-gfjg-c3x6-24gw, 0.7.0 to 0.8.7) and other code execution and file read paths found in a maintainer review (GHSA-xhxp-5f3g-gxxx, all versions to 0.8.7). Upgrade to 0.8.8 (pip install -U monailabel==0.8.8, or the projectmonai/monailabel:0.8.8 image), keep the server off untrusted networks, turn authentication on and run it as an unprivileged user.",
+      "first_seen": "2026-11-23",
+      "published_at": "2026-12-01",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/11/23/cisa-adds-two-known-exploited-vulnerabilities-catalog",
+        "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94",
+        "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-gfjg-c3x6-24gw",
+        "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-xhxp-5f3g-gxxx",
+        "https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.8"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-133968",
+          "GHSA-gfjg-c3x6-24gw",
+          "GHSA-xhxp-5f3g-gxxx"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads system-wide pip installs and applications' Python lock files and finds the monailabel package at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), such as projectmonai/monailabel, are checked for an affected monailabel package",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for Python requirements or lock files that pin an affected monailabel release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.45"
     }
   ]
 }
