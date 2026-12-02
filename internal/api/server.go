@@ -227,6 +227,14 @@ func (s *Server) Handler() http.Handler {
 		editionPrepare(s)
 	}
 	s.limiter = newRateLimiter(s.Store, s.Log)
+	// Cooldowns on routes that start shared or outside work (default_limits.go).
+	// Named here so each route below stays one r.With(...) call that
+	// web/src/roles.test.ts can read.
+	integrationRunLimit := s.limitAction("integration-run", limitIntegrationEach, limitIntegrationOrg, rateLimit{})
+	feedRefreshLimit := s.limitAction("feed-refresh", limitFeedRefreshEach, limitFeedRefreshOrg, rateLimit{})
+	evaluateLimit := s.limitAction("evaluate", rateLimit{}, limitEvaluateOrg, limitEvaluateAll)
+	channelTestLimit := s.limitAction("channel-test", limitChannelTestEach, limitChannelTestOrg, rateLimit{})
+	deliveryRetryLimit := s.limitAction("delivery-retry", rateLimit{}, limitDeliveryRetry, rateLimit{})
 	if s.Ask != nil && s.Ask.Alert == nil {
 		s.Ask.Alert = s.askAlert
 	}
@@ -549,9 +557,9 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/integrations/gitlab", s.listGitLab)
 				r.Get("/integrations/{id}/images", s.registryImages)
 				r.Get("/integrations/github", s.listGitHubInstallations)
-				r.With(s.requireWritable, s.limitAction("integration-run", limitIntegrationEach, limitIntegrationOrg, rateLimit{})).Post("/integrations/{id}/run", s.runIntegration)
-				r.With(s.limitAction("feed-refresh", limitFeedRefreshEach, limitFeedRefreshOrg, rateLimit{})).Post("/feeds/{name}/refresh", s.refreshFeed)
-				r.With(s.requireWritable, s.limitAction("evaluate", rateLimit{}, limitEvaluateOrg, limitEvaluateAll)).Post("/evaluate", s.reevaluate)
+				r.With(s.requireWritable, integrationRunLimit).Post("/integrations/{id}/run", s.runIntegration)
+				r.With(feedRefreshLimit).Post("/feeds/{name}/refresh", s.refreshFeed)
+				r.With(s.requireWritable, evaluateLimit).Post("/evaluate", s.reevaluate)
 				// security-only actions are checked per action inside
 				r.Post("/findings/{id}/actions", s.findingAction)
 				r.Post("/findings/actions", s.bulkFindingAction)
@@ -697,7 +705,7 @@ func (s *Server) Handler() http.Handler {
 				r.Post("/channels", s.createChannel)
 				r.Patch("/channels/{id}", s.updateChannel)
 				r.Delete("/channels/{id}", s.deleteChannel)
-				r.With(s.requireWritable, s.limitAction("channel-test", limitChannelTestEach, limitChannelTestOrg, rateLimit{})).Post("/channels/{id}/test", s.testChannel)
+				r.With(s.requireWritable, channelTestLimit).Post("/channels/{id}/test", s.testChannel)
 				r.Post("/routes", s.createRoute)
 				r.Put("/routes/{id}", s.updateRoute)
 				r.Delete("/routes/{id}", s.deleteRoute)
@@ -728,7 +736,7 @@ func (s *Server) Handler() http.Handler {
 				r.With(s.requireWritable).Post("/integrations/github/setup", s.finishGitHubInstall)
 				r.With(s.requireWritable).Post("/integrations/github/installations/{installation_id}/sync", s.syncGitHubInstallation)
 				r.Delete("/integrations/github/installations/{installation_id}", s.disconnectGitHubInstallation)
-				r.With(s.requireWritable, s.limitAction("delivery-retry", rateLimit{}, limitDeliveryRetry, rateLimit{})).Post("/deliveries/{id}/retry", s.retryDelivery)
+				r.With(s.requireWritable, deliveryRetryLimit).Post("/deliveries/{id}/retry", s.retryDelivery)
 				s.proAdminRoutes(r)
 				r.Get("/secrets", s.listSecrets)
 				r.Put("/secrets/{name}", s.putSecret)

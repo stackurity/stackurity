@@ -60,7 +60,7 @@ func heavyPath(path string) bool {
 	return false
 }
 
-// uploadPrefixes are what agents and CI send (a subset of uncountedPrefixes).
+// uploadPrefixes are where agents and CI send (POST) (a subset of uncountedPrefixes).
 var uploadPrefixes = []string{"/api/v1/ingest", "/api/v1/kubernetes/report", "/api/v1/collections", "/api/v1/sbom/import", "/api/v1/code-findings/import", "/api/v1/ci/"}
 
 func uploadPath(path string) bool {
@@ -103,7 +103,9 @@ func (s *Server) callerLimits(next http.Handler) http.Handler {
 		}
 		org := "w" + itoa(p.Workspace)
 		var hits []limitHit
-		if uploadPath(r.URL.Path) {
+		// Uploads are counted on their own; reading a collection's result back
+		// (the CI gate polls it) is an ordinary request.
+		if r.Method != http.MethodGet && uploadPath(r.URL.Path) {
 			hits = []limitHit{{"upload-caller", who, limitUploadCall}, {"upload-org", org, limitUploadOrg}}
 		} else {
 			hits = []limitHit{{"api-caller", who, limitAPICaller}, {"api-org", org, limitAPIOrg}}

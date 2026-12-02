@@ -59,7 +59,8 @@ func TestHeavyReadLimit(t *testing.T) {
 	}
 }
 
-// A collector token's uploads and polls have their own allowance per token.
+// A collector token's uploads have their own allowance per token; reading a
+// collection's result back is an ordinary request and is not counted there.
 func TestUploadLimitPerToken(t *testing.T) {
 	e := newEnv(t)
 	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
@@ -73,15 +74,16 @@ func TestUploadLimitPerToken(t *testing.T) {
 	}
 	freshWindow(time.Minute)
 	for i := range 120 {
-		if code := bearer(e, one, "GET", "/api/v1/collections/999999/result", nil, nil); code == 429 {
-			t.Fatalf("poll %d refused", i+1)
+		// An empty body is refused by the handler, after the limit has counted it.
+		if code := bearer(e, one, "POST", "/api/v1/ingest", nil, nil); code == 429 {
+			t.Fatalf("upload %d refused", i+1)
 		}
 	}
-	if code := bearer(e, one, "GET", "/api/v1/collections/999999/result", nil, nil); code != 429 {
-		t.Fatalf("121st poll: %d; want 429", code)
-	}
 	if code := bearer(e, one, "POST", "/api/v1/ingest", sampleBatch(), nil); code != 429 {
-		t.Errorf("upload from the same token: %d; want 429", code)
+		t.Fatalf("121st upload from the same token: %d; want 429", code)
+	}
+	if code := bearer(e, one, "GET", "/api/v1/collections/999999/result", nil, nil); code == 429 {
+		t.Errorf("reading a result after the upload limit was refused")
 	}
 	if code := bearer(e, two, "POST", "/api/v1/ingest", sampleBatch(), nil); code == 429 {
 		t.Errorf("another token's upload was refused")

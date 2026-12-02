@@ -488,6 +488,10 @@ func post(ctx context.Context, addr, token string, b *model.ObservationBatch) (*
 // collectionStatus is what a CI gate reads for a submitted collection.
 func collectionStatus(t *testing.T, addr, token string, id int64) string {
 	t.Helper()
+	// The server limits each token to 600 requests a minute; waitFor's 50ms
+	// loop would be 1,200, so a status read is spaced out (the CI gate polls
+	// every 2s).
+	time.Sleep(200 * time.Millisecond)
 	req, _ := http.NewRequest("GET", fmt.Sprintf("http://%s/api/v1/collections/%d/result", addr, id), nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := http.DefaultClient.Do(req)
