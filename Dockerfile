@@ -78,13 +78,14 @@ FROM alpine:3.24
 # git from edge/main: CVE-2026-105437 (heap overflow in git < 2.56.1) has no
 # fixed git in Alpine 3.24 yet. Drop the --repository once 3.24 ships
 # git >= 2.56.1-r0; the version constraint fails the build if edge regresses.
-# libcrypto3/libssl3 from edge/main for the same reason: OpenSSL
-# CVE-2026-107493 and CVE-2026-124709 (HIGH) are fixed in 3.5.9-r2, which
-# Alpine 3.24 does not have yet (3.5.9-r1). Drop them once 3.24 ships it.
+# libcrypto3/libssl3 at least 3.5.10-r0, OpenSSL's release of 1 Dec 2026:
+# it fixes CVE-2026-84786, CVE-2026-107494 and CVE-2026-121482 (24 Nov
+# advisory, rated HIGH by the image scan) and CVE-2026-120666 (1 Dec).
+# Alpine 3.24 ships it, so it no longer comes from edge; the constraint
+# fails the build if the base ever offers an older one.
 RUN apk upgrade --no-cache \
- && apk add --no-cache ca-certificates tzdata \
+ && apk add --no-cache ca-certificates tzdata "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" \
  && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main "git>=2.56.1-r0" \
-    "libcrypto3>=3.5.9-r2" "libssl3>=3.5.9-r2" \
  && adduser -D -H -u 10001 stackurity \
  && mkdir -p /var/lib/stackurity && chown stackurity /var/lib/stackurity
 COPY --from=build /out/stackurity /usr/local/bin/stackurity
