@@ -75,6 +75,10 @@ FROM alpine:3.24
 # git: shallow clones for repository scanning (data only, never executed).
 # apk upgrade: take Alpine's security fixes (zlib, musl, ...) that the base
 # image snapshot does not have yet, so every build ships patched OS packages.
+# busybox, busybox-binsh and ssl_client from edge/main: CVE-2026-140044
+# (HIGH) is fixed in busybox 1.38.0-r9, which Alpine 3.24 does not have yet
+# (1.37.0-r32). Drop them once 3.24 ships a fixed busybox; the version
+# constraint fails the build if edge regresses.
 # git from edge/main: CVE-2026-105437 (heap overflow in git < 2.56.1) has no
 # fixed git in Alpine 3.24 yet. Drop the --repository once 3.24 ships
 # git >= 2.56.1-r0; the version constraint fails the build if edge regresses.
@@ -86,6 +90,8 @@ RUN apk upgrade --no-cache \
  && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main "git>=2.56.1-r0" \
     "libcrypto3>=3.5.9-r2" "libssl3>=3.5.9-r2" \
  && adduser -D -H -u 10001 stackurity \
+ && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main "busybox>=1.38.0-r9" \
+    "busybox-binsh>=1.38.0-r9" "ssl_client>=1.38.0-r9" \
  && mkdir -p /var/lib/stackurity && chown stackurity /var/lib/stackurity
 COPY --from=build /out/stackurity /usr/local/bin/stackurity
 # First-party plugins, root-owned so the server user cannot modify them.
