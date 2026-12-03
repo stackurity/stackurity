@@ -167,7 +167,7 @@ func setRetryAfter(w http.ResponseWriter, lim rateLimit) {
 func (s *Server) limitAddress(bucket string, lim rateLimit, msg string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if s.limited(w, r, msg, limitHit{bucket, clientIP(r), lim}) {
+			if s.limited(w, r, msg, limitHit{bucket, addressKey(r), lim}) {
 				return
 			}
 			next.ServeHTTP(w, r)

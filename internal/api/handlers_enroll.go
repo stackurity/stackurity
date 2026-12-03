@@ -182,10 +182,11 @@ func (s *Server) revokeEnrollment(w http.ResponseWriter, r *http.Request) {
 // enroll` does.
 func (s *Server) enroll(w http.ResponseWriter, r *http.Request) {
 	ip := clientIP(r)
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"enroll", ip, limitEnrollPerAddress}) {
+	addr := addressKey(r) // limits count an IPv6 /64 as one address
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"enroll", addr, limitEnrollPerAddress}) {
 		return
 	}
-	failures, err := s.Store.RateLimitCount(r.Context(), "enroll-fail", ip, limitEnrollFailures.window)
+	failures, err := s.Store.RateLimitCount(r.Context(), "enroll-fail", addr, limitEnrollFailures.window)
 	if err != nil {
 		s.Log.Error("rate limit unavailable; refusing the request", "bucket", "enroll-fail", "err", err)
 		writeError(w, http.StatusServiceUnavailable, "unavailable", "the server cannot check rate limits right now; try again shortly")
@@ -227,7 +228,7 @@ func (s *Server) enroll(w http.ResponseWriter, r *http.Request) {
 	}
 	e, token, err := s.Store.Redeem(r.Context(), store.Redemption{Code: code, Hostname: host, Project: req.ProjectID, RemoteAddr: ip})
 	if errors.Is(err, store.ErrEnrollmentInvalid) || errors.Is(err, store.ErrEnrollmentProject) {
-		if _, herr := s.Store.RateLimitHit(r.Context(), "enroll-fail", ip, limitEnrollFailures.window); herr != nil {
+		if _, herr := s.Store.RateLimitHit(r.Context(), "enroll-fail", addr, limitEnrollFailures.window); herr != nil {
 			s.Log.Error("counting a failed enrollment", "err", herr)
 		}
 		writeError(w, 403, "forbidden", err.Error())
