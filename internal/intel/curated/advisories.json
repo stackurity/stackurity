@@ -81,5 +81,28 @@
       {"type": "ADVISORY", "url": "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-xhxp-5f3g-gxxx"},
       {"type": "FIX", "url": "https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.8"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-132092",
+    "published": "2026-12-03T00:00:00Z",
+    "modified": "2026-12-03T00:00:00Z",
+    "aliases": ["CVE-2026-132092", "GHSA-c7wh-8726-4mmj"],
+    "summary": "Django: SQL injection in the range and in lookups",
+    "details": "The range and in lookups of Django's ORM are subject to SQL injection in a query involving aliases or key transforms that contain percent signs (the range flaw needs more than two right-hand-side values, the in flaw a bilateral transform). Affects Django 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4; Django rates it high and NVD scores it 9.8. Older, unsupported series (5.1, 5.0, 4.2) were not evaluated by Django and are not matched here. Fixed in 5.2.20, 6.0.11 and 6.1.4 (2 Dec 2026). No exploitation is reported. Curated by Stackurity because the OSV record names only Git commit ranges and the GitHub advisory is unreviewed, with no PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "django"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [
+         {"introduced": "5.2"}, {"fixed": "5.2.20"},
+         {"introduced": "6.0"}, {"fixed": "6.0.11"},
+         {"introduced": "6.1"}, {"fixed": "6.1.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/"},
+      {"type": "WEB", "url": "https://docs.djangoproject.com/en/dev/releases/security/"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-132092"}
+    ]
   }
 ]

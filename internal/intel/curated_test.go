@@ -102,6 +102,15 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-GHSA-gfjg-c3x6-24gw", "pkg:pypi/monailabel@0.8.8", false, ""},
 		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.5", true, "0.8.8"},
 		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.8", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2.19", true, "5.2.20"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2", true, "5.2.20"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.0.10", true, "6.0.11"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.1.3", true, "6.1.4"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2.20", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.0.11", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.1.4", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.1.15", false, ""}, // not evaluated by Django, not matched
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@4.2.30", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {

@@ -234,7 +234,7 @@ A new CVE often reaches OSV as a record that names only a Git commit range, with
 - The OSV feed of the record's ecosystem (`osv:npm`, `osv:PyPI`, `osv:Packagist`) stores it on every sync, after OSV's own records. No request is made for it. An unchanged record is not written again.
 - Each record cites its sources (the vendor's advisory or release, CISA) in its references, and the explanation of a finding links them.
 - When the upstream record names the package, the curated one is withdrawn (it gets a `withdrawn` time) rather than deleted, so it stops matching on every server.
-- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7).
+- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7), Django CVE-2026-132092 (PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4, critical; the older, unsupported series Django did not evaluate are not matched).
 
 ### Packages from vendor repositories
 
