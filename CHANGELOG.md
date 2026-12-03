@@ -6,6 +6,18 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.48
+
+### Added
+
+- **NuGet `packages.config` is read.** Repository scans, the CLI and applications the agent finds on servers now list, for .NET Framework projects (ASP.NET WebForms and MVC 5), the NuGet packages in `packages.config`, so they are matched against NuGet advisories and malicious-package records like `packages.lock.json`. Until now the file was only reported as unsupported coverage. Every package in it is listed at its exact version; the file does not say which ones the project asked for, so none is marked direct or transitive, and development-only packages carry `development` in their evidence. Agents and scans report it from this release on. See [Install](docs/install.md).
+
+## 0.20.47
+
+### Security
+
+- **The server image ships BusyBox 1.38.0-r9.** `busybox`, `busybox-binsh` and `ssl_client` now come from Alpine edge at 1.38.0-r9 or later (was 1.37.0-r32 from Alpine 3.24), fixing [CVE-2026-140044](https://osv.dev/vulnerability/CVE-2026-140044) (high). Alpine 3.24 has no fixed BusyBox yet; the image goes back to 3.24's own package once it does.
+
 ## 0.20.46
 
 ### Added

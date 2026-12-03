@@ -126,7 +126,7 @@ func (s *Server) firstWorkspace(r *http.Request, userID int64) *http.Request {
 
 // verifyMFA is the second step of a password sign-in.
 func (s *Server) verifyMFA(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req struct {
@@ -300,7 +300,7 @@ func (s *Server) sessionUser(w http.ResponseWriter, r *http.Request) *store.User
 // recheckPassword asks for the account's password again before a change
 // to its second factor, so an unlocked browser is not enough.
 func (s *Server) recheckPassword(w http.ResponseWriter, r *http.Request, u *store.User, password string) bool {
-	if s.limited(w, r, "too many attempts", limitHit{"password", clientIP(r), limitPerAddress},
+	if s.limited(w, r, "too many attempts", limitHit{"password", addressKey(r), limitPerAddress},
 		limitHit{"password-user", itoa(u.ID), limitPerAccount}) {
 		return false
 	}

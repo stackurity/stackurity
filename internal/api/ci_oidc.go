@@ -388,7 +388,7 @@ func unverifiedIssuer(tok *jwt.JSONWebToken) string {
 
 // ciToken is POST /ci/token: a CI job's ID token for a collector token.
 func (s *Server) ciToken(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"ci-token", clientIP(r), limitCIToken}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"ci-token", addressKey(r), limitCIToken}) {
 		return
 	}
 	var req struct {

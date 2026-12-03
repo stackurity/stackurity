@@ -1041,6 +1041,7 @@ func (o *org) betaSnapshot(t *testing.T) string {
 // them, organisation routes must refuse them, and Beta's data must be
 // unchanged afterwards.
 func TestProjectIsolationSweep(t *testing.T) {
+	defer api.SetCallerLimitsOff()()
 	o := newOrg(t)
 	members := o.restrictedMembers(t)
 	var mixed []member
