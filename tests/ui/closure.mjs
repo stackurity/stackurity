@@ -11,6 +11,7 @@
 //
 //   node closure.mjs <base url> [email] [password]
 import { chromium } from "playwright";
+import { pace, track } from "./pace.mjs";
 
 const [base = "http://127.0.0.1:8080", email = "ui@example.com", password = "UI-test-password-1."] = process.argv.slice(2);
 const failures = [];
@@ -60,8 +61,10 @@ const browser = await chromium.launch();
 for (const width of [1280, 390]) {
   const tag = `${width}px`;
   const ctx = await browser.newContext({ viewport: { width, height: 860 } });
+  track(ctx);
   ctx.setDefaultTimeout(20000);
   const page = await ctx.newPage();
+  await pace();
   await page.goto(base + "/login");
   await page.fill("#login-email", email);
   await page.fill("#login-password", password);
@@ -71,6 +74,7 @@ for (const width of [1280, 390]) {
     await page.route(`**/api/v1/findings/${f.id}`, (r) => r.fulfill({ json: { finding: f, advisories: [], why: null } }));
   }
 
+  await pace();
   await page.goto(base + "/findings/9101");
   const head = page.locator(".badges").first();
   await page.getByText("Verified fixed").first().waitFor();
@@ -83,6 +87,7 @@ for (const width of [1280, 390]) {
   ok(/Time to fix/.test(text) && (/Pro/.test(text) || /within the fix-by date/.test(text)), `${tag} time to fix is shown, or locked on the free plan`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tag} no horizontal scroll on a fixed finding`);
 
+  await pace();
   await page.goto(base + "/findings/9102");
   await page.getByText("Disappeared (not verified)").first().waitFor();
   // The finding's own notice: other warnings (a threat notice banner for
