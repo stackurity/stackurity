@@ -63,6 +63,8 @@ func RuleDoc(rule string) string {
 		return KernelModulesDoc
 	case RuleShirudoNotLoaded, RuleShirudoLSMOff:
 		return ShirudoDoc
+	case RulePythonStartupHook:
+		return PythonStartupDoc
 	}
 	return ""
 }

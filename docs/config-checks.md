@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules and the kernel NFS server; Shirudo micropatches |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -108,6 +108,22 @@ It skips other folders whose names start with `.`, and it never walks deeper. It
 If you run the tool yourself for authorised testing, dismiss the finding with a note. Keep its console off the internet; its default port is 8787.
 
 Agents send attack tool findings only to servers that list `config_attack_tools` in `GET /meta`. An older server gets the other findings as before.
+
+### Python startup hooks
+
+Python reads every `.pth` file in a `site-packages` or `dist-packages` directory each time any Python program starts, and runs each line that begins with `import`. Malicious PyPI packages use this to stay on a machine: the line runs at every start without the package being imported, and keeps running after the package is uninstalled. The DevGating campaign reported on 3 December 2026 ([The Hacker News](https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html)) writes such a file once its payload is unlocked.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `python-startup-hook-exec` | A `.pth` line that Python runs (it starts with `import` and a space or tab) also runs a string as code (`exec(`, `eval(`, `compile(`), decodes or unpacks content (`base64`, `b64decode`, `codecs.decode`, `zlib`, `marshal`, `pickle`), starts a process (`subprocess`, `os.system`, `os.popen`, `pty`) or connects out (`socket`, `urllib`, `requests`, `http.client`, an `http://` or `https://` address). One finding per file, on its first such line. |
+
+The lines that packages ship for ordinary reasons are not reported: `distutils-precedence.pth`, `_virtualenv.pth`, editable installs, coverage's start-up hook, namespace packages (`*-nspkg.pth`) and plain path lines. A `.pth` line that only imports a module the attacker dropped next to it is not recognised.
+
+**On a server**, the agent reads the `.pth` files in `python3*/site-packages` and `python3*/dist-packages` under `/usr/lib`, `/usr/lib64`, `/usr/local/lib`, `/usr/local/lib64` and `/opt/conda/lib`, under each login account's `~/.local/lib`, and under `lib` in each application directory it reports and in its `venv`, `.venv` and `env` folders. It reads at most 500 files; past that the check is reported as incomplete. Container images and repositories are not checked for these yet.
+
+To fix one, find the package that installed the file (`grep -l <file>.pth <site-packages>/*.dist-info/RECORD`), delete the file and uninstall the package. If nobody on your team put it there, treat the server as compromised and rotate the credentials Python programs on it can read. If the line is yours, dismiss the finding with a note.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
 ### Kernel modules
 
