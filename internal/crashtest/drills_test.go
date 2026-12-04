@@ -172,9 +172,13 @@ func TestNotificationProviderOutage(t *testing.T) {
 		return p != nil && p.NextStep != "" && p.Scope.Count == 1
 	})
 
-	// Skip the backoff: the next attempt is the last.
-	e.exec(`UPDATE deliveries SET attempts = 7, next_attempt = now() WHERE status = 'pending'`)
+	// Skip the backoff: the next attempt is the last. A send already in
+	// flight when this runs finishes with its own attempt count and backs
+	// off for minutes, so keep moving any pending delivery to its last
+	// attempt until none is left.
 	waitFor(t, 30*time.Second, "the deliveries to fail", func() bool {
+		e.exec(`UPDATE deliveries SET attempts = GREATEST(attempts, 7), next_attempt = now()
+			WHERE status = 'pending' AND (attempts < 7 OR next_attempt > now() + interval '5 seconds')`)
 		return e.int(`SELECT count(*) FROM deliveries WHERE status = 'pending'`) == 0 &&
 			e.int(`SELECT count(*) FROM deliveries WHERE status = 'failed'`) > 0
 	})

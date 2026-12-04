@@ -585,7 +585,7 @@ func (s *Server) beginAssertion(w http.ResponseWriter, r *http.Request, wa *weba
 }
 
 func (s *Server) beginPasskeySecondFactor(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", addressKey(r), limitPerAddress}) {
 		return
 	}
 	wa := s.passkeysOrUnavailable(w)
@@ -605,7 +605,7 @@ func (s *Server) beginPasskeySecondFactor(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) finishPasskeySecondFactor(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req struct {
@@ -681,7 +681,7 @@ func (s *Server) finishPasskeySecondFactor(w http.ResponseWriter, r *http.Reques
 var limitPasskeySignIn = rateLimit{20, time.Minute}
 
 func (s *Server) beginPasswordless(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many sign-in attempts; wait a minute", limitHit{"passkey", clientIP(r), limitPasskeySignIn}) {
+	if s.limited(w, r, "too many sign-in attempts; wait a minute", limitHit{"passkey", addressKey(r), limitPasskeySignIn}) {
 		return
 	}
 	wa := s.passkeysOrUnavailable(w)
@@ -704,7 +704,7 @@ func (s *Server) beginPasswordless(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) finishPasswordless(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many sign-in attempts; wait a minute", limitHit{"passkey", clientIP(r), limitPasskeySignIn}) {
+	if s.limited(w, r, "too many sign-in attempts; wait a minute", limitHit{"passkey", addressKey(r), limitPasskeySignIn}) {
 		return
 	}
 	var req struct {

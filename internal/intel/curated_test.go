@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stackurity/stackurity/internal/javaapps"
 	"github.com/stackurity/stackurity/internal/model"
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
@@ -52,7 +53,14 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 		}
 		for _, a := range v.Affected {
 			base := osv.BaseEcosystem(a.Package.Ecosystem)
-			if a.Package.Name == "" || purlTypesFor(base) == nil {
+			if base == javaapps.Ecosystem {
+				// A Java web application of the curated catalogue,
+				// stored with its NVD records under the product's own
+				// ecosystem and name.
+				if p := javaapps.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
+					t.Errorf("%s: package %+v is not a product of the Java web application catalogue", v.ID, a.Package)
+				}
+			} else if a.Package.Name == "" || purlTypesFor(base) == nil {
 				t.Errorf("%s: package %+v is not in an ecosystem with an OSV feed", v.ID, a.Package)
 			}
 			fixed := false

@@ -6,6 +6,28 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.50
+
+### Security
+
+- **Apache Roller CVE-2026-134176 is matched before NVD records it.** Roller 6.1.6 and 6.1.7 let an unauthenticated attacker run commands on the server through the installer page title (critical, fixed in 6.1.8 on 2 December 2026). Roller deployments are matched against NVD, which had no record of it, so nothing reported it. Curated advisories can now name a Java web application of the curated catalogue, and the `nvd:java-apps` feed stores them for deployed products. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Python startup hooks that run hidden code are flagged.** Python runs the `import` lines of every `.pth` file in `site-packages` at each interpreter start, even after the package that wrote the file is uninstalled, and malicious PyPI packages such as the DevGating campaign (December 2026) use this to stay on a machine. The agent now reads the `.pth` files of the system Python installations, each account's user site and the virtual environments of the applications it reports, and the new `python-startup-hook-exec` risky setting (high, attack tool category) reports a line that decodes, unpickles, downloads or starts a process. Ordinary `.pth` lines (setuptools, virtualenv, editable installs, coverage, namespace packages) are not reported. The second check confirms the line still runs. See [Risky settings](docs/config-checks.md#python-startup-hooks).
+
+## 0.20.49
+
+### Security
+
+- **The server image ships OpenSSL 3.5.10.** `libcrypto3` and `libssl3` are now at least 3.5.10-r0, OpenSSL's release of 1 December 2026, from Alpine 3.24 itself rather than edge. It fixes CVE-2026-84786 (NULL dereference in DANE clients), CVE-2026-107494 (QUIC), CVE-2026-121482 (CPU use on crafted CMS/PKCS#7 CRLs), which the image scan rates high, and CVE-2026-120666 (AES-SIV ignores additional data passed after the plaintext). OpenSSL's other 1 December advisories affect only the 4.0 and 4.1 lines.
+
+## 0.20.48
+
+### Added
+
+- **NuGet `packages.config` is read.** Repository scans, the CLI and applications the agent finds on servers now list, for .NET Framework projects (ASP.NET WebForms and MVC 5), the NuGet packages in `packages.config`, so they are matched against NuGet advisories and malicious-package records like `packages.lock.json`. Until now the file was only reported as unsupported coverage. Every package in it is listed at its exact version; the file does not say which ones the project asked for, so none is marked direct or transitive, and development-only packages carry `development` in their evidence. Agents and scans report it from this release on. See [Install](docs/install.md).
+
 ## 0.20.47
 
 ### Security

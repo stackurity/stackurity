@@ -5,18 +5,19 @@
   "threats": [
     {
       "id": "artex",
-      "revision": 1,
+      "revision": 2,
       "name": "ARTEX",
-      "aliases": ["artex pro", "artex mx", "artex v2", "scopeweaver", "antifox"],
+      "aliases": ["artex pro", "artex mx", "artex v2", "scopeweaver", "antifox", "hounded"],
       "kind": "attack_tool",
       "severity": "high",
-      "summary": "ARTEX is an open-source, AI-driven penetration-testing framework (a Go server with a Next.js web console, default port 8787) published on GitHub in July 2026 and taken down on 8 October 2026; copies and forks still circulate. Criminal and state-aligned groups use it to automate intrusions against internet-facing systems, and the FBI warned about it on 13 November 2026. It is not a vulnerability: there is nothing to patch. Two prebuilt Docker Hub images (tomicdd/artex and congdonglinux/artex) were reported to carry a backdoored login handler.",
+      "summary": "ARTEX is an open-source, AI-driven penetration-testing framework (a Go server with a Next.js web console, default port 8787) published on GitHub in July 2026 and taken down on 8 October 2026; copies and forks still circulate. Criminal and state-aligned groups use it to automate intrusions against internet-facing systems, and the FBI warned about it on 13 November 2026. It is not a vulnerability: there is nothing to patch. Two prebuilt Docker Hub images (tomicdd/artex and congdonglinux/artex) were reported to carry a backdoored login handler. On 1 December 2026 Microsoft reported an operator who broke into an ISP's Linux servers through a custom PHP application and later replaced their CyberStrikeAI console with a modified ARTEX rebranded as \"Hounded\"; a Go module or container image named hounded is reported as a medium, name-only finding.",
       "first_seen": "2026-07-26",
       "published_at": "2026-11-20",
       "sources": [
         "https://www.ic3.gov/CSA/2026/261113.pdf",
         "https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting",
-        "https://socprime.com/blog/artex-detection-hunting-the-ai-pentest-framework-turned-attack-platform/"
+        "https://socprime.com/blog/artex-detection-hunting-the-ai-pentest-framework-turned-attack-platform/",
+        "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/"
       ],
       "detects": {
         "config_rules": ["attack-tool-artex", "attack-tool-artex-backdoored-image"],
@@ -44,7 +45,7 @@
     },
     {
       "id": "cyberstrikeai",
-      "revision": 1,
+      "revision": 2,
       "name": "CyberStrikeAI",
       "aliases": [
         "cyberstrike-ai",
@@ -53,12 +54,13 @@
       ],
       "kind": "attack_tool",
       "severity": "high",
-      "summary": "CyberStrikeAI is an open-source, AI-driven offensive security platform written in Go (github.com/AIPentest/CyberStrikeAI, Go module cyberstrike-ai, web console on port 8080 by default) with web shell management and a built-in command-and-control server. On 24 November 2026 Unit 42 reported campaigns, tracked from July to September 2026, in which autonomous AI agents followed web shells on vulnerable web applications, mostly on Linux web servers, then compiled public exploits on the target (Copy Fail CVE-2026-31431, CVE-2024-1086, PwnKit) to become root; the command-and-control server behind them also ran CyberStrikeAI. It is not a vulnerability: there is nothing to patch. Finding it on a server you did not put it on means the server is being used for an attack or someone installed it without the security team knowing. Patch the kernel and the web applications those agents start from.",
+      "summary": "CyberStrikeAI is an open-source, AI-driven offensive security platform written in Go (github.com/AIPentest/CyberStrikeAI, Go module cyberstrike-ai, web console on port 8080 by default) with web shell management and a built-in command-and-control server. On 24 November 2026 Unit 42 reported campaigns, tracked from July to September 2026, in which autonomous AI agents followed web shells on vulnerable web applications, mostly on Linux web servers, then compiled public exploits on the target (Copy Fail CVE-2026-31431, CVE-2024-1086, PwnKit) to become root; the command-and-control server behind them also ran CyberStrikeAI. On 1 December 2026 Microsoft reported an operator driving intrusions from a CyberStrikeAI console: from a custom PHP application on an ISP's Linux server it recovered database access and planted PHP web shells on three more servers within 13 minutes. It is not a vulnerability: there is nothing to patch. Finding it on a server you did not put it on means the server is being used for an attack or someone installed it without the security team knowing. Patch the kernel and the web applications those agents start from.",
       "first_seen": "2026-11-24",
       "published_at": "2026-11-25",
       "sources": [
         "https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/",
-        "https://github.com/AIPentest/CyberStrikeAI"
+        "https://github.com/AIPentest/CyberStrikeAI",
+        "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/"
       ],
       "detects": {
         "config_rules": [
@@ -121,6 +123,45 @@
         }
       ],
       "min_version": "0.20.25"
+    },
+    {
+      "id": "apache-roller-cve-2026-134176",
+      "revision": 1,
+      "name": "Apache Roller installer page title code execution (CVE-2026-134176)",
+      "short_name": "Roller CVE-2026-134176",
+      "aliases": [
+        "cve-2026-134176",
+        "apache roller 6.1.8",
+        "roller installer ognl"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Apache Roller 6.1.6 and 6.1.7 take the installer page's title from the request and look it up as a message key, and Struts evaluates part of an unknown key as an OGNL expression, so anyone who can reach the site can run commands on the server with one request, even after setup is complete (CVE-2026-134176, critical, CVSS 9.8). Logged-in weblog owners can do the same through other authoring pages. Apache fixed it in Roller 6.1.8 on 2 December 2026, with 21 other vulnerabilities, among them account takeover by any registered user (CVE-2026-138302) and XML external entities in OpenID discovery (CVE-2026-134184), which affect older releases too. No exploitation is reported, but an earlier Roller flaw (CVE-2026-129448) was exploited within days. Upgrade to Roller 6.1.8.",
+      "first_seen": "2026-12-02",
+      "published_at": "2026-12-04",
+      "sources": [
+        "https://www.openwall.com/lists/oss-security/2026/12/02/11",
+        "https://github.com/apache/roller/commit/2a289ce356890e789955089cd84af73a5cecaacb"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-134176"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Apache Roller deployed in Tomcat or Jetty (an unpacked web application or a .war file) and reads its release from roller-version.properties",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Apache Roller deployed in a Tomcat or Jetty webapps directory",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.50"
     },
     {
       "id": "drupal-cve-2026-132165",

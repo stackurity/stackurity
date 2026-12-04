@@ -83,6 +83,26 @@
     ]
   },
   {
+    "id": "STACKURITY-CVE-2026-134176",
+    "published": "2026-12-04T00:00:00Z",
+    "modified": "2026-12-04T00:00:00Z",
+    "aliases": ["CVE-2026-134176"],
+    "summary": "Apache Roller: unauthenticated remote code execution through the installer page title (OGNL)",
+    "details": "Apache Roller 6.1.6 and 6.1.7 took the installer's page title from the request and looked it up as a message key, and Struts evaluated part of an unknown key as an OGNL expression, so an unauthenticated attacker can run commands on the server with one request to a site whose setup is complete. Fixed in 6.1.8 (2 Dec 2026), with 21 other CVEs. Apache rates it critical (CVSS 9.8); no exploitation reported. Curated by Stackurity because NVD has no record of it yet, and Roller deployments are matched against NVD's records.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Java web applications:apache-roller", "name": "apache-roller"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "6.1.6"}, {"fixed": "6.1.8"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.openwall.com/lists/oss-security/2026/12/02/11"},
+      {"type": "FIX", "url": "https://github.com/apache/roller/commit/2a289ce356890e789955089cd84af73a5cecaacb"},
+      {"type": "WEB", "url": "https://github.com/apache/roller/blob/roller-6.1.8/CHANGES.md"}
+    ]
+  },
+  {
     "id": "STACKURITY-CVE-2026-132092",
     "published": "2026-12-03T00:00:00Z",
     "modified": "2026-12-03T00:00:00Z",

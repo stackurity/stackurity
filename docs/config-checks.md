@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; kernel modules and the kernel NFS server; Shirudo micropatches |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -66,7 +66,7 @@ The fix for unpinned actions links to [How to harden GitHub Actions: pin actions
 
 Some tools built for penetration testing are now run by attackers. When one turns up on a server or in an image you did not put it on, the server is being used for an attack or someone installed it without the security team knowing. Most tools have nothing to patch, so there is no CVE to match.
 
-The first tool covered is **ARTEX**, an AI-driven attack framework. Its source appeared on GitHub as `Autumn-27/ARTEX` in July 2026 and was removed on 8 October. The FBI warned about it in FLASH 261113 on 13 November 2026, and more than 1,600 of its consoles are reachable on the internet. Renamed forks, such as ScopeWeaver, are covered too.
+The first tool covered is **ARTEX**, an AI-driven attack framework. Its source appeared on GitHub as `Autumn-27/ARTEX` in July 2026 and was removed on 8 October. The FBI warned about it in FLASH 261113 on 13 November 2026, and more than 1,600 of its consoles are reachable on the internet. Renamed forks, such as ScopeWeaver, are covered too. On 1 December 2026 [Microsoft reported](https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/) an operator who ran a modified ARTEX, rebranded as "Hounded", against an ISP's Linux servers. No module or image of it is published, so that name is a medium finding.
 
 **CyberStrikeAI** is covered too. It is an open-source, AI-driven offensive security platform written in Go ([AIPentest/CyberStrikeAI](https://github.com/AIPentest/CyberStrikeAI)), with web shell management and a built-in command-and-control server. On 24 November 2026 [Unit 42 reported](https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/) that attackers ran it on the command-and-control server of campaigns in which AI agents broke into Linux web servers through web shells.
 
@@ -80,7 +80,7 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 |---|---|---|
 | high | `attack-tool-artex` | A Go executable whose build record names an ARTEX module (`github.com/Autumn-27/ARTEX` or a known fork). The record is read; the binary is never run. Also a `go.mod` declaring that module, meaning a copy of its source. |
 | high | `attack-tool-artex-backdoored-image` | The image `tomicdd/artex` or `congdonglinux/artex`, either on the host (by tag, or by digest when it was pulled by digest) or in a `Dockerfile` `FROM` or Compose `image:`. BadByte reported in November 2026 that these prebuilt images carry a backdoored login handler, which runs any command sent to it before checking the password. Docker Hub removed them on 5 November, but copies already pulled are still backdoored. |
-| medium | `attack-tool-artex-name` | A Go module or a container image only named `artex` or `scopeweaver` (for example `github.com/someone/artex` or `acme/artex`). |
+| medium | `attack-tool-artex-name` | A Go module or a container image only named `artex`, `scopeweaver` or `hounded` (for example `github.com/someone/artex` or `acme/hounded`). |
 | high | `attack-tool-cyberstrikeai` | A Go executable whose build record names the module `cyberstrike-ai` (its server is built from `cyberstrike-ai/cmd/server`), or a `go.mod` declaring that module, meaning a copy of its source. The record is read; the binary is never run. |
 | medium | `attack-tool-cyberstrikeai-name` | A Go module or a container image only named `cyberstrike-ai` or `cyberstrikeai` (for example `github.com/someone/cyberstrikeai` or `acme/cyberstrike-ai`). The project publishes no image of its own. |
 | high | `attack-tool-pentagi` | A Go executable whose build record names the module `pentagi` (its server is built from `pentagi/cmd/pentagi`, and the official image keeps it at `/pentagi`), or a `go.mod` declaring that module, meaning a copy of its source. The record is read; the binary is never run. |
@@ -108,6 +108,22 @@ It skips other folders whose names start with `.`, and it never walks deeper. It
 If you run the tool yourself for authorised testing, dismiss the finding with a note. Keep its console off the internet; its default port is 8787.
 
 Agents send attack tool findings only to servers that list `config_attack_tools` in `GET /meta`. An older server gets the other findings as before.
+
+### Python startup hooks
+
+Python reads every `.pth` file in a `site-packages` or `dist-packages` directory each time any Python program starts, and runs each line that begins with `import`. Malicious PyPI packages use this to stay on a machine: the line runs at every start without the package being imported, and keeps running after the package is uninstalled. The DevGating campaign reported on 3 December 2026 ([The Hacker News](https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html)) writes such a file once its payload is unlocked.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `python-startup-hook-exec` | A `.pth` line that Python runs (it starts with `import` and a space or tab) also runs a string as code (`exec(`, `eval(`, `compile(`), decodes or unpacks content (`base64`, `b64decode`, `codecs.decode`, `zlib`, `marshal`, `pickle`), starts a process (`subprocess`, `os.system`, `os.popen`, `pty`) or connects out (`socket`, `urllib`, `requests`, `http.client`, an `http://` or `https://` address). One finding per file, on its first such line. |
+
+The lines that packages ship for ordinary reasons are not reported: `distutils-precedence.pth`, `_virtualenv.pth`, editable installs, coverage's start-up hook, namespace packages (`*-nspkg.pth`) and plain path lines. A `.pth` line that only imports a module the attacker dropped next to it is not recognised.
+
+**On a server**, the agent reads the `.pth` files in `python3*/site-packages` and `python3*/dist-packages` under `/usr/lib`, `/usr/lib64`, `/usr/local/lib`, `/usr/local/lib64` and `/opt/conda/lib`, under each login account's `~/.local/lib`, and under `lib` in each application directory it reports and in its `venv`, `.venv` and `env` folders. It reads at most 500 files; past that the check is reported as incomplete. Container images and repositories are not checked for these yet.
+
+To fix one, find the package that installed the file (`grep -l <file>.pth <site-packages>/*.dist-info/RECORD`), delete the file and uninstall the package. If nobody on your team put it there, treat the server as compromised and rotate the credentials Python programs on it can read. If the line is yours, dismiss the finding with a note.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
 ### Kernel modules
 
