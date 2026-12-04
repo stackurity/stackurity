@@ -6,6 +6,16 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.50
+
+### Security
+
+- **Apache Roller CVE-2026-134176 is matched before NVD records it.** Roller 6.1.6 and 6.1.7 let an unauthenticated attacker run commands on the server through the installer page title (critical, fixed in 6.1.8 on 2 December 2026). Roller deployments are matched against NVD, which had no record of it, so nothing reported it. Curated advisories can now name a Java web application of the curated catalogue, and the `nvd:java-apps` feed stores them for deployed products. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Python startup hooks that run hidden code are flagged.** Python runs the `import` lines of every `.pth` file in `site-packages` at each interpreter start, even after the package that wrote the file is uninstalled, and malicious PyPI packages such as the DevGating campaign (December 2026) use this to stay on a machine. The agent now reads the `.pth` files of the system Python installations, each account's user site and the virtual environments of the applications it reports, and the new `python-startup-hook-exec` risky setting (high, attack tool category) reports a line that decodes, unpickles, downloads or starts a process. Ordinary `.pth` lines (setuptools, virtualenv, editable installs, coverage, namespace packages) are not reported. The second check confirms the line still runs. See [Risky settings](docs/config-checks.md#python-startup-hooks).
+
 ## 0.20.49
 
 ### Security
