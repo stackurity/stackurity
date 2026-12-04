@@ -234,7 +234,8 @@ A new CVE often reaches OSV as a record that names only a Git commit range, with
 - The OSV feed of the record's ecosystem (`osv:npm`, `osv:PyPI`, `osv:Packagist`) stores it on every sync, after OSV's own records. No request is made for it. An unchanged record is not written again.
 - Each record cites its sources (the vendor's advisory or release, CISA) in its references, and the explanation of a finding links them.
 - When the upstream record names the package, the curated one is withdrawn (it gets a `withdrawn` time) rather than deleted, so it stops matching on every server.
-- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7).
+- A [Java web application](#java-web-applications) of the curated catalogue is matched against NVD, which often has no record of a new CVE for days. Its curated records name the product's own ecosystem (`Java web applications:apache-roller`) and are stored by the `nvd:java-apps` feed, after NVD's records, for products deployed somewhere. They do not count as a read of NVD: a product whose NVD records were never read completely stays not evaluated.
+- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7), Apache Roller CVE-2026-134176 (unauthenticated code execution, Roller 6.1.6 and 6.1.7, critical).
 
 ### Packages from vendor repositories
 

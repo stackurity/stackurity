@@ -123,6 +123,45 @@
       "min_version": "0.20.25"
     },
     {
+      "id": "apache-roller-cve-2026-134176",
+      "revision": 1,
+      "name": "Apache Roller installer page title code execution (CVE-2026-134176)",
+      "short_name": "Roller CVE-2026-134176",
+      "aliases": [
+        "cve-2026-134176",
+        "apache roller 6.1.8",
+        "roller installer ognl"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Apache Roller 6.1.6 and 6.1.7 take the installer page's title from the request and look it up as a message key, and Struts evaluates part of an unknown key as an OGNL expression, so anyone who can reach the site can run commands on the server with one request, even after setup is complete (CVE-2026-134176, critical, CVSS 9.8). Logged-in weblog owners can do the same through other authoring pages. Apache fixed it in Roller 6.1.8 on 2 December 2026, with 21 other vulnerabilities, among them account takeover by any registered user (CVE-2026-138302) and XML external entities in OpenID discovery (CVE-2026-134184), which affect older releases too. No exploitation is reported, but an earlier Roller flaw (CVE-2026-129448) was exploited within days. Upgrade to Roller 6.1.8.",
+      "first_seen": "2026-12-02",
+      "published_at": "2026-12-04",
+      "sources": [
+        "https://www.openwall.com/lists/oss-security/2026/12/02/11",
+        "https://github.com/apache/roller/commit/2a289ce356890e789955089cd84af73a5cecaacb"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-134176"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Apache Roller deployed in Tomcat or Jetty (an unpacked web application or a .war file) and reads its release from roller-version.properties",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Apache Roller deployed in a Tomcat or Jetty webapps directory",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.50"
+    },
+    {
       "id": "drupal-cve-2026-132165",
       "revision": 1,
       "name": "Drupal core installer takeover (CVE-2026-132165)",

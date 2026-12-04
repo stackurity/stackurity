@@ -74,7 +74,9 @@ func TestEmbedded(t *testing.T) {
 		"Brotli":                 "brotli-cve-2026-111497",
 		" brotli ":               "brotli-cve-2026-111497",
 		"Brotli CVE-2026-111497": "brotli-cve-2026-111497",
-		"Roller":                 "apache-roller-cve-2026-129448",
+		"Roller":                 "", // CVE-2026-129448 and CVE-2026-134176
+		"Roller CVE-2026-134176": "apache-roller-cve-2026-134176",
+		"CVE-2026-129448":        "apache-roller-cve-2026-129448",
 		"nginx":                  "nginx2root",
 		"Drupal":                 "",
 		"core":                   "",
