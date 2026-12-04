@@ -4399,6 +4399,8 @@ export class ApiError extends Error {
   request?: string;
   /** The whole answer, for refusals that carry more than the error object (the Open Source plan's per-repository reasons). */
   body?: unknown;
+  /** Seconds the server asked us to wait (Retry-After on a 429), when it said. */
+  retryAfter?: number;
   constructor(status: number, code: string, message: string, details: string[] = [], data?: Record<string, unknown>) {
     super(message);
     this.status = status;
@@ -4499,6 +4501,8 @@ async function request<T>(method: string, path: string, body?: unknown, opts?: {
     );
     failed.request = `${method} ${path}`;
     failed.body = data;
+    const wait = Number(res.headers.get("Retry-After"));
+    if (Number.isFinite(wait) && wait > 0) failed.retryAfter = wait;
     throw failed;
   }
   return data as T;
