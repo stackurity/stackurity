@@ -1,0 +1,7 @@
+# Artifact Hub repository metadata for oci://ghcr.io/stackurity/charts/stackurity.
+# Pushed to the tag "artifacthub.io" by .github/workflows/artifacthub.yml so
+# Artifact Hub shows Stackurity as a verified publisher.
+repositoryID: ad35deb4-bf22-4cb3-b02a-a41299ff4ce0
+owners:
+  - name: stackurity
+    email: stackurity@gmail.com
