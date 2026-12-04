@@ -211,3 +211,62 @@ func TestEvaluateGeoServer(t *testing.T) {
 		t.Errorf("2.28.5: %v %+v", keysOf(found), rc)
 	}
 }
+
+// The curated record for Apache Roller CVE-2026-134176 (critical, published
+// 2 December 2026 before NVD had any record) is stored with the Java web
+// application feed for a deployed Roller only, never with an OSV feed, and
+// matches 6.1.6 and 6.1.7 with 6.1.8 as the fix.
+func TestCuratedRoller(t *testing.T) {
+	all, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roller, geo := javaapps.Default().Product("apache-roller"), javaapps.Default().Product("geoserver")
+	var rec *osv.Vulnerability
+	for _, v := range curatedJavaApps(all, []*javaapps.Product{roller}) {
+		if v.ID == "STACKURITY-CVE-2026-134176" {
+			rec = v
+		}
+		if v.Affected[0].Package.Ecosystem != roller.Ecosystem() {
+			t.Errorf("%s stored for Roller: %+v", v.ID, v.Affected[0].Package)
+		}
+	}
+	if rec == nil {
+		t.Fatal("STACKURITY-CVE-2026-134176 not selected for a deployed Roller")
+	}
+	for _, v := range curatedJavaApps(all, []*javaapps.Product{geo}) {
+		if v.ID == rec.ID {
+			t.Errorf("Roller's record selected for GeoServer")
+		}
+	}
+	if len(curatedJavaApps(all, nil)) != 0 {
+		t.Errorf("records selected with no product deployed")
+	}
+	for _, eco := range []string{"Maven", "npm", "PyPI", "Packagist"} {
+		if curatedIn(rec, eco) {
+			t.Errorf("Roller's record would be stored with the %s OSV feed", eco)
+		}
+	}
+
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{roller.Ecosystem()}}}
+	advs := []store.AdvisoryMatch{{ID: rec.ID, GroupKey: "CVE-2026-134176", Aliases: rec.Aliases, Summary: rec.Summary,
+		Feed: FeedJavaApps, Ecosystem: roller.Ecosystem(), Affected: rec.Affected[0]}}
+	e := &Evaluator{}
+	for _, c := range []struct {
+		version string
+		want    bool
+	}{{"6.1.5", false}, {"6.1.6", true}, {"6.1.7", true}, {"6.1.8", false}, {"6.2.0", false}} {
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: roller.PurlKey(),
+			Purl: roller.PurlKey() + "@" + c.version, Version: c.version, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{roller.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := len(found) == 1 && found[0].Key == "CVE-2026-134176" && found[0].FixedVersion == "6.1.8"
+		if got != c.want || (!c.want && len(found) != 0) {
+			t.Errorf("Roller %s: findings %+v, want affected %v", c.version, found, c.want)
+		}
+	}
+}
