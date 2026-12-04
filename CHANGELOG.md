@@ -6,6 +6,24 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.51
+
+### Security
+
+- **Django CVE-2026-132092 is found.** The SQL injection in Django's `range` and `in` lookups (NVD 9.8, fixed on 2 December 2026 in 5.2.20, 6.0.11 and 6.1.4) is matched in PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4 by a curated record, because OSV's record names only Git commit ranges and GitHub's advisory is not reviewed yet. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **ARTEX's "Hounded" rebrand is reported.** On 1 December 2026 Microsoft reported an operator who broke into an ISP's Linux servers from a CyberStrikeAI console, then replaced it with a modified ARTEX rebranded as "Hounded". A Go executable built from a module named `hounded`, or a container image named `hounded`, is now an `attack-tool-artex-name` finding (medium, name only). `threat_check` finds ARTEX by the name "Hounded", and the ARTEX and CyberStrikeAI threat entries cite Microsoft's report. See [Attack tools](docs/config-checks.md#attack-tools).
+
+### Changed
+
+- **The Helm charts on Artifact Hub come from a verified publisher.** Both charts (`stackurity` and `stackurity-reporter`) now publish Artifact Hub repository metadata next to the chart, so Artifact Hub shows them as published by Stackurity.
+
+### Fixed
+
+- **Hitting the request limit no longer leaves the dashboard on "Cannot load".** If you open the dashboard after making a great many requests in a minute, it now says so, waits as long as the server asks and loads by itself. You stay signed in. Before, it stopped on an error screen with a Retry button.
+
 ## 0.20.50
 
 ### Security
