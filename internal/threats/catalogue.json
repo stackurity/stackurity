@@ -592,6 +592,51 @@
         }
       ],
       "min_version": "0.20.45"
+    },
+    {
+      "id": "django-cve-2026-132092",
+      "revision": 1,
+      "name": "Django SQL injection in range and in lookups (CVE-2026-132092)",
+      "short_name": "Django CVE-2026-132092",
+      "aliases": [
+        "cve-2026-132092",
+        "ghsa-c7wh-8726-4mmj",
+        "django sql injection"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Django's range and in lookups can be made to run attacker-supplied SQL in queries whose aliases or key transforms contain percent signs (CVE-2026-132092, NVD 9.8; Django rates it high). Django 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4 are affected; older, unsupported series were not evaluated and may also be affected. Django fixed it on 2 December 2026, with six other issues in the same releases, including a high-severity file write through RasterField (CVE-2026-124827). No exploitation is reported. Upgrade to 5.2.20, 6.0.11 or 6.1.4, and move off unsupported series.",
+      "first_seen": "2026-12-02",
+      "published_at": "2026-12-03",
+      "sources": [
+        "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/",
+        "https://docs.djangoproject.com/en/dev/releases/security/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-132092"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-132092"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Python applications and installed packages and reads the django release from their lock files, requirements or site-packages, and your distribution's python-django packages are matched once the distribution publishes its advisory",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for an affected django package",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a Python lock file or requirements file that installs an affected django release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.48"
     }
   ]
 }
