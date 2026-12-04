@@ -274,6 +274,11 @@ export function App() {
       return (
         <div className="center-screen">
           <Loading />
+          {state.waitSeconds ? (
+            <p className="muted" role="status">
+              Too many requests in the last minute. Trying again in {state.waitSeconds} s; you are still signed in.
+            </p>
+          ) : null}
         </div>
       );
     case "error":
