@@ -1711,6 +1711,10 @@ func TestGitLabReconnectRestoresDeletedIntegrations(t *testing.T) {
 	if n := len(glIntegrations(t, e, 1)); n != 0 {
 		t.Fatalf("a sync brought back deleted integrations: %d", n)
 	}
+	// The card counts only the projects being scanned.
+	if c, _ := e.st.GetGitLabConnection(ctx, conn.ID); c.Projects != 0 {
+		t.Fatalf("projects while left out: %d, want 0", c.Projects)
+	}
 
 	_, again := f.connect(t)
 	if again.ID != conn.ID {

@@ -199,7 +199,8 @@ type GitLabConnection struct {
 	ConnectedAt       time.Time  `json:"connected_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
 	LastSync          *time.Time `json:"last_sync"`
-	// Projects scanned through it (not removed).
+	// Projects scanned through it (not removed, and not left out because
+	// their integration was deleted).
 	Projects int64 `json:"projects"`
 	// ProjectID is the Stackurity project its assets are added to (nil:
 	// none, they stay in no project).
@@ -211,7 +212,7 @@ type GitLabConnection struct {
 
 const glConnCols = `c.id, c.group_id, c.group_path, c.group_name, c.credential_kind, c.credential_expires, c.webhook, c.status, c.note,
 	c.connected_by, c.connected_at, c.updated_at, c.last_sync,
-	(SELECT count(*) FROM gitlab_projects p WHERE p.connection_id = c.id AND p.removed_at IS NULL), c.project_id, c.token_id, c.hook_id`
+	(SELECT count(*) FROM gitlab_projects p WHERE p.connection_id = c.id AND p.removed_at IS NULL AND p.integration_id IS NOT NULL), c.project_id, c.token_id, c.hook_id`
 
 // BindGitLabGroup records a group as connected to the context's workspace;
 // a group already connected here is returned as it is (connecting again
