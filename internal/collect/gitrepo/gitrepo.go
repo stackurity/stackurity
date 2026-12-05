@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/stackurity/stackurity/internal/collect/apps"
 	"github.com/stackurity/stackurity/internal/collect/confcheck"
@@ -217,8 +219,29 @@ func (s *Scanner) addHistory(scan *model.LeakScan, h historyResult, inFiles map[
 	}
 	scan.HistoryChecked = h.Complete
 	if !h.Complete {
-		scan.HistoryReason = h.Reason
+		scan.HistoryReason = oneLine(h.Reason, model.MaxFieldLen)
 	}
+}
+
+// oneLine makes a reason that may hold git's output (several lines, colour
+// codes, any length) one line of at most max bytes, as a batch requires:
+// control characters become spaces, runs of spaces one, and the end is cut
+// at a character boundary.
+func oneLine(s string, max int) string {
+	s = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(s, "�"))), " ")
+	if len(s) <= max {
+		return s
+	}
+	cut := max - len("…")
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "…"
 }
 
 func (s *Scanner) gitBin() string {
