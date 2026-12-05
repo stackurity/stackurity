@@ -1,0 +1,3 @@
+### Security
+
+- **PingIDM is identified and matched (CVE-2026-80325, CVE-2026-80326, known exploited).** The agent finds a PingIDM (ForgeRock Identity Management) installation by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`, reports it as `pkg:generic/pingidm` with the release the module names agree on, and matches it against NVD's `pingidentity:pingidm` records. Both CVEs were added to CISA's KEV catalogue on 4 December 2026. An upgrade to 8.1.2, 8.0.3 or 7.5.4 also needs Ping's configuration update, which the release does not show, and every PingIDM row says so. See [Java web applications](docs/compatibility.md#java-web-applications).

@@ -637,6 +637,53 @@
         }
       ],
       "min_version": "0.20.48"
+    },
+    {
+      "id": "pingidm-cve-2026-80325",
+      "revision": 1,
+      "name": "PingIDM script execution and permission bypass (CVE-2026-80325, CVE-2026-80326)",
+      "short_name": "PingIDM CVE-2026-80325",
+      "aliases": [
+        "cve-2026-80325",
+        "cve-2026-80326",
+        "pingidm",
+        "ping identity idm",
+        "forgerock idm",
+        "openidm",
+        "pingidm-secadv202607"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Two flaws in PingIDM (formerly ForgeRock Identity Management) let a signed-in, low-privileged user take control of the server. CVE-2026-80325 (NVD 9.9) abuses policy validation to run scripts on the IDM server. CVE-2026-80326 (8.8) copies managed objects to bypass field-level access controls. CISA added both to its Known Exploited Vulnerabilities catalogue on 4 December 2026, with a due date of 7 December. NVD lists 7.0 to 7.5.3, 8.0 to 8.0.2 and 8.1 to 8.1.1 as affected, and no fix for the 7.3 and 7.4 lines. Upgrade to 8.1.2, 8.0.3 or 7.5.4. Ping says those releases are unaffected by default only as new installations, so an upgraded installation also needs the configuration update in Ping's advisory PingIDM-SECADV202607. Then check for unexpected scripts, policies and changes to managed objects.",
+      "first_seen": "2026-12-04",
+      "published_at": "2026-12-05",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-80325",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-80326",
+        "https://support.pingidentity.com/s/article/PingIDM-SECADV202607",
+        "https://docs.pingidentity.com/pingidm/8/install-guide/chap-install.html"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-80325",
+          "CVE-2026-80326"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PingIDM installations (startup.sh beside bundle/openidm-*.jar, under /opt, /srv, /app and home folders) and reads the release from the names of those JARs; whether Ping's configuration update was applied after an upgrade is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a PingIDM installation at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.52"
     }
   ]
 }
