@@ -437,6 +437,7 @@ vulnerability source lists by name. The host agent finds them in the
 |---|---|---|
 | Apache Roller | `ro.version` in `roller-version.properties`, which Roller loads from its classpath: `WEB-INF/classes` (5.2 and 6.1 releases), or the root of one of its own JARs in `WEB-INF/lib` (`roller-business.jar` in 4.0, `roller-weblogger-business-<version>.jar` in 5.0) | `apache:roller` |
 | GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
+| PingIDM | Not a servlet application: it runs from its own installation directory (`openidm/` from Ping's zip, often renamed), found by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`. The release is the one the names of those JARs agree on | `pingidentity:pingidm` |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -459,7 +460,17 @@ CVE-2026-129242, -129244 and -129245, fixed in 2.27.7, 2.28.6 and 3.0.2): they
 are matched once NVD records their affected versions, and every GeoServer row
 says so until then. GeoServer's own modules and GeoTools in `WEB-INF/lib`
 (`org.geoserver:gs-wfs-core`, `org.geotools:gt-metadata`) are Maven packages,
-matched through the Java stack pack. Other Java web applications (Jenkins,
+matched through the Java stack pack. PingIDM is reported as `pkg:generic/pingidm` (confirmed confidence, with the
+`openidm-*` JAR whose name gave the release) and matched against NVD's
+`pingidentity:pingidm` records, which include CVE-2026-80325 and CVE-2026-80326
+(both in CISA's KEV catalogue since 4 December 2026). **The release alone does
+not show whether those two are fixed:** Ping says 8.1.2, 8.0.3 and 7.5.4 are
+unaffected by default only as new installations, and an installation upgraded
+to them needs the configuration update in Ping's advisory; NVD lists no fix for
+the 7.3 and 7.4 lines. Every PingIDM row says so. JARs naming different
+releases (a half-finished upgrade) leave the release unknown: the application
+gets a `failed` `pingidm:<bundle directory>` coverage item instead of a
+release. Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report

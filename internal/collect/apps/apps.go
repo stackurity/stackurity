@@ -294,6 +294,13 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		s.discoverWebapps(w, dir)
 		return
 	}
+	if depth > 0 && s.pingIDMHome(dir) {
+		// A PingIDM installation (/opt/openidm), which runs from its own
+		// directory and has no manifest (pingidm.go).
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{pingIDMBundle + "/openidm-*.jar"}})
+		return
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -641,6 +648,10 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	javaObs, javaCov := s.javaWebapp(dir, den)
 	add(javaObs)
 	app.Coverage = append(app.Coverage, javaCov...)
+	// A PingIDM installation's release, from its modules' names (pingidm.go).
+	idmObs, idmCov := s.pingIDM(dir, den)
+	add(idmObs)
+	app.Coverage = append(app.Coverage, idmCov...)
 	// Libraries loaded from a CDN or copied into the application, unless a
 	// manifest already reported the same package and version.
 	bundleObs, bundleCov := web.bundleResults()

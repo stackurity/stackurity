@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -209,6 +210,78 @@ func TestEvaluateGeoServer(t *testing.T) {
 	found, rc = eval("2.28.5")
 	if len(found) != 0 || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "CVE-2026-120705") {
 		t.Errorf("2.28.5: %v %+v", keysOf(found), rc)
+	}
+}
+
+// PingIDM rows are matched by their release against NVD's records for
+// pingidentity:pingidm (both CVEs saved from the CVE API on 5 December
+// 2026, both added to KEV on 4 December). NVD's ranges end at the last
+// affected release of each line (versionEndIncluding), and the 7.3 and 7.4
+// lines have no fix; every row says an upgraded installation also needs
+// Ping's configuration update.
+func TestEvaluatePingIDM(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-pingidm.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("pingidm")
+	if p == nil || p.Label != "PingIDM" || p.PurlKey() != "pkg:generic/pingidm" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 2 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	eval := func(v string) (map[string]store.FindingInput, store.RowCoverage) {
+		t.Helper()
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/pingidm",
+			Purl: "pkg:generic/pingidm@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return byKey, rc
+	}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"8.0.2", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"8.1.1", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"7.4.3", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"7.2.2", []string{"CVE-2026-80326"}},
+		{"8.0.3", nil},
+		{"8.1.2", nil},
+		{"7.5.4", nil},
+	} {
+		found, rc := eval(c.version)
+		got := keysOf(found)
+		if !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "configuration update") {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := found["CVE-2026-80325"]; ok && f.Evidence["java_app"] != "pingidm" {
+			t.Errorf("%s: %+v", c.version, f)
+		}
 	}
 }
 
