@@ -6,6 +6,13 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.53
+
+### Fixed
+
+- **A repository scan no longer fails with "leaks.history_reason is over-long or has control characters".** When the Git history scan stopped on a git error, git's multi-line message was sent as the reason and the server refused the whole scan. The reason is now one line within the limit, and the scan's other results are stored as before (#690).
+- **Connecting a GitLab group again brings back its deleted project integrations.** After the integrations of a connected group's projects were deleted under **Integrations → Sources** (for example to connect with another GitLab user), connecting the same group again showed it as connected but left those projects out of **Active integrations** and stopped scanning them. Connecting again now picks up every project in the group, with its existing asset and history; the daily sync still leaves out a project whose integration was deleted until then. The GitLab card's project count now counts only the projects being scanned. See [Connect GitLab](docs/gitlab.md). (#691)
+
 ## 0.20.52
 
 ### Security
