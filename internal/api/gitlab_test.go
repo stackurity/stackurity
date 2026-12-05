@@ -1682,3 +1682,50 @@ func TestGitLabTokenExpiryAndReconnect(t *testing.T) {
 		t.Fatalf("integrations after reconnect: %d", n)
 	}
 }
+
+// Issue #691: the integrations of a connected group's projects deleted (to
+// connect with another GitLab user), then the group connected again. The
+// sync keeps leaving out a project whose integration was deleted, but
+// connecting the group again brings its projects back.
+func TestGitLabReconnectRestoresDeletedIntegrations(t *testing.T) {
+	f := gitlabSetup(t)
+	e := f.e
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	admin, conn := f.connect(t)
+	f.drain(t)
+	before := glIntegrations(t, e, 1)
+	if len(before) != 3 {
+		t.Fatalf("integrations after connect: %+v", before)
+	}
+	shopAsset := *glIntegration(t, e, 1, before["acme/shop"].ID).AssetID
+	for name, in := range before {
+		if code := admin.do("DELETE", "/api/v1/integrations/"+itoa(in.ID), nil, nil); code != 204 {
+			t.Fatalf("delete %s: %d", name, code)
+		}
+	}
+	// The daily sync leaves them out.
+	if err := f.runner.Sync(ctx, conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.drain(t)
+	if n := len(glIntegrations(t, e, 1)); n != 0 {
+		t.Fatalf("a sync brought back deleted integrations: %d", n)
+	}
+
+	_, again := f.connect(t)
+	if again.ID != conn.ID {
+		t.Fatalf("connected again as a new connection: %d (was %d)", again.ID, conn.ID)
+	}
+	f.drain(t)
+	after := glIntegrations(t, e, 1)
+	if len(after) != 3 || after["acme/shop"].ID == 0 || after["acme/blog"].ID == 0 || after["acme/backend/api"].ID == 0 {
+		t.Fatalf("integrations after connecting again: %+v", after)
+	}
+	shop := glIntegration(t, e, 1, after["acme/shop"].ID)
+	if !shop.Enabled || shop.AssetID == nil || *shop.AssetID != shopAsset {
+		t.Fatalf("acme/shop after connecting again: %+v (asset was %d)", shop, shopAsset)
+	}
+	if c, _ := e.st.GetGitLabConnection(ctx, conn.ID); c.Projects != 3 {
+		t.Fatalf("projects: %d", c.Projects)
+	}
+}

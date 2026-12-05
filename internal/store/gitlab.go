@@ -215,7 +215,8 @@ const glConnCols = `c.id, c.group_id, c.group_path, c.group_name, c.credential_k
 
 // BindGitLabGroup records a group as connected to the context's workspace;
 // a group already connected here is returned as it is (connecting again
-// renews its credential). A group connected to another organisation, or
+// renews its credential, and brings back the projects whose integration
+// was deleted). A group connected to another organisation, or
 // one above or below a group connected anywhere, is refused: a project is
 // scanned for one organisation.
 //
@@ -244,6 +245,12 @@ func (s *Store) BindGitLabGroup(ctx context.Context, groupID int64, path, name s
 		// connection.
 		err := tx.QueryRow(ctx, `UPDATE gitlab_connections SET group_path = $2, group_name = $3, updated_at = now() WHERE group_id = $1 RETURNING id`,
 			groupID, clip(path, 255), clip(name, 255)).Scan(&id)
+		if err == nil {
+			// Connecting again is asking for the whole group: projects left
+			// out because someone deleted their integration are forgotten,
+			// so the next sync scans them again (issue #691).
+			_, err = tx.Exec(ctx, `DELETE FROM gitlab_projects WHERE connection_id = $1 AND integration_id IS NULL`, id)
+		}
 		if err == nil && project != nil {
 			_, err = setGitLabProject(ctx, tx, id, *project)
 		}
@@ -661,7 +668,7 @@ type GitLabSyncResult struct {
 // in the group is switched on again, and one no longer in it is removed
 // from scope (its integration is switched off and its asset's issues
 // resolve as removed). A project whose integration someone deleted stays
-// left out.
+// left out until the group is connected again (BindGitLabGroup).
 //
 // TODO: SyncGitHubRepositories (the GitHub App, PR #169) is the same
 // algorithm over its own tables; unify once both are merged.
