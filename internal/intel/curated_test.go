@@ -119,6 +119,16 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.1.4", false, ""},
 		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.1.15", false, ""}, // not evaluated by Django, not matched
 		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@4.2.30", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@4.7.9", true, "4.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@2.0.0", true, "4.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@4.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonaiagents@1.7.2", true, "1.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonaiagents@1.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai-mcp@0.1.4", true, "0.2.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai-mcp@0.2.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.7.0", true, "1.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@4.7.0", false, ""}, // the npm package has its own numbering
 	} {
 		v := byID[c.id]
 		if v == nil {
@@ -165,8 +175,16 @@ func TestCuratedAdvisoriesSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Changed != 1 || !res.Packages[store.PackageRef{BaseEcosystem: "npm", Name: "hfs"}] {
-		t.Errorf("first sync: changed %d, packages %v; want the HFS record alone", res.Changed, res.Packages)
+	// Every curated record naming an npm package, and none of the others.
+	npmRecords := 0
+	for _, v := range vs {
+		if curatedIn(v, "npm") {
+			npmRecords++
+		}
+	}
+	if res.Changed != npmRecords || !res.Packages[store.PackageRef{BaseEcosystem: "npm", Name: "hfs"}] ||
+		res.Packages[store.PackageRef{BaseEcosystem: "PyPI", Name: "monailabel"}] {
+		t.Errorf("first sync: changed %d, packages %v; want the %d npm records, HFS among them", res.Changed, res.Packages, npmRecords)
 	}
 	up.set("/osv/npm/modified_id.csv", "")
 	if res, err := sy.Sync(ctx, "osv:npm"); err != nil || res.Changed != 0 {
