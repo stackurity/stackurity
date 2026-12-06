@@ -6,6 +6,17 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.54
+
+### Security
+
+- **github.com/modelcontextprotocol/go-sdk 1.3.1 → 1.4.1** for [GHSA-89xv-2j6f-qhc8](https://osv.dev/vulnerability/GHSA-89xv-2j6f-qhc8) (GO-2026-4773), [GHSA-q382-vc8q-7jhj](https://osv.dev/vulnerability/GHSA-q382-vc8q-7jhj) (GO-2026-4770) and [GHSA-xw59-hvm2-8pj6](https://osv.dev/vulnerability/GHSA-xw59-hvm2-8pj6) (GO-2026-5771). The module was in the dependency graph only through the Anthropic SDK's own tests and is not compiled into the stackurity binary; raising the minimum removes the vulnerable version from go.sum.
+- **go.opentelemetry.io/otel/sdk 1.44.0 → 1.47.0** (with otel/sdk/metric 1.47.0, matching the rest of the otel modules) for [GHSA-8wmf-6v46-5gfg](https://osv.dev/vulnerability/GHSA-8wmf-6v46-5gfg) (GO-2026-6505) and [GHSA-q7gw-24fr-5p69](https://osv.dev/vulnerability/GHSA-q7gw-24fr-5p69) (GO-2026-6974). Also not compiled into the binary.
+
+### Added
+
+- **Attack tools: AdaptixC2.** Servers, container images and repositories are checked for AdaptixC2, an open-source command-and-control framework. On 5 December 2026 the FBI named it among the open-source remote access tools (RATs) whose traces it asks victims of AI-automated intrusions to report (PSA I-120526-PSA). A Go executable built from its team server module `AdaptixServer` or one of its `adaptix_agent_*` / `adaptix_listener_*` plugin modules, or a `go.mod` declaring one (also `AdaptixServer/go.mod` in a repository), is a high finding (`attack-tool-adaptixc2`); a module or image only named like it is medium (`attack-tool-adaptixc2-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
+
 ## 0.20.53
 
 ### Fixed
