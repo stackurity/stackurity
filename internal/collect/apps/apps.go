@@ -652,6 +652,11 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	idmObs, idmCov := s.pingIDM(dir, den)
 	add(idmObs)
 	app.Coverage = append(app.Coverage, idmCov...)
+	// An OpenMage store's own release, from app/Mage.php, unless its
+	// Composer files gave it (openmage.go).
+	omObs, omCov := s.openMage(dir, app.Observations, den)
+	add(omObs)
+	app.Coverage = append(app.Coverage, omCov...)
 	// Libraries loaded from a CDN or copied into the application, unless a
 	// manifest already reported the same package and version.
 	bundleObs, bundleCov := web.bundleResults()

@@ -774,6 +774,51 @@
         }
       ],
       "min_version": "0.20.54"
+    },
+    {
+      "id": "openmage-ghsa-qjwx-wccq-qmj5",
+      "revision": 1,
+      "name": "OpenMage product media API code execution (GHSA-qjwx-wccq-qmj5)",
+      "short_name": "OpenMage GHSA-qjwx-wccq-qmj5",
+      "aliases": [
+        "ghsa-qjwx-wccq-qmj5",
+        "openmage",
+        "magento-lts",
+        "openmage media api"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "medium",
+      "summary": "In OpenMage LTS (the maintained fork of Magento 1), the legacy product media API's update call (catalog_product_attribute_media.update over SOAP, XML-RPC or JSON-RPC) writes the uploaded content to the path an existing gallery row names without checking it. An API user allowed to update product media who can also get such a row into the database, for example through an unpatched SQL injection, can write a PHP file and run code. OpenMage says the chain was used in the wild against a store running 20.19.1, where a web shell was planted. It has no CVE; OpenMage rates it 6.6 (Moderate). Affected: up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to 21.0.0-beta6. Upgrade to 20.18.6, 20.19.4 or 21.0.0-beta7 (3 December 2026). Until then, block api.php and /api/(soap|v2_soap|xmlrpc|jsonrpc) if the legacy API is unused, or remove Media > Update from API roles; do not let PHP run under media/ (nginx needs its own rule); and look for gallery rows containing '..' in catalog_product_entity_media_gallery.",
+      "first_seen": "2026-12-03",
+      "published_at": "2026-12-06",
+      "sources": [
+        "https://github.com/OpenMage/magento-lts/security/advisories/GHSA-qjwx-wccq-qmj5",
+        "https://gbhackers.com/openmage-magento-zero-day-vulnerability/"
+      ],
+      "detects": {
+        "cves": [
+          "GHSA-qjwx-wccq-qmj5"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PHP applications and reads the OpenMage release from app/Mage.php, or from composer.lock or vendor/composer/installed.json when a project requires openmage/magento-lts; whether the legacy API is reachable is not checked",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for OpenMage stores at an affected release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected openmage/magento-lts release; a repository that is OpenMage's own code is not identified",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.55"
     }
   ]
 }

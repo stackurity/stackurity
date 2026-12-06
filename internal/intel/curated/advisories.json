@@ -159,5 +159,24 @@
       {"type": "ADVISORY", "url": "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-9426-q567-pc36"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145055"}
     ]
+  },
+  {
+    "id": "STACKURITY-GHSA-qjwx-wccq-qmj5",
+    "published": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "aliases": ["GHSA-qjwx-wccq-qmj5"],
+    "summary": "OpenMage: legacy product media API update() writes caller-supplied content to an unchecked path (code execution)",
+    "details": "In OpenMage LTS, the legacy product media API (catalog_product_attribute_media.update over SOAP, SOAP v2, XML-RPC and JSON-RPC) writes the uploaded content to the path of an existing gallery row without checking it, so an API user with Catalog > Product > Media > Update who can also get a traversing gallery row into the database (for example through an unpatched SQL injection) can write a PHP file and run code. OpenMage says the chain was used in the wild against a store running 20.19.1. Fixed in 20.18.6, 20.19.4 and 21.0.0-beta7 (3 Dec 2026). Until upgraded: block api.php and /api/(soap|v2_soap|xmlrpc|jsonrpc) if the legacy API is unused, or remove Media > Update from API roles, and do not run PHP under media/. Curated by Stackurity because the advisory has no CVE and is not yet in the GitHub Advisory Database or OSV.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "openmage/magento-lts"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "20.18.6"}, {"introduced": "20.19.0"}, {"fixed": "20.19.4"}, {"introduced": "21.0.0-beta1"}, {"fixed": "21.0.0-beta7"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/OpenMage/magento-lts/security/advisories/GHSA-qjwx-wccq-qmj5"},
+      {"type": "WEB", "url": "https://gbhackers.com/openmage-magento-zero-day-vulnerability/"}
+    ]
   }
 ]

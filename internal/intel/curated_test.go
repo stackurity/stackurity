@@ -129,6 +129,16 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.7.0", true, "1.8.0"},
 		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.8.0", false, ""},
 		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@4.7.0", false, ""}, // the npm package has its own numbering
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.1", true, "20.19.4"}, // the store exploited in the wild
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.3", true, "20.19.4"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@v20.18.5", true, "20.18.6"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@19.5.3", true, "20.18.6"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta6", true, "21.0.0-beta7"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta1", true, "21.0.0-beta7"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.18.6", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.4", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta7", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {
