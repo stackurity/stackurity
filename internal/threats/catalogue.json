@@ -728,6 +728,52 @@
         }
       ],
       "min_version": "0.20.52"
+    },
+    {
+      "id": "adaptixc2",
+      "revision": 1,
+      "name": "AdaptixC2",
+      "aliases": [
+        "adaptix c2",
+        "adaptix-framework/adaptixc2",
+        "adaptixserver"
+      ],
+      "kind": "attack_tool",
+      "severity": "high",
+      "summary": "AdaptixC2 is an open-source command-and-control framework published as a red team toolkit (github.com/Adaptix-Framework/AdaptixC2): a Go team server (module AdaptixServer, binary adaptixserver) with listener and agent plugins, a Go implant and a Qt operator client. On 5 December 2026 the FBI warned (PSA I-120526-PSA) that actors running AI-automated intrusions against US government and private-sector networks since at least October 2026, notably with ARTEX, and asked victims to report traces of open-source remote access tools (RATs) among them: WISP, vshell and AdaptixC2. It is not a vulnerability: there is nothing to patch. Finding its team server or source on a server, in an image or in a repository you did not put it in means the machine may be steering compromised hosts, or someone installed it without the security team knowing.",
+      "first_seen": "2026-12-05",
+      "published_at": "2026-12-06",
+      "sources": [
+        "https://www.ic3.gov/PSA/2026/PSA261205",
+        "https://github.com/Adaptix-Framework/AdaptixC2"
+      ],
+      "detects": {
+        "config_rules": [
+          "attack-tool-adaptixc2"
+        ],
+        "signal_rules": [
+          "attack-tool-adaptixc2-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server looks for an AdaptixC2 team server or plugin binary (by its Go build record) or a copy of its source installed there",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the AdaptixC2 team server built into them, and for images named like it",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a copy of AdaptixC2's source (a go.mod or AdaptixServer/go.mod declaring its module) or a file that runs an image named like it",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.54"
     }
   ]
 }

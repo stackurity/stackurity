@@ -42,6 +42,12 @@ func TestEmbedded(t *testing.T) {
 		strings.Join(pa.Detects.SignalRules, ",") != "attack-tool-pentagi-name" {
 		t.Errorf("Find(vxcontrol/pentagi) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", pa, ok)
 	}
+	ax, ok := c.Find("AdaptixServer")
+	if !ok || ax.ID != "adaptixc2" || ax.Kind != KindAttackTool ||
+		strings.Join(ax.Detects.ConfigRules, ",") != "attack-tool-adaptixc2" ||
+		strings.Join(ax.Detects.SignalRules, ",") != "attack-tool-adaptixc2-name" {
+		t.Errorf("Find(AdaptixServer) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", ax, ok)
+	}
 	d, ok := c.Find("SA-CORE-2026-017")
 	if !ok || d.ID != "drupal-cve-2026-132165" || d.Kind != KindExploitedVuln || strings.Join(d.Detects.CVEs, ",") != "CVE-2026-132165" {
 		t.Errorf("Find(SA-CORE-2026-017) = %+v, %v", d, ok)

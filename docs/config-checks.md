@@ -74,6 +74,8 @@ The first tool covered is **ARTEX**, an AI-driven attack framework. Its source a
 
 **HexStrike AI** is covered too. It is an open-source MCP server written in Python ([0x4m4/hexstrike-ai](https://github.com/0x4m4/hexstrike-ai)) that lets AI agents run more than 150 offensive security tools on their own. On 30 November 2026 [CISA named it](https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks), with ARTEX, Cairn, PentAGI and Cyber Strike AI, among the agentic offensive frameworks that malicious actors use. It has no Go module and no official image, so a copy of its source is what is found.
 
+**AdaptixC2** is covered too. It is an open-source command-and-control framework ([Adaptix-Framework/AdaptixC2](https://github.com/Adaptix-Framework/AdaptixC2)) with a Go team server and implants. On 5 December 2026 the [FBI named it](https://www.ic3.gov/PSA/2026/PSA261205), with vshell and WISP, among the open-source remote access tools (RATs) whose traces it asks victims of AI-automated intrusions to report. vshell and WISP publish no source or module path to recognise them by, so they are not checked.
+
 A **high** finding rests on evidence that only the tool leaves: the Go module its executable was built from, a `go.mod` that declares that module, the name of a backdoored image, or, for HexStrike AI, its two scripts side by side with the project's header. A file that is only *named* `artex` is not reported. A module or image that is only *named* like the tool is reported as **medium**, because forks rename the module. "Artex" is also an ordinary name, and medium findings never alert.
 
 | Severity | Rule | When |
@@ -87,6 +89,8 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 | medium | `attack-tool-pentagi-name` | A Go module or a container image only named `pentagi`, including the project's own `vxcontrol/pentagi` image by name: the server binary inside a scanned image is the high finding. |
 | high | `attack-tool-hexstrike` | A folder holding both `hexstrike_server.py` and `hexstrike_mcp.py`, where `hexstrike_server.py` carries the project's "HexStrike AI" header: a copy of its source (a clone or a fork). On a server, the folders listed below; in a repository, its root. The files are read, never run. |
 | medium | `attack-tool-hexstrike-name` | A container image only named `hexstrike-ai` or `hexstrike` (for example `acme/hexstrike-ai`). The project publishes no image of its own. |
+| high | `attack-tool-adaptixc2` | A Go executable whose build record names an AdaptixC2 module: the team server's `AdaptixServer` (its binary is `adaptixserver`) or an extender's `adaptix_agent_beacon`, `adaptix_agent_gopher`, `adaptix_listener_beacon_http`, `adaptix_listener_beacon_smb`, `adaptix_listener_beacon_tcp` or `adaptix_listener_gopher_tcp`. Also a `go.mod` declaring one, meaning a copy of its source (in a repository, at the root or in `AdaptixServer/`). The record is read; the binary is never run. The Go implant's own module is named `gopher`, which other projects share, so it is not used. |
+| medium | `attack-tool-adaptixc2-name` | A Go module only named `adaptixc2`, or a container image named `adaptixc2` or `adaptixserver`. The project publishes no image of its own. |
 
 **On a server**, the agent looks in:
 
