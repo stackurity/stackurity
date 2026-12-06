@@ -65,6 +65,14 @@ const (
 	// RuleAttackToolHexStrikeName: a container image only named like
 	// HexStrike AI.
 	RuleAttackToolHexStrikeName = "attack-tool-hexstrike-name"
+	// RuleAttackToolAdaptixC2: AdaptixC2, an open-source command-and-control
+	// framework, found as a team server or listener/agent plugin binary, or
+	// a copy of its source. The FBI named it among the open-source C2
+	// tools used in AI-automated intrusions (PSA I-120526-PSA, 5 Dec 2026).
+	RuleAttackToolAdaptixC2 = "attack-tool-adaptixc2"
+	// RuleAttackToolAdaptixC2Name: a Go module or container image only
+	// named like AdaptixC2.
+	RuleAttackToolAdaptixC2Name = "attack-tool-adaptixc2-name"
 )
 
 // AttackToolsDoc is the how-to every attack tool finding links to.
@@ -151,6 +159,25 @@ var attackTools = []attackTool{{
 	about: "HexStrike AI is an MCP server (published as a penetration testing tool) that lets AI agents run more " +
 		"than 150 offensive security tools on their own; CISA named it on 30 Nov 2026 among the agentic offensive " +
 		"frameworks that malicious actors use to find and exploit weaknesses faster.",
+}, {
+	name:     "AdaptixC2",
+	rule:     RuleAttackToolAdaptixC2,
+	nameRule: RuleAttackToolAdaptixC2Name,
+	// github.com/Adaptix-Framework/AdaptixC2: the team server's
+	// AdaptixServer/go.mod declares the bare module "AdaptixServer" (its
+	// binary is adaptixserver), and the extenders under
+	// AdaptixServer/extenders declare adaptix_agent_* and
+	// adaptix_listener_* modules. The Go implant's own module is "gopher",
+	// and one listener's is beacon_listener_dns: too ordinary to be
+	// evidence, so they are not listed. No official image.
+	modules: []string{"adaptixserver", "adaptix_agent_beacon", "adaptix_agent_gopher",
+		"adaptix_listener_beacon_http", "adaptix_listener_beacon_smb", "adaptix_listener_beacon_tcp",
+		"adaptix_listener_gopher_tcp"},
+	names:  []string{"adaptixc2"},
+	images: []string{"adaptixc2", "adaptixserver"},
+	about: "AdaptixC2 is an open-source command-and-control framework (published as a red team toolkit) whose team " +
+		"server steers implants on compromised machines; on 5 Dec 2026 the FBI named it among the open-source remote access " +
+		"tools whose traces victims of AI-automated intrusions should report.",
 }}
 
 // checkoutAttackTool grades a directory by the files in it: a copy of a
@@ -340,7 +367,8 @@ func sourceAttackTool(display string, goMod []byte) (model.ConfigFinding, bool) 
 			"then dismiss this finding with a note."), true
 }
 
-// repoAttackTools reads a checkout's go.mod (and backend/go.mod) and the
+// repoAttackTools reads a checkout's go.mod (and backend/go.mod and
+// AdaptixServer/go.mod) and the
 // image references in its Dockerfile and Compose files.
 func repoAttackTools(dir string) []model.ConfigFinding {
 	var out []model.ConfigFinding
@@ -356,8 +384,9 @@ func repoAttackTools(dir string) []model.ConfigFinding {
 		return data
 	}
 	// backend/go.mod: PentAGI keeps its Go server there, under a web
-	// frontend at the root.
-	for _, rel := range []string{"go.mod", "backend/go.mod"} {
+	// frontend at the root; AdaptixC2 keeps its team server in
+	// AdaptixServer/, beside its Qt client.
+	for _, rel := range []string{"go.mod", "backend/go.mod", "AdaptixServer/go.mod"} {
 		if data := read(rel); data != nil {
 			if f, ok := sourceAttackTool(rel, data); ok {
 				out = append(out, f)

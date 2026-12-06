@@ -57,7 +57,8 @@ func RuleDoc(rule string) string {
 		return pinDoc
 	case RulePRTargetCheckout:
 		return "https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/"
-	case RuleAttackToolArtex, RuleAttackToolArtexBackdoor, RuleAttackToolCyberStrikeAI, RuleAttackToolPentAGI, RuleAttackToolHexStrike:
+	case RuleAttackToolArtex, RuleAttackToolArtexBackdoor, RuleAttackToolCyberStrikeAI, RuleAttackToolPentAGI, RuleAttackToolHexStrike,
+		RuleAttackToolAdaptixC2:
 		return AttackToolsDoc
 	case RuleKernelSCTP, RuleKernelNFSD:
 		return KernelModulesDoc
