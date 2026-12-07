@@ -819,6 +819,54 @@
         }
       ],
       "min_version": "0.20.55"
+    },
+    {
+      "id": "spip-cve-2026-77806",
+      "revision": 1,
+      "name": "SPIP unauthenticated code execution (CVE-2026-77647, CVE-2026-77806)",
+      "short_name": "SPIP CVE-2026-77806",
+      "aliases": [
+        "cve-2026-77647",
+        "cve-2026-77806",
+        "spip",
+        "x-spip-filtre"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Two flaws in SPIP, the content management system, let an unauthenticated attacker run code on the server (CVSS 9.8 each). CVE-2026-77647 comes from SPIP's incorrect detection of <?php blocks and var_export's handling of some values; SPIP calls it a universal pre-authentication code execution flaw affecting all SPIP versions and fixed it in 4.4.20 on 17 August 2026. CVE-2026-77806 is code injection through the X-Spip-Filtre HTTP request header, which analyse_resultat_skel mishandles; it affects 4.4.20 and was fixed in 4.4.21 on 20 August 2026. NVD says both were exploited in the wild in August 2026, and a Metasploit module exists for CVE-2026-77806. Affected: every SPIP release before 4.4.21, including the 3.x and 4.0 to 4.3 lines. Upgrade to 4.4.21 or later; the latest release is 4.4.33 (3 December 2026), so upgrade to that.",
+      "first_seen": "2026-08-17",
+      "published_at": "2026-12-07",
+      "sources": [
+        "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-20.html",
+        "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-21.html",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-77647",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-77806"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-77647",
+          "CVE-2026-77806"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PHP sites and reads the SPIP release from ecrire/inc_version.php, or the spip/ecrire release from composer.lock or vendor/composer/installed.json, which SPIP 4.4's archive ships; whether the site is reachable from the internet is not checked",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for SPIP sites at an affected release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected spip/ecrire release (SPIP 4.4); a repository holding an older SPIP's own code is not identified",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.55"
     }
   ]
 }

@@ -657,6 +657,11 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	omObs, omCov := s.openMage(dir, app.Observations, den)
 	add(omObs)
 	app.Coverage = append(app.Coverage, omCov...)
+	// A SPIP site's own release, from ecrire/inc_version.php, unless its
+	// Composer files gave it (spip.go).
+	spipObs, spipCov := s.spip(dir, app.Observations, den)
+	add(spipObs)
+	app.Coverage = append(app.Coverage, spipCov...)
 	// Libraries loaded from a CDN or copied into the application, unless a
 	// manifest already reported the same package and version.
 	bundleObs, bundleCov := web.bundleResults()
