@@ -819,6 +819,47 @@
         }
       ],
       "min_version": "0.20.55"
+    },
+    {
+      "id": "metabase-cve-2026-72898",
+      "revision": 1,
+      "name": "Metabase unauthenticated SQL injection in password reset (CVE-2026-72898)",
+      "short_name": "Metabase CVE-2026-72898",
+      "aliases": [
+        "cve-2026-72898",
+        "ghsa-vwf4-m7j8-wcjf",
+        "metabase"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Anyone who can reach a Metabase server can inject SQL through /api/session/reset_password without signing in and take over Metabase as an administrator, and with it the databases it is connected to (CVSS 10). Metabase confirmed active exploitation, and CISA added it to its Known Exploited Vulnerabilities catalogue on 11 August 2026. Affected: open-source Metabase 0.58.0 to 0.58.23, 0.59.0 to 0.59.20, 0.60.0 to 0.60.16, 0.61.0 to 0.61.10, 0.62.0 to 0.62.8 and 0.63.0 to 0.63.4, and Metabase Enterprise at the same numbers starting 1. instead of 0. Upgrade to 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 or 0.63.5 (Enterprise 1.58.24, 1.59.21, 1.60.17, 1.61.11, 1.62.9 or 1.63.5). Until you can, block /api/session/reset_password at the proxy in front of Metabase. After upgrading, revoke all sessions and rotate the credentials of every database Metabase connects to.",
+      "first_seen": "2026-08-06",
+      "published_at": "2026-12-07",
+      "sources": [
+        "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-72898",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "https://www.metabase.com/blog/security-update"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-72898"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Metabase's metabase.jar (in /app as the official images have it, or in a folder under /opt, /srv, /app and home folders) and reads the release from version.properties inside it, without running it; whether a proxy blocks /api/session/reset_password is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), such as metabase/metabase and metabase/metabase-enterprise, are checked for a Metabase jar at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.55"
     }
   ]
 }

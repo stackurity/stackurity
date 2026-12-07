@@ -301,6 +301,15 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		w.out = append(w.out, Discovered{Dir: dir, By: []string{pingIDMBundle + "/openidm-*.jar"}})
 		return
 	}
+	if (depth > 0 || base == "/app") && s.metabaseHome(dir) {
+		// Metabase's jar (/opt/metabase/metabase.jar, or /app/metabase.jar
+		// in the official image), which has no manifest (metabase.go). A
+		// jar directly in another base (/opt/metabase.jar) is not taken, so
+		// that the base's other applications are still found.
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{metabaseJar}})
+		return
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -652,6 +661,10 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	idmObs, idmCov := s.pingIDM(dir, den)
 	add(idmObs)
 	app.Coverage = append(app.Coverage, idmCov...)
+	// Metabase's release, from version.properties in its jar (metabase.go).
+	mbObs, mbCov := s.metabase(dir, den)
+	add(mbObs)
+	app.Coverage = append(app.Coverage, mbCov...)
 	// An OpenMage store's own release, from app/Mage.php, unless its
 	// Composer files gave it (openmage.go).
 	omObs, omCov := s.openMage(dir, app.Observations, den)
