@@ -851,11 +851,20 @@ var betaTagged = regexp.MustCompile(`(?i)[a-z0-9_:.@-]*beta[a-z0-9_:.@-]*`)
 // Project Beta.
 var generatedSecret = regexp.MustCompile(`\b(?:sess|stk[acrsx]?|inv|enr|slk)_[a-z2-7]{8}(?:[a-z2-7]{44})?\b`)
 
-// withoutBetaEchoes drops from resp the secrets the server generated and the
-// words naming Beta that the caller itself sent (a search term, a path), as
-// whole words only: echoing "beta" does not hide "host-beta".
+// betaRelease matches a software version whose pre-release tag is a beta
+// ("21.0.0-beta7", "3.0.0.beta1", "2.0~beta"): the threat catalogue and
+// advisories name such releases for every organisation, and they say
+// nothing about Project Beta. The sweep failed on the OpenMage entry,
+// which names its fixed 21.0.0-beta7.
+var betaRelease = regexp.MustCompile(`(?i)\b\d+(?:\.\d+)+[-.~]beta\d*\b`)
+
+// withoutBetaEchoes drops from resp the secrets the server generated, the
+// beta releases of software, and the words naming Beta that the caller
+// itself sent (a search term, a path), as whole words only: echoing "beta"
+// does not hide "host-beta".
 func withoutBetaEchoes(resp string, sent ...string) string {
 	resp = generatedSecret.ReplaceAllString(resp, "")
+	resp = betaRelease.ReplaceAllString(resp, "")
 	for _, s := range sent {
 		for _, m := range betaTagged.FindAllString(s, -1) {
 			word := regexp.MustCompile(`(?i)(^|[^a-z0-9_:.@-])` + regexp.QuoteMeta(m) + `($|[^a-z0-9_:.@-])`)
@@ -887,6 +896,29 @@ func TestWithoutBetaEchoesSecrets(t *testing.T) {
 			if !leaks(resp[:len(resp)-1] + "," + leak + "}") {
 				t.Errorf("%s: %s hidden by the secret filter", kind, leak)
 			}
+		}
+	}
+}
+
+// TestWithoutBetaEchoesReleases: a beta release named in shared data (the
+// threat catalogue) is not a leak, and Beta's own names still are, also
+// next to a version.
+func TestWithoutBetaEchoesReleases(t *testing.T) {
+	leaks := func(resp string) bool { return strings.Contains(strings.ToLower(withoutBetaEchoes(resp)), "beta") }
+	for _, ok := range []string{
+		`{"summary":"Affected: 21.0.0-beta1 to 21.0.0-beta6. Upgrade to 21.0.0-beta7."}`,
+		`{"version":"3.0.0.beta1"}`, `{"version":"2.0~beta"}`, `{"version":"2.0-BETA2"}`,
+	} {
+		if leaks(ok) {
+			t.Errorf("beta release taken for a leak: %s", ok)
+		}
+	}
+	for _, leak := range []string{
+		`{"name":"Project Beta"}`, `{"name":"beta-asset"}`, `{"name":"beta-private-lib","version":"1.0.0"}`,
+		`{"path":"/srv/beta-1.2.3"}`, `{"summary":"21.0.0-beta7 on host-beta"}`, `{"version":"beta6"}`,
+	} {
+		if !leaks(leak) {
+			t.Errorf("%s hidden by the release filter", leak)
 		}
 	}
 }
