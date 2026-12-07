@@ -285,6 +285,81 @@ func TestEvaluatePingIDM(t *testing.T) {
 	}
 }
 
+// Metabase rows are matched by their release against NVD's records for
+// metabase:metabase (CVE-2026-72898 saved from the CVE API on 7 December
+// 2026, in KEV since 11 August). NVD gives the open-source ranges (0.x)
+// with sw_edition "-" and the Enterprise ones (1.x) with sw_edition
+// "enterprise": the catalogue's second CPE reads the latter, so both
+// editions match, each only in its own numbering, and a fixed release of
+// either does not.
+func TestEvaluateMetabase(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-metabase.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("metabase")
+	if p == nil || p.Label != "Metabase" || p.PurlKey() != "pkg:generic/metabase" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		if n := len(v.Affected[0].Ranges); n != 12 {
+			t.Errorf("%s: %d ranges, want 6 open-source and 6 Enterprise", w.CVE.ID, n)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 1 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	eval := func(v string) (map[string]store.FindingInput, store.RowCoverage) {
+		t.Helper()
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/metabase",
+			Purl: "pkg:generic/metabase@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return byKey, rc
+	}
+	hit := []string{"CVE-2026-72898"}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"0.58.0", hit}, {"0.58.23", hit}, {"0.59.20", hit}, {"0.60.16", hit}, {"0.61.10", hit}, {"0.62.8", hit}, {"0.63.4", hit},
+		{"1.58.0", hit}, {"1.59.20", hit}, {"1.60.16", hit}, {"1.61.10", hit}, {"1.62.8", hit}, {"1.63.4", hit},
+		{"0.58.24", nil}, {"0.59.21", nil}, {"0.60.17", nil}, {"0.61.11", nil}, {"0.62.9", nil}, {"0.63.5", nil},
+		{"1.58.24", nil}, {"1.59.21", nil}, {"1.60.17", nil}, {"1.61.11", nil}, {"1.62.9", nil}, {"1.63.5", nil},
+		{"0.57.12", nil}, {"1.57.12", nil}, {"0.64.0", nil}, {"1.64.0", nil},
+	} {
+		found, rc := eval(c.version)
+		got := keysOf(found)
+		if !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "reset_password") {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := found["CVE-2026-72898"]; ok && f.Evidence["java_app"] != "metabase" {
+			t.Errorf("%s: %+v", c.version, f)
+		}
+	}
+}
+
 // The curated record for Apache Roller CVE-2026-134176 (critical, published
 // 2 December 2026 before NVD had any record) is stored with the Java web
 // application feed for a deployed Roller only, never with an OSV feed, and

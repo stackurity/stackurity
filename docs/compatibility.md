@@ -439,6 +439,7 @@ vulnerability source lists by name. The host agent finds them in the
 | Apache Roller | `ro.version` in `roller-version.properties`, which Roller loads from its classpath: `WEB-INF/classes` (5.2 and 6.1 releases), or the root of one of its own JARs in `WEB-INF/lib` (`roller-business.jar` in 4.0, `roller-weblogger-business-<version>.jar` in 5.0) | `apache:roller` |
 | GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
 | PingIDM | Not a servlet application: it runs from its own installation directory (`openidm/` from Ping's zip, often renamed), found by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`. The release is the one the names of those JARs agree on | `pingidentity:pingidm` |
+| Metabase | Not a servlet application: it runs as one uberjar, `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images), found in any directory the walk reaches. The release is `tag=` in `version.properties` at the root of the jar (`v0.63.5` open source, `v1.63.5` Enterprise) | `metabase:metabase` (sw_edition `-` and `enterprise`) |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -471,7 +472,20 @@ to them needs the configuration update in Ping's advisory; NVD lists no fix for
 the 7.3 and 7.4 lines. Every PingIDM row says so. JARs naming different
 releases (a half-finished upgrade) leave the release unknown: the application
 gets a `failed` `pingidm:<bundle directory>` coverage item instead of a
-release. Other Java web applications (Jenkins,
+release. Metabase is reported as `pkg:generic/metabase` (confirmed confidence,
+with the jar it was read from) and matched against NVD's `metabase:metabase`
+records, which include CVE-2026-72898 (unauthenticated SQL injection through
+`/api/session/reset_password`, in CISA's KEV catalogue since 11 August 2026).
+NVD gives the open-source ranges (0.x) with sw_edition `-` and the Enterprise
+ones (1.x) with sw_edition `enterprise`; both are read, and as the two editions
+are numbered apart, each release matches only its own edition's ranges. The
+jar is read as data and never run: it holds about 300,000 entries, so only its
+central directory is streamed (at most 2,000,000 entries) and only
+`version.properties` (at most 64 KiB) is decompressed. Whether a proxy blocks
+`/api/session/reset_password` (Metabase's workaround) is not read, and every
+Metabase row says so. A jar whose `version.properties` is missing, unreadable
+or names no release (`vUNKNOWN`, a pre-release such as `v0.64.0-RC1`) gets a
+`failed` `metabase:<jar>` coverage item instead of a release. Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report
