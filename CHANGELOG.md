@@ -6,6 +6,14 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.55
+
+### Security
+
+- **Metabase is identified and matched (CVE-2026-72898, known exploited).** The agent finds Metabase's `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images, or any directory the walk reaches), reads the release from `tag=` in the `version.properties` at the jar's root without running it, reports it as `pkg:generic/metabase` and matches it against NVD's `metabase:metabase` records, open-source 0.x and Enterprise 1.x alike. CVE-2026-72898, an unauthenticated SQL injection through `/api/session/reset_password` that gives administrator access, was added to CISA's KEV catalogue on 11 August 2026; it is fixed in 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 and 0.63.5 (Enterprise 1.x at the same numbers). A jar whose release cannot be read is a `failed` coverage item, never a release. See [Java web applications](docs/compatibility.md#java-web-applications).
+- **OpenMage stores are identified and GHSA-qjwx-wccq-qmj5 is matched.** OpenMage fixed a code execution flaw in its legacy product media API on 3 December 2026 (GHSA-qjwx-wccq-qmj5, no CVE) and says it was used in the wild against a store running 20.19.1. A store deployed from OpenMage's own repository or release archive was not identified, because its release is in no Composer file. The agent and image scans now read it from `app/Mage.php` and report it as `pkg:composer/openmage/magento-lts`, and a curated record matches up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to beta6 (fixed in 20.18.6, 20.19.4 and 21.0.0-beta7), because the advisory is not yet in GitHub's reviewed database or OSV. A threat notice says what to block until the upgrade. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **Syft 1.57.0 → 1.57.2** (the SBOM tool built from source into the image as `/usr/local/bin/syft`) for [GHSA-q7gw-24fr-5p69](https://osv.dev/vulnerability/GHSA-q7gw-24fr-5p69) (CVE-2026-128085, Medium): Syft 1.57.2 builds with go.opentelemetry.io/otel/sdk and otel/trace 1.47.0 (was 1.46.0). The stackurity binary already had the fix from the 2026-12-06 security update; this removes the last copy from the image. Syft 1.57.2 also carries golang.org/x/net 0.62.0 and github.com/andybalholm/brotli 1.2.8, so their overrides are dropped from the Dockerfile's `SYFT_DEPS`; the module versions in the binary are unchanged.
+
 ## 0.20.54
 
 ### Security

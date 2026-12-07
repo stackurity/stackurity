@@ -1,3 +1,0 @@
-### Security
-
-- **Syft 1.57.0 → 1.57.2** (the SBOM tool built from source into the image as `/usr/local/bin/syft`) for [GHSA-q7gw-24fr-5p69](https://osv.dev/vulnerability/GHSA-q7gw-24fr-5p69) (CVE-2026-128085, Medium): Syft 1.57.2 builds with go.opentelemetry.io/otel/sdk and otel/trace 1.47.0 (was 1.46.0). The stackurity binary already had the fix from the 2026-12-06 security update; this removes the last copy from the image. Syft 1.57.2 also carries golang.org/x/net 0.62.0 and github.com/andybalholm/brotli 1.2.8, so their overrides are dropped from the Dockerfile's `SYFT_DEPS`; the module versions in the binary are unchanged.
