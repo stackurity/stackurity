@@ -3,14 +3,17 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/package-url/packageurl-go"
 
 	"github.com/stackurity/stackurity/internal/tenant"
@@ -157,6 +160,10 @@ type SearchResults struct {
 	Members         []SearchMember    `json:"members"`
 	// More names the groups that had more matches than the limit.
 	More map[string]bool `json:"more"`
+	// Incomplete names the groups that ran out of time and are empty for
+	// that reason (not because nothing matched); "summary" when the counts
+	// did. The other groups are complete.
+	Incomplete []string `json:"incomplete"`
 	// Summary counts every match, not only the ones returned; only when
 	// asked for (the results page, not the dropdown).
 	Summary *SearchSummary `json:"summary,omitempty"`
@@ -237,47 +244,102 @@ func (s *Store) SearchWith(ctx context.Context, query string, opt SearchOptions)
 		limit = searchDefault
 	}
 	limit = min(limit, SearchMaxLimit)
-	res := &SearchResults{Query: q, Vulnerabilities: []SearchVuln{}, Findings: []SearchFinding{}, Assets: []SearchAsset{},
-		Components: []SearchComponent{}, Teams: []SearchTeam{}, Members: []SearchMember{}, More: map[string]bool{}}
+	res := &SearchResults{Query: q, More: map[string]bool{}}
 	err = pgx.BeginTxFunc(ctx, s.Pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = '5s'`); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT set_config('statement_timeout', $1, true)`,
+			strconv.FormatInt(searchStatementTimeout.Milliseconds(), 10)); err != nil {
 			return err
 		}
-		var more bool
-		if res.Vulnerabilities, more, err = searchVulns(ctx, tx, q, limit); err != nil {
-			return fmt.Errorf("vulnerabilities: %w", err)
+		began := time.Now()
+		// section runs one group in a savepoint. A group that runs out of
+		// time is left empty and named in Incomplete, and the others still
+		// answer: one slow group never fails the whole search. Once the
+		// search has used its budget, the groups not yet run are skipped
+		// (and named) the same way.
+		section := func(name string, run func(pgx.Tx) (bool, error)) error {
+			if time.Since(began) > searchBudget {
+				res.Incomplete = append(res.Incomplete, name)
+				return nil
+			}
+			sp, err := tx.Begin(ctx)
+			if err != nil {
+				return err
+			}
+			if searchBeforeGroup != nil {
+				if err := searchBeforeGroup(ctx, name, sp); err != nil {
+					_ = sp.Rollback(ctx)
+					if isStatementTimeout(err) {
+						res.Incomplete = append(res.Incomplete, name)
+						return nil
+					}
+					return err
+				}
+			}
+			more, err := run(sp)
+			if err != nil {
+				_ = sp.Rollback(ctx)
+				if ctx.Err() == nil && isStatementTimeout(err) {
+					res.Incomplete = append(res.Incomplete, name)
+					return nil
+				}
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			if name != "summary" {
+				res.More[name] = more
+			}
+			return sp.Commit(ctx)
 		}
-		res.More["vulnerabilities"] = more
-		if res.Findings, more, err = searchFindingTitles(ctx, tx, q, limit, res.Vulnerabilities); err != nil {
-			return fmt.Errorf("findings: %w", err)
+		var err error
+		if err = section("vulnerabilities", func(tx pgx.Tx) (more bool, err error) {
+			res.Vulnerabilities, more, err = searchVulns(ctx, tx, q, limit)
+			return more, err
+		}); err != nil {
+			return err
 		}
-		res.More["findings"] = more
-		if res.Assets, more, err = searchAssets(ctx, tx, q, limit); err != nil {
-			return fmt.Errorf("assets: %w", err)
+		if err = section("findings", func(tx pgx.Tx) (more bool, err error) {
+			res.Findings, more, err = searchFindingTitles(ctx, tx, q, limit, res.Vulnerabilities)
+			return more, err
+		}); err != nil {
+			return err
 		}
-		res.More["assets"] = more
-		if res.Components, more, err = searchComponents(ctx, tx, q, limit); err != nil {
-			return fmt.Errorf("components: %w", err)
+		if err = section("assets", func(tx pgx.Tx) (more bool, err error) {
+			res.Assets, more, err = searchAssets(ctx, tx, q, limit)
+			return more, err
+		}); err != nil {
+			return err
 		}
-		res.More["components"] = more
+		if err = section("components", func(tx pgx.Tx) (more bool, err error) {
+			res.Components, more, err = searchComponents(ctx, tx, q, limit)
+			return more, err
+		}); err != nil {
+			return err
+		}
 		// Teams and people belong to the organisation: a member with
 		// project access only finds neither.
 		narrowedToMember := tenant.Member(ctx) > 0 || opt.ProjectOnly
 		if !narrowedToMember {
-			if res.Teams, more, err = searchTeams(ctx, tx, q, limit); err != nil {
-				return fmt.Errorf("teams: %w", err)
+			if err = section("teams", func(tx pgx.Tx) (more bool, err error) {
+				res.Teams, more, err = searchTeams(ctx, tx, q, limit)
+				return more, err
+			}); err != nil {
+				return err
 			}
-			res.More["teams"] = more
 		}
 		if opt.Members && !narrowedToMember {
-			if res.Members, more, err = searchMembers(ctx, tx, q, limit); err != nil {
-				return fmt.Errorf("members: %w", err)
+			if err = section("members", func(tx pgx.Tx) (more bool, err error) {
+				res.Members, more, err = searchMembers(ctx, tx, q, limit)
+				return more, err
+			}); err != nil {
+				return err
 			}
-			res.More["members"] = more
 		}
 		if opt.Summary {
-			if res.Summary, err = searchSummary(ctx, tx, q); err != nil {
-				return fmt.Errorf("summary: %w", err)
+			if err = section("summary", func(tx pgx.Tx) (bool, error) {
+				var err error
+				res.Summary, err = searchSummary(ctx, tx, q)
+				return false, err
+			}); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -285,7 +347,57 @@ func (s *Store) SearchWith(ctx context.Context, query string, opt SearchOptions)
 	if err != nil {
 		return nil, err
 	}
+	res.emptyGroups()
 	return res, nil
+}
+
+// searchStatementTimeout bounds each statement of a search and searchBudget
+// the whole search (checked between groups); variables for tests.
+var (
+	searchStatementTimeout = 3 * time.Second
+	searchBudget           = 6 * time.Second
+	// searchBeforeGroup, for tests, runs in a group's savepoint before it.
+	searchBeforeGroup func(ctx context.Context, group string, tx pgx.Tx) error
+)
+
+// searchCandidates is how many matching keys (or titles) a group reads the
+// details of: a few more than it shows, so severity still orders those
+// with the same number of open findings.
+func searchCandidates(limit int) int {
+	return min(4*(limit+1), 200)
+}
+
+// isStatementTimeout reports whether err is PostgreSQL cancelling a
+// statement (statement_timeout).
+func isStatementTimeout(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "57014"
+}
+
+// emptyGroups turns groups left unset (skipped, or a group that ran out of
+// time) into empty lists, so every group is a list in the answer.
+func (r *SearchResults) emptyGroups() {
+	if r.Vulnerabilities == nil {
+		r.Vulnerabilities = []SearchVuln{}
+	}
+	if r.Findings == nil {
+		r.Findings = []SearchFinding{}
+	}
+	if r.Assets == nil {
+		r.Assets = []SearchAsset{}
+	}
+	if r.Components == nil {
+		r.Components = []SearchComponent{}
+	}
+	if r.Teams == nil {
+		r.Teams = []SearchTeam{}
+	}
+	if r.Members == nil {
+		r.Members = []SearchMember{}
+	}
+	if r.Incomplete == nil {
+		r.Incomplete = []string{}
+	}
 }
 
 // patterns returns the lower-cased query and escaped ILIKE patterns for a
@@ -376,24 +488,32 @@ func searchVulns(ctx context.Context, tx pgx.Tx, q string, limit int) ([]SearchV
 
 	// The workspace's findings for those keys, or keys containing the query.
 	_, prefix, like := patterns(q)
-	rows, err = tx.Query(ctx, `WITH m AS (
-		SELECT f.key, min(f.kind) AS kind, COALESCE(max(f.title), '') AS title,
-		  max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
-		  max(f.score) AS score, bool_or(COALESCE((f.evidence->>'known_exploited')::boolean, false)) AS kev,
+	// Two steps, so a substring match never reads the findings themselves
+	// (a workspace may hold hundreds of thousands): the matching keys and
+	// their counts come from an index-only scan of findings_search_keys
+	// (migration 0131; ILIKE cannot use an index condition under row-level
+	// security, but it can filter the index's own columns), then the details
+	// of those few keys by key (findings_key).
+	rows, err = tx.Query(ctx, `WITH c AS (
+		SELECT f.key, CASE WHEN f.key = ANY($1) THEN 0 WHEN f.key ILIKE $2 THEN 1 ELSE 2 END AS rank,
 		  count(*) FILTER (WHERE f.status = 'open') AS open, count(*) FILTER (WHERE f.status = 'resolved') AS resolved,
 		  count(DISTINCT f.asset_id) FILTER (WHERE f.status = 'open') AS assets
 		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
 		WHERE f.key = ANY($1) OR f.key ILIKE $3
-		GROUP BY f.key)
-		SELECT m.key, m.kind, CASE WHEN m.key = ANY($1) THEN 0 WHEN m.key ILIKE $2 THEN 1 ELSE 2 END AS rank,
-		  m.title, m.sev, m.score, m.kev, m.open, m.resolved, m.assets,
+		GROUP BY f.key ORDER BY 2, 3 DESC, 1 LIMIT $6)
+		SELECT c.key, d.kind, c.rank, d.title, d.sev, d.score, d.kev, c.open, c.resolved, c.assets,
 		  COALESCE((SELECT json_agg(json_build_object('id', x.id, 'name', x.name)) FROM (
 		    SELECT a.id, a.name FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
-		    WHERE f.key = m.key GROUP BY a.id, a.name ORDER BY bool_or(f.status = 'open') DESC, a.name, a.id LIMIT $5) x), '[]'),
+		    WHERE f.key = c.key GROUP BY a.id, a.name ORDER BY bool_or(f.status = 'open') DESC, a.name, a.id LIMIT $5) x), '[]'),
 		  COALESCE((SELECT array_agg(y.n ORDER BY y.n) FROM (
-		    SELECT DISTINCT CASE WHEN c.namespace = '' THEN c.name ELSE c.namespace || '/' || c.name END AS n
-		    FROM findings f JOIN components c ON c.id = f.component_id WHERE f.key = m.key ORDER BY 1 LIMIT $5) y), '{}')
-		FROM m ORDER BY rank, m.open DESC, m.sev DESC, m.key LIMIT $4`, keys, prefix, like, limit+1, searchSampleLimit)
+		    SELECT DISTINCT CASE WHEN c2.namespace = '' THEN c2.name ELSE c2.namespace || '/' || c2.name END AS n
+		    FROM findings f JOIN components c2 ON c2.id = f.component_id WHERE f.key = c.key ORDER BY 1 LIMIT $5) y), '{}')
+		FROM c CROSS JOIN LATERAL (
+		  SELECT min(f.kind) AS kind, COALESCE(max(f.title), '') AS title,
+		    max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
+		    max(f.score) AS score, bool_or(COALESCE((f.evidence->>'known_exploited')::boolean, false)) AS kev
+		  FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL WHERE f.key = c.key) d
+		ORDER BY c.rank, c.open DESC, d.sev DESC, c.key LIMIT $4`, keys, prefix, like, limit+1, searchSampleLimit, searchCandidates(limit))
 	if err != nil {
 		return nil, false, err
 	}
@@ -695,19 +815,26 @@ func searchFindingTitles(ctx context.Context, tx pgx.Tx, q string, limit int, sh
 		skip = append(skip, v.Key)
 	}
 	lower, prefix, like := patterns(q)
-	rows, err := tx.Query(ctx, `WITH m AS (
-		SELECT f.key, min(f.kind) AS kind, f.title,
-		  max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
-		  max(f.score) AS score, count(*) AS open, count(DISTINCT f.asset_id) AS assets
+	// As searchVulns: matching titles and their counts from an index-only
+	// scan of findings_search_open (migration 0131), then the details of
+	// those few by key.
+	rows, err := tx.Query(ctx, `WITH c AS (
+		SELECT f.key, f.title, CASE WHEN lower(f.title) = $1 THEN 0 WHEN f.title ILIKE $2 THEN 1 ELSE 2 END AS rank,
+		  count(*) AS open, count(DISTINCT f.asset_id) AS assets
 		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
 		WHERE f.status = 'open' AND f.title ILIKE $3 AND NOT (f.key = ANY($6))
-		GROUP BY f.key, f.title)
-		SELECT m.key, m.kind, m.title, CASE WHEN lower(m.title) = $1 THEN 0 WHEN m.title ILIKE $2 THEN 1 ELSE 2 END AS rank,
-		  m.sev, m.score, m.open, m.assets,
+		GROUP BY f.key, f.title ORDER BY 3, 4 DESC, 1, 2 LIMIT $7)
+		SELECT c.key, d.kind, c.title, c.rank, d.sev, d.score, c.open, c.assets,
 		  COALESCE((SELECT json_agg(json_build_object('id', x.id, 'name', x.name)) FROM (
 		    SELECT DISTINCT a.id, a.name FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
-		    WHERE f.key = m.key AND f.title = m.title AND f.status = 'open' ORDER BY a.name, a.id LIMIT $5) x), '[]')
-		FROM m ORDER BY rank, m.open DESC, m.sev DESC, m.key, m.title LIMIT $4`, lower, prefix, like, limit+1, searchSampleLimit, skip)
+		    WHERE f.key = c.key AND f.title = c.title AND f.status = 'open' ORDER BY a.name, a.id LIMIT $5) x), '[]')
+		FROM c CROSS JOIN LATERAL (
+		  SELECT min(f.kind) AS kind,
+		    max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
+		    max(f.score) AS score
+		  FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		  WHERE f.key = c.key AND f.title = c.title AND f.status = 'open') d
+		ORDER BY c.rank, c.open DESC, d.sev DESC, c.key, c.title LIMIT $4`, lower, prefix, like, limit+1, searchSampleLimit, skip, searchCandidates(limit))
 	if err != nil {
 		return nil, false, err
 	}

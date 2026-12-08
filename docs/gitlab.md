@@ -38,6 +38,8 @@ The person who authorises read-only access must be a Reporter or above of the gr
 
 Either way the projects' integrations are switched off with a note and their assets and history are kept. Connecting the group again picks the same integrations back up.
 
+To stop scanning one project, delete its integration under **Integrations**: later syncs leave that project out, and the connection no longer counts it. Connecting the group again (**Connect GitLab** with the same group) brings back every project left out this way; its first scan finds its existing asset, with its history.
+
 ## Security
 
 - **One organisation per group.** A group, or a group above or below it, connected to one Stackurity organisation cannot be connected to another.

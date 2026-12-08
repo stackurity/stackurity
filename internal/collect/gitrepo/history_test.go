@@ -208,6 +208,36 @@ func TestHistoryScan(t *testing.T) {
 	check(scan())
 }
 
+// A history scan that stops on a git error keeps git's message, which has
+// several lines and can be long, as one line within the batch limit: a
+// multi-line reason made the server refuse the whole batch (#690).
+func TestHistoryReasonIsOneLine(t *testing.T) {
+	stderr := "remote: GitLab: The project you were looking for could not be found.\nfatal: could not read from remote repository.\r\n\x1b[31m" +
+		strings.Repeat("remote: é progress\n", 300)
+	for _, reason := range []string{
+		"Git history not checked: git history clone failed: exit status 128: " + stderr,
+		"Git history partly checked: " + stderr,
+	} {
+		scan := &model.LeakScan{Found: []model.Leak{}, Complete: true}
+		(&Scanner{}).addHistory(scan, historyResult{Reason: reason}, nil)
+		got := scan.HistoryReason
+		if scan.HistoryChecked || !strings.HasPrefix(got, "Git history ") || !strings.Contains(got, "could not be found. fatal: could not read") {
+			t.Errorf("reason %q", got)
+		}
+		b := &model.ObservationBatch{
+			SchemaVersion: model.BatchSchemaVersion,
+			Collector:     model.Collector{ID: "git-repository", Version: "test", Method: "scanner"},
+			Asset: model.AssetRef{Kind: model.AssetRepository, Name: "acme/shop",
+				Identifiers: []model.Identifier{{Scheme: "git-url", Value: "https://example.com/acme/shop"}}},
+			ObservedAt: time.Now(),
+			Leaks:      scan,
+		}
+		if err := b.Validate(); err != nil {
+			t.Errorf("batch refused: %v (reason %d bytes)", err, len(got))
+		}
+	}
+}
+
 // GradeHistory lowers a leak one step and marks it as only in the history.
 func TestGradeHistory(t *testing.T) {
 	for in, want := range map[string]string{"critical": "high", "high": "medium", "medium": "low", "low": "low"} {

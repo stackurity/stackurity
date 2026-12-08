@@ -1853,6 +1853,8 @@ export interface SearchResults {
   more: Partial<Record<"vulnerabilities" | "findings" | "assets" | "components" | "teams" | "members", boolean>>;
   /** Counts of every match, with `summary=1` (the results page). */
   summary?: SearchSummary;
+  /** Groups that ran out of time: empty for that reason, not because nothing matched ("summary": the counts). */
+  incomplete?: string[];
 }
 
 /** The overview of a search: every match counted, whatever the limit. */
@@ -3292,7 +3294,10 @@ export const NO_GITHUB_APP: GitHubAppStatus = { configured: false, installations
 export interface GitHubSetupResult {
   installation?: GitHubInstallation;
   requested?: boolean;
-  return_to: string;
+  return_to?: string;
+  /** GitHub came back without a code (the app was already installed on that account): send the browser here to authorise; it comes back with a code. */
+  authorize_url?: string;
+  installation_id?: number;
 }
 
 /** Route choices saved before "Add to Slack" during onboarding (sessionStorage). */
@@ -4394,6 +4399,8 @@ export class ApiError extends Error {
   request?: string;
   /** The whole answer, for refusals that carry more than the error object (the Open Source plan's per-repository reasons). */
   body?: unknown;
+  /** Seconds the server asked us to wait (Retry-After on a 429), when it said. */
+  retryAfter?: number;
   constructor(status: number, code: string, message: string, details: string[] = [], data?: Record<string, unknown>) {
     super(message);
     this.status = status;
@@ -4494,6 +4501,8 @@ async function request<T>(method: string, path: string, body?: unknown, opts?: {
     );
     failed.request = `${method} ${path}`;
     failed.body = data;
+    const wait = Number(res.headers.get("Retry-After"));
+    if (Number.isFinite(wait) && wait > 0) failed.retryAfter = wait;
     throw failed;
   }
   return data as T;

@@ -12,7 +12,8 @@ import (
 // host): AI coding-agent hooks and MCP start commands in each login
 // account's home, the projects directly under it and appDirs (host paths of
 // the applications the agent reports), and SSH access for root and for CI
-// keys, known attack tools (attacktools.go), and kernel modules that turn
+// keys, known attack tools (attacktools.go), Python startup hooks that run
+// hidden code (pythonstartup.go), and kernel modules that turn
 // local code into root (kernel.go), and Shirudo micropatches that are
 // archived but not loaded (shirudo.go). Nothing is run; files are
 // only read.
@@ -26,6 +27,9 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.attackTools(accounts, appDirs)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.pythonStartupHooks(accounts, appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.kernelModules()...)

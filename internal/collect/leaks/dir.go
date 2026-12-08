@@ -86,6 +86,12 @@ type Options struct {
 	// Files, when set, are the only files read (relative paths): a Git
 	// checkout's tracked files.
 	Files []string
+	// GitRemotes also reads the .git/config of each Git checkout under
+	// root (the rest of .git is still skipped), for a password or token
+	// in a remote's address: a server deployed with a token in its clone
+	// URL. Only for a host's applications: in a repository the server
+	// cloned, or a CI checkout, the token there is the scanner's own.
+	GitRemotes bool
 }
 
 // Dir scans the files under root. Paths in the result are relative to
@@ -102,40 +108,9 @@ func Dir(ctx context.Context, root string, opt Options) Result {
 			res.Complete, res.Reason = false, reason
 		}
 	}
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			if errors.Is(err, fs.ErrPermission) {
-				incomplete("some files could not be read: " + err.Error())
-				return nil
-			}
-			return err
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		name := d.Name()
-		if d.IsDir() {
-			if p == root {
-				return nil
-			}
-			if skipDirs[name] {
-				return filepath.SkipDir
-			}
-			if opt.Skip != nil {
-				if rel, err := filepath.Rel(root, p); err == nil && opt.Skip(filepath.ToSlash(rel)) {
-					return filepath.SkipDir
-				}
-			}
-			return nil
-		}
-		if !d.Type().IsRegular() || skipped(name) {
-			return nil
-		}
-		info, err := d.Info()
-		if err != nil || info.Size() == 0 || info.Size() > MaxFileSize {
-			return nil
-		}
-		if res.Files >= MaxFiles || bytesRead+info.Size() > MaxBytes {
+	// scan reads the file at p (size bytes) and adds what it finds.
+	scan := func(p string, size int64) error {
+		if res.Files >= MaxFiles || bytesRead+size > MaxBytes {
 			incomplete("the directory is larger than the scan's limits")
 			return stop
 		}
@@ -160,6 +135,56 @@ func Dir(ctx context.Context, root string, opt Options) Result {
 			res.Leaks = append(res.Leaks, l)
 		}
 		return nil
+	}
+	// gitConfig reads the configuration of the checkout whose .git
+	// directory is dir. A missing or unusual file is not an error.
+	gitConfig := func(dir string) error {
+		p := filepath.Join(dir, "config")
+		info, err := os.Lstat(p)
+		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > MaxFileSize {
+			return nil
+		}
+		return scan(p, info.Size())
+	}
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrPermission) {
+				incomplete("some files could not be read: " + err.Error())
+				return nil
+			}
+			return err
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if p == root {
+				return nil
+			}
+			if skipDirs[name] {
+				if name == ".git" && opt.GitRemotes {
+					if err := gitConfig(p); err != nil {
+						return err
+					}
+				}
+				return filepath.SkipDir
+			}
+			if opt.Skip != nil {
+				if rel, err := filepath.Rel(root, p); err == nil && opt.Skip(filepath.ToSlash(rel)) {
+					return filepath.SkipDir
+				}
+			}
+			return nil
+		}
+		if !d.Type().IsRegular() || skipped(name) {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil || info.Size() == 0 || info.Size() > MaxFileSize {
+			return nil
+		}
+		return scan(p, info.Size())
 	})
 	if err != nil && err != stop {
 		incomplete(err.Error())

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -426,7 +427,7 @@ func (s *Store) SyncFindings(ctx context.Context, kinds []string, inventoryIDs [
 		for _, f := range want {
 			ev, _ := json.Marshal(f.Evidence)
 			rows = append(rows, []any{f.Kind, f.Key, f.InventoryID, f.AssetID, f.ComponentID, f.Verification, f.Severity,
-				f.Score, f.Title, f.FixedVersion, f.Sources, ev})
+				f.Score, clipRunes(f.Title, MaxFindingTitle), f.FixedVersion, f.Sources, ev})
 		}
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"want_findings"},
 			[]string{"kind", "key", "inventory_id", "asset_id", "component_id", "verification", "severity", "score", "title",
@@ -1490,4 +1491,17 @@ func splitKeys(s string) []string {
 		}
 	}
 	return out
+}
+
+// MaxFindingTitle caps a finding's title in characters, as migration 0131
+// does for titles stored before: the search indexes hold titles, and an
+// index entry is limited to about 2.7 kB.
+const MaxFindingTitle = 500
+
+// clipRunes cuts s to at most n characters (PostgreSQL's left(s, n)).
+func clipRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
 }

@@ -31,6 +31,7 @@
 // server's GitHub App set up (any test values); without it the card is a
 // link, which is checked instead.
 import { chromium } from "playwright";
+import { pace as apiPace, track } from "./pace.mjs";
 
 const [base = "http://127.0.0.1:8080", email = "ui@example.com", password = "UI-test-password-1."] = process.argv.slice(2);
 const failures = [];
@@ -52,8 +53,10 @@ const browser = await chromium.launch();
 for (const width of [1280, 390]) {
   const tag = `${width}px`;
   const ctx = await browser.newContext({ viewport: { width, height: 860 } });
+  track(ctx);
   ctx.setDefaultTimeout(20000);
   const page = await ctx.newPage();
+  await apiPace();
   await page.goto(base + "/login");
   await page.fill("#login-email", email);
   await page.fill("#login-password", password);
@@ -81,6 +84,7 @@ for (const width of [1280, 390]) {
   const panel = page.getByRole("dialog", { name: "Ask Stackurity" });
   const log = panel.locator(".ask-log");
 
+  await apiPace();
   await page.goto(base + "/assets");
   await page.locator("button.topbar-ask").click();
   await panel.waitFor();
@@ -353,6 +357,7 @@ for (const width of [1280, 390]) {
     const cardPost = ghPosts.at(-1);
     const cardURL = ghNav.at(-1);
     // Back on the dashboard, as GitHub's callback would bring the person.
+    await apiPace();
     await page.goto(base + "/integrations");
     await panel.waitFor();
     const back = log.locator(".ask-handoff").last();
@@ -375,6 +380,7 @@ for (const width of [1280, 390]) {
       !!cardURL && strip(cardURL) === strip(pageURL) && !!new URL(cardURL).searchParams.get("state") && new URL(cardURL).searchParams.get("state") !== new URL(pageURL).searchParams.get("state"),
       `${tag} both go to the same GitHub address, each with its own state (${cardURL ? strip(cardURL) : "none"})`,
     );
+    await apiPace();
     await page.goto(base + "/integrations");
     await page.locator("nav[aria-label=Main]").waitFor({ state: "attached" });
   } else {
