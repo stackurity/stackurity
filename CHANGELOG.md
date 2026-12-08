@@ -6,6 +6,14 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.56
+
+### Security
+
+- **LiteLLM CVE-2026-145672 is found.** The unauthenticated file read on Enterprise-licensed LiteLLM proxies, which leaks `LITELLM_MASTER_KEY` and the provider keys (NVD 10.0), is matched in PyPI `litellm` before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6 and 1.106.x before 1.106.5 by a curated record, because OSV's record names only a Git commit range. Open-source proxies without a licence are not exploitable; Stackurity cannot see the licence, so every affected release is reported. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **pnpm CVE-2026-145650 is found.** The pnpm 12 global virtual store path traversal, where a malicious dependency's version string makes an install write files outside the store and run code on the developer machine or CI runner (NVD 10.0), is matched in npm `pnpm` 12.0.0 to before 12.10.0 by a curated record, because OSV's record names no package. pnpm is found where it is installed with npm or named in an npm lock file; pnpm from Corepack or a standalone binary is not read. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **SPIP sites are identified and the exploited CVE-2026-77647 and CVE-2026-77806 are matched.** Both let an unauthenticated attacker run code on a SPIP site (CVSS 9.8); SPIP fixed them in 4.4.20 (17 August 2026) and 4.4.21 (20 August 2026), and NVD says both were exploited in the wild in August 2026. A SPIP site was not identified, because its release is in no Composer file before SPIP 4.4, and OSV has no record of SPIP. The agent and image scans now read the release from `ecrire/inc_version.php` and report it as `pkg:composer/spip/spip` (a SPIP 4.4 site keeps being reported as `spip/ecrire` from the `composer.lock` its archive ships), and curated records match both packages before 4.4.20 and before 4.4.21. A threat notice recommends upgrading to the latest 4.4 release. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
 ## 0.20.55
 
 ### Security
