@@ -41,6 +41,8 @@ func TestIdentify(t *testing.T) {
 		{"deb", "docker-ce-rootless-extras", "docker-engine", 4},
 		{"deb", "containerd.io", "containerd", 0},
 		{"rpm", "containerd.io", "containerd", 1},
+		{"deb", "puppet-agent", "puppet", 0},
+		{"rpm", "puppet-agent", "puppet", 1},
 		// Not the product's own version, or not listed.
 		{"deb", "php8.3-redis", "", 0},
 		{"deb", "php8.3-xdebug", "", 0},
@@ -51,6 +53,9 @@ func TestIdentify(t *testing.T) {
 		{"deb", "containerdXio", "", 0},
 		{"deb", "docker-compose-plugin", "", 0},
 		{"deb", "docker-buildx-plugin", "", 0},
+		{"deb", "puppetserver", "", 0},
+		{"deb", "openvox-agent", "", 0},
+		{"rpm", "puppet", "", 0},
 	} {
 		p, rank := c.Identify(tc.typ, tc.name)
 		got := ""
@@ -82,6 +87,9 @@ func TestUpstreamVersion(t *testing.T) {
 		{"docker-engine", "29.9.3-1.el9", "29.9.3"},
 		{"containerd", "2.4.2-3~ubuntu.24.04~noble", "2.4.2"},
 		{"containerd", "2.4.2-4.el9", "2.4.2"},
+		{"puppet", "8.10.0-1jammy", "8.10.0"},
+		{"puppet", "8.10.0-1bookworm", "8.10.0"},
+		{"puppet", "8.10.0-1.el9", "8.10.0"},
 		// Editions and pre-releases are not read.
 		{"consul", "1.20.1+ent-1", ""},
 		{"vault", "1.18.1+ent-1", ""},
@@ -101,7 +109,7 @@ func TestNamePattern(t *testing.T) {
 	re := regexp.MustCompile("(?i)" + c.NamePattern())
 	for _, n := range []string{"nginx", "nodejs", "postgresql-16", "postgresql16-server", "php8.3-common", "php83-php-fpm",
 		"libapache2-mod-php8.1", "MariaDB-server", "mysql-community-server", "vault", "terraform",
-		"docker-ce", "docker-ce-cli", "containerd.io"} {
+		"docker-ce", "docker-ce-cli", "containerd.io", "puppet-agent"} {
 		if !re.MatchString(n) {
 			t.Errorf("NamePattern does not select %s", n)
 		}
@@ -233,5 +241,61 @@ func TestParseRejectsRuntime(t *testing.T) {
 	// A product with no other editions needs no runtime_edition.
 	if _, err := Parse([]byte(strings.NewReplacer("@A@", `,"runtime":"x","runtime_update":"u"`, "@B@", "").Replace(base))); err != nil {
 		t.Errorf("runtime without an edition: %v", err)
+	}
+}
+
+func TestForRuntimePHP(t *testing.T) {
+	c := Default()
+	p := c.ForRuntime("php")
+	if p == nil || p.ID != "php" || p.RuntimeEdition != "" || p.RuntimeUpdate == "" {
+		t.Fatalf("php runtime: %+v", p)
+	}
+	if !p.OwnsCPE("cpe:2.3:a:php:php:*:*:*:*:*:*:*:*") {
+		t.Error("php:php is not read for PHP")
+	}
+	// The release the official php images and php -v print.
+	if v, ok := p.SourceVersion("8.3.35"); !ok || v != "8.3.35" {
+		t.Errorf("SourceVersion(8.3.35) = %q %v", v, ok)
+	}
+	if line := p.Line("8.3.35"); line != "8.3" {
+		t.Errorf("Line(8.3.35) = %q, want 8.3", line)
+	}
+}
+
+// A product its vendor ships no packages of is listed for its runtime
+// alone; with neither, it is refused.
+func TestParseRuntimeOnly(t *testing.T) {
+	doc := `{"schema":1,"version":"v","description":"d","products":[{"id":"x","label":"X","packages":[],"cpes":["cpe:2.3:a:x:x"],"sources":["s"],"verified":"2026-11-25"@A@}]}`
+	if _, err := Parse([]byte(strings.Replace(doc, "@A@", `,"runtime":"x","runtime_edition":"apache","runtime_update":"u"`, 1))); err != nil {
+		t.Errorf("runtime-only product: %v", err)
+	}
+	if _, err := Parse([]byte(strings.Replace(doc, "@A@", "", 1))); err == nil || !strings.Contains(err.Error(), "packages or a runtime") {
+		t.Errorf("product with neither packages nor a runtime: %v", err)
+	}
+}
+
+func TestForRuntimeTomcat(t *testing.T) {
+	c := Default()
+	p := c.ForRuntime("tomcat")
+	if p == nil || p.ID != "tomcat" || p.RuntimeEdition != "apache" || p.RuntimeUpdate == "" || len(p.Packages) != 0 {
+		t.Fatalf("tomcat runtime: %+v", p)
+	}
+	if !p.OwnsCPE("cpe:2.3:a:apache:tomcat:*:*:*:*:*:*:*:*") {
+		t.Error("apache:tomcat is not read for Tomcat")
+	}
+	// No package is identified as Tomcat: the distributions' tomcat
+	// packages keep their own advisories.
+	for _, name := range []string{"tomcat10", "tomcat9", "tomcat"} {
+		for _, typ := range []string{"deb", "rpm"} {
+			if q, _ := c.Identify(typ, name); q != nil {
+				t.Errorf("%s/%s identified as %s", typ, name, q.ID)
+			}
+		}
+	}
+	if v, ok := p.SourceVersion("10.1.62"); !ok || v != "10.1.62" || p.Line(v) != "10.1" {
+		t.Errorf("SourceVersion(10.1.62) = %q %v, line %q", v, ok, p.Line(v))
+	}
+	if _, ok := p.SourceVersion("11.0.0:milestone20"); ok {
+		t.Error("a milestone CPE version must not be read")
 	}
 }

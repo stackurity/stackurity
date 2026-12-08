@@ -10,6 +10,7 @@
 //     (a hidden data table once left a 471 px band);
 // plus EXTRA_CHECKS in routes.mjs. Fails, listing every offending route.
 import { chromium } from "playwright";
+import { count, pace, track } from "./pace.mjs";
 import { fileURLToPath } from "node:url";
 import { appRoutes, EXTRA_CHECKS, fillParams, WIDTHS } from "./routes.mjs";
 
@@ -19,7 +20,9 @@ const MAX_GAP = 24;
 
 const browser = await chromium.launch();
 async function signIn(ctx) {
+  track(ctx);
   const page = await ctx.newPage();
+  await pace();
   await page.goto(base + "/login");
   await page.fill("#login-email", email);
   await page.fill("#login-password", password);
@@ -29,7 +32,7 @@ async function signIn(ctx) {
 }
 
 const probe = await signIn(await browser.newContext());
-const get = async (p) => (await probe.request.get(base + "/api/v1" + p)).json();
+const get = async (p) => (count(), await probe.request.get(base + "/api/v1" + p)).json();
 const routes = ["/"];
 const skipped = [];
 for (const p of appRoutes(app)) {
@@ -43,6 +46,7 @@ for (const [w, h] of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
   const page = await signIn(ctx);
   for (const r of routes) {
+    await pace();
     await page.goto(base + r);
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(300);

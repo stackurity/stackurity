@@ -46,6 +46,14 @@ func SetCITokenLimit(n int) (restore func()) {
 	return func() { limitCIToken = old }
 }
 
+// SetCallerLimitsOff turns the default per-caller limits off (for sweeps
+// that send thousands of requests a minute) and returns a function that
+// turns them back on.
+func SetCallerLimitsOff() (restore func()) {
+	callerLimitsOff.Store(true)
+	return func() { callerLimitsOff.Store(false) }
+}
+
 // RefuseSessionsIn makes workspace ws refuse browser sessions, as an
 // organisation that requires its own single sign-on does in an edition
 // (editionSessionAccess): such a session then works in no workspace. It
