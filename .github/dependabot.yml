@@ -1,13 +1,25 @@
 version: 2
+# Minor and patch updates come as one pull request per ecosystem each week:
+# every pull request runs the whole CI (go shards, crash, ui, image), and
+# one per package queued the repository's 20 runners for hours. Major
+# updates still come one by one, and security updates are not grouped.
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /web
     schedule:
       interval: weekly
+    groups:
+      web:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -16,6 +28,9 @@ updates:
       # init and analyze must run the same version or the analyze step fails.
       codeql-action:
         patterns: ["github/codeql-action*"]
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
   # Base images in the Dockerfile (Node, Go, Alpine) and the compose example.
   - package-ecosystem: docker
     directory: /
