@@ -216,5 +216,48 @@
       {"type": "ADVISORY", "url": "https://github.com/pnpm/pnpm/security/advisories/GHSA-jg5c-8mvg-5wph"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145650"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-77647",
+    "published": "2026-12-07T00:00:00Z",
+    "modified": "2026-12-07T00:00:00Z",
+    "aliases": ["CVE-2026-77647"],
+    "summary": "SPIP: unauthenticated remote code execution through incorrect detection of <?php blocks and var_export handling",
+    "details": "SPIP before 4.4.20 lets an unauthenticated remote attacker run code on the server. NVD relates it to incorrect identification of <?php blocks, and var_export's mishandling of certain cases such as the presence of a '<' character. SPIP calls it a universal pre-authentication code execution flaw affecting all SPIP versions, reported via ANSSI, and NVD says it was exploited in the wild in August 2026. Fixed in SPIP 4.4.20 (17 Aug 2026); 4.4.20 itself is affected by CVE-2026-77806, fixed in 4.4.21. SPIP's release is matched as spip/spip (read from ecrire/inc_version.php) and as spip/ecrire, the core package SPIP 4.4's composer.lock names with the same version. Curated by Stackurity because OSV and the GitHub Advisory Database have no package record for SPIP.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "spip/spip"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.20"}]}]},
+      {"package": {"ecosystem": "Packagist", "name": "spip/ecrire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.20"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-20.html"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-77647"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-77806",
+    "published": "2026-12-07T00:00:00Z",
+    "modified": "2026-12-07T00:00:00Z",
+    "aliases": ["CVE-2026-77806"],
+    "summary": "SPIP: unauthenticated remote code execution through the X-Spip-Filtre header (analyse_resultat_skel)",
+    "details": "SPIP before 4.4.21 lets an unauthenticated remote attacker inject code through an X-Spip-Filtre HTTP request header that analyse_resultat_skel mishandles. SPIP says the flaw affects 4.4.20, the release that fixed CVE-2026-77647, and NVD says it was exploited in the wild in August 2026; a Metasploit module exists. Fixed in SPIP 4.4.21 (20 Aug 2026). SPIP's release is matched as spip/spip (read from ecrire/inc_version.php) and as spip/ecrire, the core package SPIP 4.4's composer.lock names with the same version. Curated by Stackurity because OSV and the GitHub Advisory Database have no package record for SPIP.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "spip/spip"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.21"}]}]},
+      {"package": {"ecosystem": "Packagist", "name": "spip/ecrire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.21"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-21.html"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-77806"},
+      {"type": "WEB", "url": "https://github.com/rapid7/metasploit-framework/pull/21790"}
+    ]
   }
 ]
