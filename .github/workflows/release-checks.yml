@@ -38,6 +38,13 @@ jobs:
       # The release tags, for one release per schema (select.sh).
       - run: git fetch --quiet --no-recurse-submodules --depth=1 origin '+refs/tags/v*:refs/tags/v*'
       - id: c
+        env:
+          # Published releases a site may upgrade from. Add each new release
+          # (tools/release does). Kept as this one line of text: select.sh,
+          # tools/release and tools/releaselint read and edit it here. Only
+          # the releases select.sh picks become upgrade jobs.
+          UPGRADE_SOURCES: >-
+            from: ["0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.5.1", "0.6.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.13.2", "0.13.3", "0.13.4", "0.13.5", "0.13.6", "0.13.7", "0.13.8", "0.13.9", "0.14.0", "0.14.1", "0.15.0", "0.16.0", "0.17.0", "0.17.1", "0.18.0", "0.18.1", "0.19.0", "0.19.1", "0.19.2", "0.19.3", "0.19.4", "0.19.5", "0.19.6", "0.19.7", "0.19.8", "0.19.9", "0.20.1", "0.20.2", "0.20.3", "0.20.4", "0.20.5", "0.20.6", "0.20.7", "0.20.8", "0.20.9", "0.20.10", "0.20.11", "0.20.12", "0.20.13", "0.20.14", "0.20.15", "0.20.16", "0.20.17", "0.20.18", "0.20.19", "0.20.20", "0.20.21", "0.20.22", "0.20.23", "0.20.24", "0.20.25", "0.20.26", "0.20.27", "0.20.28", "0.20.29", "0.20.30", "0.20.32", "0.20.33", "0.20.34", "0.20.35", "0.20.36", "0.20.37", "0.20.38", "0.20.39", "0.20.40", "0.20.41", "0.20.42", "0.20.43", "0.20.44", "0.20.45", "0.20.46", "0.20.47", "0.20.48", "0.20.49", "0.20.50", "0.20.51", "0.20.52", "0.20.53", "0.20.54", "0.20.55"]
         run: |
           # Which releases to upgrade from (tools/release-checks/select.sh):
           # one per database schema for a release and for a pull request
@@ -126,29 +133,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Published releases a site may upgrade from. Add each new minor.
-        from: ["0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.5.1", "0.6.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.13.2", "0.13.3", "0.13.4", "0.13.5", "0.13.6", "0.13.7", "0.13.8", "0.13.9", "0.14.0", "0.14.1", "0.15.0", "0.16.0", "0.17.0", "0.17.1", "0.18.0", "0.18.1", "0.19.0", "0.19.1", "0.19.2", "0.19.3", "0.19.4", "0.19.5", "0.19.6", "0.19.7", "0.19.8", "0.19.9", "0.20.1", "0.20.2", "0.20.3", "0.20.4", "0.20.5", "0.20.6", "0.20.7", "0.20.8", "0.20.9", "0.20.10", "0.20.11", "0.20.12", "0.20.13", "0.20.14", "0.20.15", "0.20.16", "0.20.17", "0.20.18", "0.20.19", "0.20.20", "0.20.21", "0.20.22", "0.20.23", "0.20.24", "0.20.25", "0.20.26", "0.20.27", "0.20.28", "0.20.29", "0.20.30", "0.20.32", "0.20.33", "0.20.34", "0.20.35", "0.20.36", "0.20.37", "0.20.38", "0.20.39", "0.20.40", "0.20.41", "0.20.42", "0.20.43", "0.20.44", "0.20.45", "0.20.46", "0.20.47", "0.20.48", "0.20.49", "0.20.50", "0.20.51", "0.20.52", "0.20.53", "0.20.54", "0.20.55"]
+        from: ${{ fromJSON(needs.changes.outputs.from) }}
     steps:
-      # A release not chosen by select.sh (same schema as a newer one, or a
-      # pull request that cannot change an upgrade) passes in seconds.
-      - id: sel
-        run: |
-          if jq -e --arg v "${{ matrix.from }}" 'index($v) != null' <<<'${{ needs.changes.outputs.from }}' >/dev/null; then
-            echo run=true >> "$GITHUB_OUTPUT"
-          else
-            echo "Skipped: ${{ matrix.from }} is not in this run's selection ${{ needs.changes.outputs.from }}"
-            echo run=false >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.sel.outputs.run == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: steps.sel.outputs.run == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-check-image
-      - if: steps.sel.outputs.run == 'true'
-        run: gunzip -c image.tar.gz | docker load
-      - if: steps.sel.outputs.run == 'true'
-        run: docker pull -q ghcr.io/stackurity/stackurity:${{ matrix.from }}
+      - run: gunzip -c image.tar.gz | docker load
+      - run: docker pull -q ghcr.io/stackurity/stackurity:${{ matrix.from }}
       - name: Upgrade, backup and restore, rollback
-        if: steps.sel.outputs.run == 'true'
         run: tools/release-checks/upgrade.sh ghcr.io/stackurity/stackurity:${{ matrix.from }} stackurity:release-check
+
+  # One result for all upgrade jobs, whose names change with the releases
+  # select.sh picks: fails if any of them failed, passes when they passed or
+  # were not needed (only web/, docs/, tests/ui/ or Markdown changed).
+  upgrade-result:
+    name: Upgrade checks
+    if: always()
+    needs: [changes, image, upgrade]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "changes=${{ needs.changes.result }} image=${{ needs.image.result }} upgrade=${{ needs.upgrade.result }}"
+          [ "${{ needs.changes.result }}" = success ] || exit 1
+          [ "${{ needs.changes.outputs.upgrade }}" = true ] || exit 0
+          [ "${{ needs.image.result }}" = success ] && [ "${{ needs.upgrade.result }}" = success ]
