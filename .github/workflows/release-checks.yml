@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17.11-alpine3.24
+        image: postgres:17.12-alpine3.24
         env:
           POSTGRES_USER: stackurity
           POSTGRES_PASSWORD: stackurity

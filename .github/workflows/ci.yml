@@ -40,7 +40,7 @@ jobs:
           - {shard: rest, args: rest, lint: true}
     services:
       postgres:
-        image: postgres:17.11-alpine3.24
+        image: postgres:17.12-alpine3.24
         env:
           POSTGRES_USER: stackurity
           POSTGRES_PASSWORD: stackurity
@@ -126,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17.11-alpine3.24
+        image: postgres:17.12-alpine3.24
         env:
           POSTGRES_USER: stackurity
           POSTGRES_PASSWORD: stackurity
@@ -195,7 +195,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:17.11-alpine3.24
+        image: postgres:17.12-alpine3.24
         env:
           POSTGRES_USER: stackurity
           POSTGRES_PASSWORD: stackurity
