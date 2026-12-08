@@ -128,7 +128,16 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai-mcp@0.2.0", false, ""},
 		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.7.0", true, "1.8.0"},
 		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.8.0", false, ""},
-		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@4.7.0", false, ""},                             // the npm package has its own numbering
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@4.7.0", false, ""}, // the npm package has its own numbering
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.103.9", true, "1.103.10"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.80.0", true, "1.103.10"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.103.10", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.104.7", true, "1.104.8"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.104.8", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.105.5", true, "1.105.6"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.4", true, "1.106.5"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.5", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.107.0", false, ""},
 		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.1", true, "20.19.4"}, // the store exploited in the wild
 		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.3", true, "20.19.4"},
 		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@v20.18.5", true, "20.18.6"},
