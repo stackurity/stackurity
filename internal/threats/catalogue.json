@@ -904,6 +904,50 @@
         }
       ],
       "min_version": "0.20.56"
+    },
+    {
+      "id": "pnpm-cve-2026-145650",
+      "revision": 1,
+      "name": "pnpm 12 global virtual store path traversal (CVE-2026-145650)",
+      "short_name": "pnpm CVE-2026-145650",
+      "aliases": [
+        "cve-2026-145650",
+        "ghsa-jg5c-8mvg-5wph",
+        "pnpm"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "In pnpm 12 before 12.10.0, with the global virtual store enabled, a malicious dependency can set its version to a path and make a fresh or resolving install (pnpm install without a current lockfile, pnpm add, pnpm update) write files outside the store, for example over a git hook or a shell profile, which runs the attacker's code on the developer machine or CI runner (CVE-2026-145650, NVD 10.0). The setting is off by default, but pnpm's own package-manager installs and runtime shims turn it on. Affected: npm pnpm 12.0.0 to before 12.10.0. No exploitation is reported. Upgrade pnpm to 12.10.0 or later on every machine and CI image that installs dependencies.",
+      "first_seen": "2026-12-06",
+      "published_at": "2026-12-08",
+      "sources": [
+        "https://github.com/pnpm/pnpm/security/advisories/GHSA-jg5c-8mvg-5wph",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145650"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145650"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server (build servers and CI runners included) reads globally installed npm packages and applications' npm lock files, and finds pnpm at an affected release; pnpm installed through Corepack or as a standalone binary is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), such as CI and build images, are checked for an affected pnpm installed with npm",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for npm lock files that install an affected pnpm release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.56"
     }
   ]
 }
