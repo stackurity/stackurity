@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stackurity/stackurity/internal/javaapps"
 	"github.com/stackurity/stackurity/internal/model"
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
@@ -52,7 +53,14 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 		}
 		for _, a := range v.Affected {
 			base := osv.BaseEcosystem(a.Package.Ecosystem)
-			if a.Package.Name == "" || purlTypesFor(base) == nil {
+			if base == javaapps.Ecosystem {
+				// A Java web application of the curated catalogue,
+				// stored with its NVD records under the product's own
+				// ecosystem and name.
+				if p := javaapps.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
+					t.Errorf("%s: package %+v is not a product of the Java web application catalogue", v.ID, a.Package)
+				}
+			} else if a.Package.Name == "" || purlTypesFor(base) == nil {
 				t.Errorf("%s: package %+v is not in an ecosystem with an OSV feed", v.ID, a.Package)
 			}
 			fixed := false
@@ -102,6 +110,70 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-GHSA-gfjg-c3x6-24gw", "pkg:pypi/monailabel@0.8.8", false, ""},
 		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.5", true, "0.8.8"},
 		{"STACKURITY-GHSA-xhxp-5f3g-gxxx", "pkg:pypi/monailabel@0.8.8", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2.19", true, "5.2.20"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2", true, "5.2.20"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.0.10", true, "6.0.11"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.1.3", true, "6.1.4"},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.2.20", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.0.11", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@6.1.4", false, ""},
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@5.1.15", false, ""}, // not evaluated by Django, not matched
+		{"STACKURITY-CVE-2026-132092", "pkg:pypi/django@4.2.30", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@4.7.9", true, "4.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@2.0.0", true, "4.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai@4.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonaiagents@1.7.2", true, "1.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonaiagents@1.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai-mcp@0.1.4", true, "0.2.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:pypi/praisonai-mcp@0.2.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.7.0", true, "1.8.0"},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@1.8.0", false, ""},
+		{"STACKURITY-CVE-2026-145055", "pkg:npm/praisonai@4.7.0", false, ""}, // the npm package has its own numbering
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.103.9", true, "1.103.10"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.80.0", true, "1.103.10"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.103.10", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.104.7", true, "1.104.8"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.104.8", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.105.5", true, "1.105.6"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.4", true, "1.106.5"},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.5", false, ""},
+		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.107.0", false, ""},
+		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.0.0", true, "12.10.0"},
+		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.9.3", true, "12.10.0"},
+		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.10.0", false, ""},
+		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@11.9.0", false, ""},                                 // no global virtual store slot code before 12
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.1", true, "20.19.4"}, // the store exploited in the wild
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.3", true, "20.19.4"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@v20.18.5", true, "20.18.6"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@19.5.3", true, "20.18.6"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta6", true, "21.0.0-beta7"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta1", true, "21.0.0-beta7"},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.18.6", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@20.19.4", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0-beta7", false, ""},
+		{"STACKURITY-GHSA-qjwx-wccq-qmj5", "pkg:composer/openmage/magento-lts@21.0.0", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.4.19", true, "4.4.20"},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.4.20", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.4.21", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.4.33", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.3.9", true, "4.4.20"},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@3.2.19", true, "4.4.20"},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@4.2.0-alpha2", true, "4.4.20"},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/spip@5.0.0-beta", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/ecrire@4.4.19", true, "4.4.20"},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/ecrire@4.4.20", false, ""},
+		{"STACKURITY-CVE-2026-77647", "pkg:composer/spip/ecrire@4.4.21", false, ""},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.4.19", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.4.20", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.4.21", false, ""},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.4.33", false, ""},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.3.9", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@3.2.19", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@4.2.0-alpha2", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/spip@5.0.0-beta", false, ""},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.19", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.20", true, "4.4.21"},
+		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.21", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {
@@ -148,8 +220,16 @@ func TestCuratedAdvisoriesSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Changed != 1 || !res.Packages[store.PackageRef{BaseEcosystem: "npm", Name: "hfs"}] {
-		t.Errorf("first sync: changed %d, packages %v; want the HFS record alone", res.Changed, res.Packages)
+	// Every curated record naming an npm package, and none of the others.
+	npmRecords := 0
+	for _, v := range vs {
+		if curatedIn(v, "npm") {
+			npmRecords++
+		}
+	}
+	if res.Changed != npmRecords || !res.Packages[store.PackageRef{BaseEcosystem: "npm", Name: "hfs"}] ||
+		res.Packages[store.PackageRef{BaseEcosystem: "PyPI", Name: "monailabel"}] {
+		t.Errorf("first sync: changed %d, packages %v; want the %d npm records, HFS among them", res.Changed, res.Packages, npmRecords)
 	}
 	up.set("/osv/npm/modified_id.csv", "")
 	if res, err := sy.Sync(ctx, "osv:npm"); err != nil || res.Changed != 0 {

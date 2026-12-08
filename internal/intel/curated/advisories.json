@@ -81,5 +81,183 @@
       {"type": "ADVISORY", "url": "https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-xhxp-5f3g-gxxx"},
       {"type": "FIX", "url": "https://github.com/Project-MONAI/MONAILabel/releases/tag/0.8.8"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-134176",
+    "published": "2026-12-04T00:00:00Z",
+    "modified": "2026-12-04T00:00:00Z",
+    "aliases": ["CVE-2026-134176"],
+    "summary": "Apache Roller: unauthenticated remote code execution through the installer page title (OGNL)",
+    "details": "Apache Roller 6.1.6 and 6.1.7 took the installer's page title from the request and looked it up as a message key, and Struts evaluated part of an unknown key as an OGNL expression, so an unauthenticated attacker can run commands on the server with one request to a site whose setup is complete. Fixed in 6.1.8 (2 Dec 2026), with 21 other CVEs. Apache rates it critical (CVSS 9.8); no exploitation reported. Curated by Stackurity because NVD has no record of it yet, and Roller deployments are matched against NVD's records.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Java web applications:apache-roller", "name": "apache-roller"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "6.1.6"}, {"fixed": "6.1.8"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.openwall.com/lists/oss-security/2026/12/02/11"},
+      {"type": "FIX", "url": "https://github.com/apache/roller/commit/2a289ce356890e789955089cd84af73a5cecaacb"},
+      {"type": "WEB", "url": "https://github.com/apache/roller/blob/roller-6.1.8/CHANGES.md"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-132092",
+    "published": "2026-12-03T00:00:00Z",
+    "modified": "2026-12-03T00:00:00Z",
+    "aliases": ["CVE-2026-132092", "GHSA-c7wh-8726-4mmj"],
+    "summary": "Django: SQL injection in the range and in lookups",
+    "details": "The range and in lookups of Django's ORM are subject to SQL injection in a query involving aliases or key transforms that contain percent signs (the range flaw needs more than two right-hand-side values, the in flaw a bilateral transform). Affects Django 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4; Django rates it high and NVD scores it 9.8. Older, unsupported series (5.1, 5.0, 4.2) were not evaluated by Django and are not matched here. Fixed in 5.2.20, 6.0.11 and 6.1.4 (2 Dec 2026). No exploitation is reported. Curated by Stackurity because the OSV record names only Git commit ranges and the GitHub advisory is unreviewed, with no PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "django"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [
+         {"introduced": "5.2"}, {"fixed": "5.2.20"},
+         {"introduced": "6.0"}, {"fixed": "6.0.11"},
+         {"introduced": "6.1"}, {"fixed": "6.1.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/"},
+      {"type": "WEB", "url": "https://docs.djangoproject.com/en/dev/releases/security/"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-132092"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-145055",
+    "published": "2026-12-05T00:00:00Z",
+    "modified": "2026-12-05T00:00:00Z",
+    "aliases": ["CVE-2026-145055", "GHSA-9426-q567-pc36"],
+    "summary": "PraisonAI: insecure defaults expose agent tools, files outside the working folder and internal addresses",
+    "details": "Before PraisonAI 4.8.0, some of its built-in servers listened on all interfaces or accepted requests without a token in their default or documented configuration, so another host could call agent tools; file helpers could read or write outside the working folder, fetch helpers could reach internal addresses, and settings from an untrusted project folder were honoured. NVD scores it 9.8 and the project rates it critical. Fixed in PyPI praisonai 4.8.0, praisonaiagents 1.8.0, the praisonai-bot, -browser, -code, -deploy, -mcp and -sandbox tools 0.2.0, and npm praisonai 1.8.0 (19 Nov 2026). No exploitation is reported. Curated by Stackurity because the OSV record names only a Git commit range and the project's GitHub advisory is not in GitHub's reviewed database, so no PyPI or npm package is named.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "praisonai"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.8.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonaiagents"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.8.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-bot"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-browser"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-code"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-deploy"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-mcp"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "PyPI", "name": "praisonai-sandbox"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.2.0"}]}]},
+      {"package": {"ecosystem": "npm", "name": "praisonai"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.8.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-9426-q567-pc36"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145055"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-qjwx-wccq-qmj5",
+    "published": "2026-12-06T00:00:00Z",
+    "modified": "2026-12-06T00:00:00Z",
+    "aliases": ["GHSA-qjwx-wccq-qmj5"],
+    "summary": "OpenMage: legacy product media API update() writes caller-supplied content to an unchecked path (code execution)",
+    "details": "In OpenMage LTS, the legacy product media API (catalog_product_attribute_media.update over SOAP, SOAP v2, XML-RPC and JSON-RPC) writes the uploaded content to the path of an existing gallery row without checking it, so an API user with Catalog > Product > Media > Update who can also get a traversing gallery row into the database (for example through an unpatched SQL injection) can write a PHP file and run code. OpenMage says the chain was used in the wild against a store running 20.19.1. Fixed in 20.18.6, 20.19.4 and 21.0.0-beta7 (3 Dec 2026). Until upgraded: block api.php and /api/(soap|v2_soap|xmlrpc|jsonrpc) if the legacy API is unused, or remove Media > Update from API roles, and do not run PHP under media/. Curated by Stackurity because the advisory has no CVE and is not yet in the GitHub Advisory Database or OSV.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "openmage/magento-lts"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "20.18.6"}, {"introduced": "20.19.0"}, {"fixed": "20.19.4"}, {"introduced": "21.0.0-beta1"}, {"fixed": "21.0.0-beta7"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/OpenMage/magento-lts/security/advisories/GHSA-qjwx-wccq-qmj5"},
+      {"type": "WEB", "url": "https://gbhackers.com/openmage-magento-zero-day-vulnerability/"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-145672",
+    "published": "2026-12-08T00:00:00Z",
+    "modified": "2026-12-08T00:00:00Z",
+    "aliases": ["CVE-2026-145672", "GHSA-w4c7-34wj-hqm8"],
+    "summary": "LiteLLM: unauthenticated file read on Enterprise-licensed proxies leaks the master key",
+    "details": "On a LiteLLM proxy running with an Enterprise licence, an unauthenticated request to any LLM route can set callback parameters such as gcs_path_service_account to a local file path; the proxy reads that file and sends it to a URL the attacker chooses. Reading /proc/self/environ exposes LITELLM_MASTER_KEY and the provider API keys, which gives full admin access to the proxy and, in some configurations, code execution as root. Open-source deployments without a licence are not affected, because the code path loads only when an Enterprise licence is active; Stackurity cannot see the licence, so every affected release is reported. NVD (VulnCheck) scores it 10.0. Fixed in 1.103.10, 1.104.8, 1.105.6 and 1.106.5. No exploitation is reported. Until upgraded: reject request bodies carrying standard_callback_dynamic_params, gcs_path_service_account, callbacks, success_callback or failure_callback at the edge, limit the proxy's outbound traffic to the configured LLM providers, and rotate the master key and provider keys if the proxy was reachable. Curated by Stackurity because the OSV record names only a Git commit range and the project's GitHub advisory is not in GitHub's reviewed database, so no PyPI package is named.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.103.10"}, {"introduced": "1.104.0"}, {"fixed": "1.104.8"}, {"introduced": "1.105.0"}, {"fixed": "1.105.6"}, {"introduced": "1.106.0"}, {"fixed": "1.106.5"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-w4c7-34wj-hqm8"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145672"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-145650",
+    "published": "2026-12-08T00:00:00Z",
+    "modified": "2026-12-08T00:00:00Z",
+    "aliases": ["CVE-2026-145650", "GHSA-jg5c-8mvg-5wph"],
+    "summary": "pnpm 12: a dependency's version string escapes the global virtual store and writes files anywhere (code execution at install)",
+    "details": "In pnpm 12 before 12.10.0, when enable-global-virtual-store is on, a fresh or resolving install (pnpm install without a current lockfile, pnpm add, pnpm update) builds the store slot path from a dependency manifest's version string without checking it, so a malicious tarball or git dependency whose version is a path such as ../../../../tmp/x makes pnpm create directories and write the package's files outside the store. Overwriting a git hook, a node_modules/.bin entry or a shell profile runs the attacker's code on the developer machine or CI runner doing the install. The setting is off by default, but pnpm's own package-manager installs and runtime shims turn it on. NVD (VulnCheck) scores it 10.0 and pnpm rates it critical. Fixed in 12.10.0. No exploitation is reported. Curated by Stackurity because the OSV record names only the CVE and the pnpm advisory is not in GitHub's reviewed database, so the npm package is not named.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "pnpm"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "12.0.0"}, {"fixed": "12.10.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/pnpm/pnpm/security/advisories/GHSA-jg5c-8mvg-5wph"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145650"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-77647",
+    "published": "2026-12-07T00:00:00Z",
+    "modified": "2026-12-07T00:00:00Z",
+    "aliases": ["CVE-2026-77647"],
+    "summary": "SPIP: unauthenticated remote code execution through incorrect detection of <?php blocks and var_export handling",
+    "details": "SPIP before 4.4.20 lets an unauthenticated remote attacker run code on the server. NVD relates it to incorrect identification of <?php blocks, and var_export's mishandling of certain cases such as the presence of a '<' character. SPIP calls it a universal pre-authentication code execution flaw affecting all SPIP versions, reported via ANSSI, and NVD says it was exploited in the wild in August 2026. Fixed in SPIP 4.4.20 (17 Aug 2026); 4.4.20 itself is affected by CVE-2026-77806, fixed in 4.4.21. SPIP's release is matched as spip/spip (read from ecrire/inc_version.php) and as spip/ecrire, the core package SPIP 4.4's composer.lock names with the same version. Curated by Stackurity because OSV and the GitHub Advisory Database have no package record for SPIP.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "spip/spip"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.20"}]}]},
+      {"package": {"ecosystem": "Packagist", "name": "spip/ecrire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.20"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-20.html"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-77647"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-77806",
+    "published": "2026-12-07T00:00:00Z",
+    "modified": "2026-12-07T00:00:00Z",
+    "aliases": ["CVE-2026-77806"],
+    "summary": "SPIP: unauthenticated remote code execution through the X-Spip-Filtre header (analyse_resultat_skel)",
+    "details": "SPIP before 4.4.21 lets an unauthenticated remote attacker inject code through an X-Spip-Filtre HTTP request header that analyse_resultat_skel mishandles. SPIP says the flaw affects 4.4.20, the release that fixed CVE-2026-77647, and NVD says it was exploited in the wild in August 2026; a Metasploit module exists. Fixed in SPIP 4.4.21 (20 Aug 2026). SPIP's release is matched as spip/spip (read from ecrire/inc_version.php) and as spip/ecrire, the core package SPIP 4.4's composer.lock names with the same version. Curated by Stackurity because OSV and the GitHub Advisory Database have no package record for SPIP.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "spip/spip"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.21"}]}]},
+      {"package": {"ecosystem": "Packagist", "name": "spip/ecrire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.4.21"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-21.html"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-77806"},
+      {"type": "WEB", "url": "https://github.com/rapid7/metasploit-framework/pull/21790"}
+    ]
   }
 ]

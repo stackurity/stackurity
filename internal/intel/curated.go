@@ -17,7 +17,10 @@ import (
 // package), and a project's own GitHub advisory reaches OSV only after GitHub
 // reviews it. Each record is stored with the OSV feed of its package's
 // ecosystem, on every sync of that feed, so it matches like any other
-// advisory. Its id is the upstream id with the CuratedPrefix and it carries
+// advisory. A record may instead name a Java web application of the curated
+// catalogue (ecosystem "Java web applications:<id>"), whose advisories come
+// from NVD: the nvd:java-apps feed stores it for deployed products
+// (javaapps.go). Its id is the upstream id with the CuratedPrefix and it carries
 // the upstream ids as aliases, so a finding groups with the CVE (and with
 // KEV). A record whose upstream copy has caught up is not deleted from the
 // file: it gets a "withdrawn" time, which retires it.
