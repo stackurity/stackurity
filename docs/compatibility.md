@@ -31,9 +31,11 @@ Release binaries: linux/amd64, linux/arm64, windows/amd64, darwin/amd64 and darw
 | Windows 10, 11, Server 2016, 2019, 2022, 2025 | Registry (installed programs, OS build) | Operating system vulnerabilities through cumulative updates: the build and update revision against Microsoft's fixed builds, one finding per missing CVE naming its update (KB); see [Windows missing updates](#windows-missing-updates). Lifecycle for the operating system (see [Windows end of life](#windows-end-of-life)). Installed programs of the curated catalogue (Chrome, Edge, Firefox, 7-Zip, Acrobat, .NET and others) are matched against their vendor's advisories or NVD; others are coverage gaps with the reason (see [Windows programs](#windows-programs)). Per-user installs, installed KBs and Store apps are unsupported coverage; hotpatched hosts, .NET Framework, Office and servicing stack updates are not evaluated | Microsoft Security Update Guide (MSRC CVRF); Mozilla's security advisories; NVD; endoflife.date `windows-server`, `windows` |
 | Windows Server 2012 R2 and older, Windows 7, 8, 8.1 | Registry | No: lifecycle only; paid Extended Security Updates are not evaluated (unsupported coverage) | endoflife.date |
 | macOS 10.15 and later (Intel and Apple silicon) | `SystemVersion.plist`; applications' `Info.plist` in `/Applications` and `~/Applications`; Homebrew kegs and casks (`/opt/homebrew`, `/usr/local`); runtimes and JDKs from files; global npm and pip packages | Operating system: no (Apple's fixes are not read; unsupported coverage), lifecycle only. Global npm and pip packages: yes. Runtimes (Homebrew's Node.js, Python, PostgreSQL and others, nvm, pyenv, rbenv, asdf, python.org, JDKs): lifecycle only, except Homebrew's nginx and Node.js, which are also matched against NVD. Applications and other Homebrew packages: inventory only (unsupported coverage). See [macOS](#macos) | endoflife.date `macos`; OSV (npm, PyPI) |
-| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's) and Node.js (the official `node` images, nvm, a tarball, Homebrew's): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager) and [Node.js outside a package manager](#nodejs-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx, Node.js); endoflife.date |
+| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's), Node.js (the official `node` images, nvm, a tarball, Homebrew's), PHP (the official `php` images, a source build, Homebrew's) and Apache Tomcat (the official `tomcat` images, tarballs in `/opt`): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager), [Node.js outside a package manager](#nodejs-outside-a-package-manager), [PHP outside a package manager](#php-outside-a-package-manager) and [Tomcat outside a package manager](#tomcat-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx, Node.js, PHP, Tomcat); endoflife.date |
 | WordPress plugins and themes on a deployed site | `Version` header of the plugin's main `.php` file (also single-file and must-use plugins) or the theme's `style.css` | No: latest release only, from wordpress.org (`releases:wordpress.org`); vulnerabilities are not matched yet | wordpress.org plugin and theme info APIs |
 | WordPress core on a deployed site | `$wp_version` in `wp-includes/version.php` | No CVE matching: no vulnerability source Stackurity reads lists WordPress core with version ranges (OSV has no WordPress ecosystem; NVD is read only for the Windows program catalogue). Lifecycle, and a finding for a version behind its supported branch's latest release, since WordPress point releases are its security releases (WordPress only) | endoflife.date `wordpress` |
+| OpenMage (Magento 1 LTS) on a deployed site | Its release in `app/Mage.php` (`getOpenMageVersionInfo()`), or `openmage/magento-lts` in `composer.lock` or `vendor/composer/installed.json` when a project requires it | Yes: OSV's Packagist records and Stackurity's [curated records](#advisories-osv-does-not-tie-to-a-package-yet) for `openmage/magento-lts`. Magento 1 itself is not identified | |
+| SPIP on a deployed site | Its release in `ecrire/inc_version.php` (`$spip_version_branche`; SPIP 5's `ecrire/src/SpipVersion.php`), or `spip/ecrire` in `composer.lock` or `vendor/composer/installed.json`, which SPIP 4.4's release archive ships | Yes: Stackurity's [curated records](#advisories-osv-does-not-tie-to-a-package-yet) for `spip/spip` and `spip/ecrire` (OSV has no SPIP records). SPIP plugins are not identified | |
 | Java web applications deployed in Tomcat or Jetty (an unpacked directory with `WEB-INF`, or a `.war` file), see [Java web applications](#java-web-applications) | The JARs in `WEB-INF/lib` through the [Java stack pack](packs.md); Apache Roller's release from its `roller-version.properties`; GeoServer's from its `gs-main` JAR | Libraries: OSV (Maven), with the Java pack; without it the JARs are an `unsupported` coverage gap. Apache Roller and GeoServer: by release against NVD (`nvd:java-apps`). Other applications: their libraries only | OSV (Maven); NVD |
 | Packages from a vendor's own repository (MongoDB, Docker, Elastic, Grafana, PGDG, NodeSource, Redis, nginx.org, MariaDB, MySQL, HashiCorp, Kubernetes and others, see [below](#packages-from-vendor-repositories)) | dpkg, rpm | The curated [vendor builds](#vendor-builds) (nginx, Node.js, PostgreSQL, PHP, MongoDB, Redis, MariaDB, MySQL, Elasticsearch, Vault, Consul, Nomad, Terraform, Docker Engine, containerd): by upstream version against NVD. Others: evaluation gap. Lifecycle with upstream dates | NVD; endoflife.date |
 
@@ -226,6 +228,17 @@ Ubuntu's data comes from OSV (`osv:Ubuntu`): one record per CVE (`UBUNTU-CVE-…
 - When OSV delivers the notice, its record replaces this feed's copy (the feed never writes over a record another feed stored), and the finding keeps one entry per CVE.
 - If ubuntu.com cannot be reached, matching is as it would be without the feed, and Platform health shows a warning (not a critical problem). See [Network](network.md#intelligence-feeds) for what is requested.
 
+### Advisories OSV does not tie to a package yet
+
+A new CVE often reaches OSV as a record that names only a Git commit range, with no npm, PyPI or Composer package, and a project's own GitHub advisory reaches OSV only after GitHub reviews it. Until then nothing matches it, even when the vulnerability is being exploited and the package is in inventory. For those that matter (exploited, or critical in a package Stackurity inventories), Stackurity ships its own records: [`internal/intel/curated/advisories.json`](../internal/intel/curated/advisories.json), embedded in the binary, in OSV's format.
+
+- Each record's id is `STACKURITY-` followed by the upstream id (`STACKURITY-CVE-2026-61500`), and its aliases are the upstream ids, so the finding is filed under the CVE, shows as known exploited when CISA lists it, and is the same finding as the upstream record's once that arrives.
+- The OSV feed of the record's ecosystem (`osv:npm`, `osv:PyPI`, `osv:Packagist`) stores it on every sync, after OSV's own records. No request is made for it. An unchanged record is not written again.
+- Each record cites its sources (the vendor's advisory or release, CISA) in its references, and the explanation of a finding links them.
+- When the upstream record names the package, the curated one is withdrawn (it gets a `withdrawn` time) rather than deleted, so it stops matching on every server.
+- A [Java web application](#java-web-applications) of the curated catalogue is matched against NVD, which often has no record of a new CVE for days. Its curated records name the product's own ecosystem (`Java web applications:apache-roller`) and are stored by the `nvd:java-apps` feed, after NVD's records, for products deployed somewhere. They do not count as a read of NVD: a product whose NVD records were never read completely stays not evaluated.
+- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7), Apache Roller CVE-2026-134176 (unauthenticated code execution, Roller 6.1.6 and 6.1.7, critical), Django CVE-2026-132092 (PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4, critical; the older, unsupported series Django did not evaluate are not matched), PraisonAI CVE-2026-145055 (PyPI `praisonai` before 4.8.0, `praisonaiagents` before 1.8.0, the `praisonai-*` tool packages before 0.2.0 and npm `praisonai` before 1.8.0, critical), OpenMage GHSA-qjwx-wccq-qmj5 (Composer `openmage/magento-lts` up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to beta6; no CVE, exploited against one store), LiteLLM CVE-2026-145672 (PyPI `litellm` before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6 and 1.106.x before 1.106.5, critical; only proxies with an Enterprise licence are exploitable, which Stackurity cannot see, so every affected release is reported), pnpm CVE-2026-145650 (npm `pnpm` 12.0.0 to before 12.10.0, critical; found where pnpm is installed with npm or named in an npm lock file, not when it comes from Corepack or a standalone binary), SPIP CVE-2026-77647 and CVE-2026-77806 (Composer `spip/spip` and `spip/ecrire` before 4.4.20 and before 4.4.21, unauthenticated code execution, exploited, critical).
+
 ### Packages from vendor repositories
 
 Debian, Ubuntu and RHEL-family advisories describe the distribution's own
@@ -261,6 +274,7 @@ upstream version against the upstream product's NVD records (feed
 | HashiCorp Vault, Consul, Nomad, Terraform | `vault`, `consul`, `nomad`, `terraform` | `hashicorp:<product>` |
 | Docker Engine (download.docker.com) | `docker-ce`, `docker-ce-cli`, `docker-ce-rootless-extras` | `docker:engine` (29 and later), `mobyproject:moby` (up to 28), `docker:docker` (with `community`) |
 | containerd (download.docker.com) | `containerd.io` | `linuxfoundation:containerd` |
+| Puppet agent (apt.puppet.com, yum.puppet.com) | `puppet-agent` | `puppet:puppet` (Puppet Server runs this code) |
 
 - A product installed as several packages at one version (`php8.3-common` and
   `php8.3-fpm`) is reported once, on its first listed package; the others'
@@ -337,6 +351,53 @@ by that release against the same NVD records as NodeSource's packages
 - The Node.js that macOS's nodejs.org installer and nvm put on a Mac keeps
   lifecycle only.
 
+#### PHP outside a package manager
+
+A PHP no package owns is the upstream release it reports, so it is matched by
+that release against PHP's NVD records (`php:php`, feed `nvd:vendor-builds`),
+like Ondřej Surý's and Remi's packages:
+
+- The official `php` container images build PHP from php.net's source into
+  `/usr/local`. Nothing in an image is run: the version is read from the
+  installed `include/php/main/php_version.h`, or else the image's
+  `PHP_VERSION`. On a host the agent runs `php --version` on binaries in
+  `/usr/local/bin`, `/opt/*/bin` and the other runtime directories. Homebrew's
+  PHP is the upstream release too.
+- PHP has no separately released editions, so no edition is asked and an
+  agent of any version is matched.
+- Each line (8.3, 8.4) is updated on its own; the action plan says
+  "Update PHP 8.3 to 8.3.36" and how such a PHP is replaced: a newer `php`
+  image tag, or a rebuild from the php.net release.
+- CVEs NVD has not analysed yet are not matched until it does (in November
+  2026 the fixes of 19 November, such as CVE-2026-126714, had no NVD
+  configuration yet); the line's end-of-life finding is unaffected.
+
+#### Tomcat outside a package manager
+
+Apache ships Tomcat as a tarball, so a Tomcat no package owns is Apache's
+release. It is reported as the runtime `tomcat` (lifecycle from
+endoflife.date) and matched by its release against Tomcat's NVD records
+(`apache:tomcat`, feed `nvd:vendor-builds`):
+
+- The agent and image scans look in `/usr/local/tomcat` (the official
+  `tomcat` images), `/usr/local/apache-tomcat*`, `/opt/tomcat*`,
+  `/opt/apache-tomcat*` and `/opt/*/tomcat` for a directory with
+  `bin/catalina.sh` and `lib/catalina.jar`. Nothing is run: the release is
+  read from `lib/catalina.jar`'s `ServerInfo.properties`, or else from
+  `RELEASE-NOTES`, or else, for `/usr/local/tomcat` only, the image's
+  `TOMCAT_VERSION`. A Tomcat with no readable version is listed without one,
+  never as clean.
+- A vendor's build whose version carries a suffix (Red Hat JBoss Web Server
+  prints `Apache Tomcat/9.0.62.redhat-00010`) backports fixes under its own
+  numbers: it is reported with the edition `vendor-build` and stays
+  `unsupported` with the reason (lifecycle is tracked).
+- The distributions' `tomcat9` and `tomcat10` packages are inventoried as
+  packages and keep their distribution's advisories.
+- Each line (9.0, 10.1, 11.0) is updated on its own; the action plan says
+  "Update Apache Tomcat 10.1 to 10.1.58" and how such a Tomcat is replaced.
+- Records NVD has not analysed yet are matched once it does; milestone
+  builds (`11.0.0-M20`) are not read.
+
 Not matched: vendor builds the catalogue does not list (Docker Compose and
 Buildx, whose NVD records name no product or versions, the runc bundled in
 `containerd.io`, Grafana, Kibana, Logstash, OpenSearch, InfluxDB, Telegraf,
@@ -378,6 +439,8 @@ vulnerability source lists by name. The host agent finds them in the
 |---|---|---|
 | Apache Roller | `ro.version` in `roller-version.properties`, which Roller loads from its classpath: `WEB-INF/classes` (5.2 and 6.1 releases), or the root of one of its own JARs in `WEB-INF/lib` (`roller-business.jar` in 4.0, `roller-weblogger-business-<version>.jar` in 5.0) | `apache:roller` |
 | GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
+| PingIDM | Not a servlet application: it runs from its own installation directory (`openidm/` from Ping's zip, often renamed), found by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`. The release is the one the names of those JARs agree on | `pingidentity:pingidm` |
+| Metabase | Not a servlet application: it runs as one uberjar, `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images), found in any directory the walk reaches. The release is `tag=` in `version.properties` at the root of the jar (`v0.63.5` open source, `v1.63.5` Enterprise) | `metabase:metabase` (sw_edition `-` and `enterprise`) |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -400,7 +463,30 @@ CVE-2026-129242, -129244 and -129245, fixed in 2.27.7, 2.28.6 and 3.0.2): they
 are matched once NVD records their affected versions, and every GeoServer row
 says so until then. GeoServer's own modules and GeoTools in `WEB-INF/lib`
 (`org.geoserver:gs-wfs-core`, `org.geotools:gt-metadata`) are Maven packages,
-matched through the Java stack pack. Other Java web applications (Jenkins,
+matched through the Java stack pack. PingIDM is reported as `pkg:generic/pingidm` (confirmed confidence, with the
+`openidm-*` JAR whose name gave the release) and matched against NVD's
+`pingidentity:pingidm` records, which include CVE-2026-80325 and CVE-2026-80326
+(both in CISA's KEV catalogue since 4 December 2026). **The release alone does
+not show whether those two are fixed:** Ping says 8.1.2, 8.0.3 and 7.5.4 are
+unaffected by default only as new installations, and an installation upgraded
+to them needs the configuration update in Ping's advisory; NVD lists no fix for
+the 7.3 and 7.4 lines. Every PingIDM row says so. JARs naming different
+releases (a half-finished upgrade) leave the release unknown: the application
+gets a `failed` `pingidm:<bundle directory>` coverage item instead of a
+release. Metabase is reported as `pkg:generic/metabase` (confirmed confidence,
+with the jar it was read from) and matched against NVD's `metabase:metabase`
+records, which include CVE-2026-72898 (unauthenticated SQL injection through
+`/api/session/reset_password`, in CISA's KEV catalogue since 11 August 2026).
+NVD gives the open-source ranges (0.x) with sw_edition `-` and the Enterprise
+ones (1.x) with sw_edition `enterprise`; both are read, and as the two editions
+are numbered apart, each release matches only its own edition's ranges. The
+jar is read as data and never run: it holds about 300,000 entries, so only its
+central directory is streamed (at most 2,000,000 entries) and only
+`version.properties` (at most 64 KiB) is decompressed. Whether a proxy blocks
+`/api/session/reset_password` (Metabase's workaround) is not read, and every
+Metabase row says so. A jar whose `version.properties` is missing, unreadable
+or names no release (`vUNKNOWN`, a pre-release such as `v0.64.0-RC1`) gets a
+`failed` `metabase:<jar>` coverage item instead of a release. Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report
@@ -410,7 +496,7 @@ workspace under **Admin → Coverage gaps** (`GET /api/v1/admin/coverage-gaps`):
 files a scan found that no built-in reader or installed stack pack reads, by
 kind (`mix.lock`, `rebar.lock`, `Package.swift`, `Package.resolved`,
 `Podfile.lock`, `conanfile.txt`, `conanfile.py`, `conan.lock`, `vcpkg.json`,
-`uv.lock`, `pdm.lock`, `packages.config`, `deno.lock`, `bun.lock`,
+`uv.lock`, `pdm.lock`, `deno.lock`, `bun.lock`,
 `bun.lockb`, `build.sbt`, and Maven, Gradle and Cargo files and deployed
 Java web applications' JARs without their stack pack), and application files the agent's user may not read; components with no vulnerability source, by package type and
 reason (vendor builds per repository; installed Windows programs outside the

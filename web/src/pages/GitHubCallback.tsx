@@ -4,7 +4,7 @@ import { api, ApiError, type GitHubAppStatus, type GitHubSetupResult } from "../
 import { useAuth } from "../auth";
 import { ErrorBox, Loading, Notice } from "../components/ui";
 import { errorView } from "../errors";
-import { githubCallbackStep, needsInstallationCheck } from "../githubCallback";
+import { GITHUB_PENDING_INSTALLATION_KEY, githubCallbackStep, needsInstallationCheck, pendingInstallation } from "../githubCallback";
 import { InstallOnGitHubButton } from "./settings/GitHubApp";
 
 /*
@@ -24,12 +24,34 @@ import { InstallOnGitHubButton } from "./settings/GitHubApp";
 
 const setups = new Map<string, Promise<GitHubSetupResult>>();
 
+function readPending(): string | null {
+  try {
+    return window.sessionStorage.getItem(GITHUB_PENDING_INSTALLATION_KEY);
+  } catch {
+    return null;
+  }
+}
+function writePending(id: string) {
+  try {
+    window.sessionStorage.setItem(GITHUB_PENDING_INSTALLATION_KEY, id);
+  } catch {
+    // Without storage the authorise step comes back without the installation; the page then says to start again.
+  }
+}
+function clearPending() {
+  try {
+    window.sessionStorage.removeItem(GITHUB_PENDING_INSTALLATION_KEY);
+  } catch {
+    // Nothing kept.
+  }
+}
+
 export function GitHubCallbackPage() {
   const { can } = useAuth();
   const [q] = useState(() => new URLSearchParams(window.location.search));
   const code = q.get("code") ?? "";
   const state = q.get("state") ?? "";
-  const installation = q.get("installation_id") ?? "";
+  const [installation] = useState(() => pendingInstallation(q.get("installation_id") ?? "", q.get("code") ?? "", readPending()));
   const action = q.get("setup_action") ?? "";
   const denied = q.get("error");
   const admin = can("admin");
@@ -60,7 +82,20 @@ export function GitHubCallbackPage() {
       setups.set(state, p);
     }
     let live = true;
-    p.then((r) => live && setResult(r)).catch((e) => live && setError(e instanceof ApiError ? e : new ApiError(0, "client", String(e))));
+    p.then((r) => {
+      if (r.authorize_url && r.installation_id) {
+        // Already installed on that GitHub account: authorise on GitHub,
+        // which comes back here with a code (see githubCallback.ts).
+        writePending(String(r.installation_id));
+        window.location.assign(r.authorize_url);
+        return;
+      }
+      clearPending();
+      if (live) setResult(r);
+    }).catch((e) => {
+      clearPending();
+      if (live) setError(e instanceof ApiError ? e : new ApiError(0, "client", String(e)));
+    });
     return () => {
       live = false;
     };

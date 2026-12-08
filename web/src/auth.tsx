@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, atLeast, setUnauthorizedHandler, type Feature, type Me, type Meta, type UserRole } from "./api";
 import { configureErrorReports } from "./clientErrors";
+import { rateLimitWait } from "./rateLimitWait";
 
 type State =
-  | { phase: "loading" }
+  | { phase: "loading"; waitSeconds?: number }
   | { phase: "error"; error: ApiError }
   | { phase: "setup"; meta: Meta }
   | { phase: "login"; meta: Meta }
@@ -30,28 +31,48 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000));
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ phase: "loading" });
 
   const refresh = useCallback(async () => {
-    let meta: Meta;
-    try {
-      meta = await api.meta();
-      configureErrorReports(meta);
-    } catch (e) {
-      setState({ phase: "error", error: e as ApiError });
+    // A 429 (too many requests from this person in the last minute) is not a
+    // failure to load: wait as long as the server says and try again, so a
+    // busy person sees a short wait instead of a "Cannot load" screen.
+    for (let attempt = 0; ; attempt++) {
+      let meta: Meta;
+      try {
+        meta = await api.meta();
+        configureErrorReports(meta);
+      } catch (e) {
+        const wait = rateLimitWait(e, attempt);
+        if (wait) {
+          setState({ phase: "loading", waitSeconds: wait });
+          await sleep(wait);
+          continue;
+        }
+        setState({ phase: "error", error: e as ApiError });
+        return;
+      }
+      if (meta.setup_required) {
+        setState({ phase: "setup", meta });
+        return;
+      }
+      try {
+        const me = await api.me();
+        setState({ phase: "ready", meta, me });
+      } catch (e) {
+        const wait = rateLimitWait(e, attempt);
+        if (wait) {
+          setState({ phase: "loading", waitSeconds: wait });
+          await sleep(wait);
+          continue;
+        }
+        if (e instanceof ApiError && e.status === 401) setState({ phase: "login", meta });
+        else setState({ phase: "error", error: e as ApiError });
+      }
       return;
-    }
-    if (meta.setup_required) {
-      setState({ phase: "setup", meta });
-      return;
-    }
-    try {
-      const me = await api.me();
-      setState({ phase: "ready", meta, me });
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setState({ phase: "login", meta });
-      else setState({ phase: "error", error: e as ApiError });
     }
   }, []);
 

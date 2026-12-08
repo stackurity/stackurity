@@ -192,6 +192,19 @@ func (a *App) InstallURL(state string) string {
 	return u
 }
 
+// AuthorizeURL is GitHub's page that asks the person to authorise the app
+// (no install step): GitHub sends them back to the app's callback URL with
+// the state and a code. It is used when GitHub came back from an install
+// without a code, which it does when the app was already installed on the
+// account (setup_action=update): the code still has to prove who they are.
+func (a *App) AuthorizeURL(state string) string {
+	v := url.Values{"client_id": {a.ClientID}}
+	if state != "" {
+		v.Set("state", state)
+	}
+	return strings.TrimSuffix(a.Web, "/") + "/login/oauth/authorize?" + v.Encode()
+}
+
 // VerifySignature checks GitHub's X-Hub-Signature-256 over the exact body,
 // in constant time.
 func (a *App) VerifySignature(body []byte, header string) bool {

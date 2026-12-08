@@ -18,6 +18,7 @@
 //
 //   node policygates.mjs <base url> [email] [password]
 import { chromium } from "playwright";
+import { pace, track } from "./pace.mjs";
 
 const [base = "http://127.0.0.1:8080", email = "ui@example.com", password = "UI-test-password-1."] = process.argv.slice(2);
 const failures = [];
@@ -111,8 +112,10 @@ const browser = await chromium.launch();
 for (const width of [1280, 390]) {
   const tag = `${width}px`;
   const ctx = await browser.newContext({ viewport: { width, height: 860 } });
+  track(ctx);
   ctx.setDefaultTimeout(20000);
   const page = await ctx.newPage();
+  await pace();
   await page.goto(base + "/login");
   await page.fill("#login-email", email);
   await page.fill("#login-password", password);
@@ -147,6 +150,7 @@ for (const width of [1280, 390]) {
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${tag} no horizontal scroll on ${what}`);
 
   // Settings → Policy gates
+  await pace();
   await page.goto(base + "/settings/policy-gates");
   await page.getByRole("heading", { name: "Organisation policies" }).waitFor();
   const list = await page.locator("main, #main").first().innerText();
@@ -167,6 +171,7 @@ for (const width of [1280, 390]) {
   await noScroll("the policy form");
 
   // Fixes → Policy violations
+  await pace();
   await page.goto(base + "/fixes/policy-violations");
   await page.getByRole("heading", { name: "Policy violations" }).waitFor();
   // The heading renders before the list loads: wait for the list, or a slow
@@ -205,6 +210,7 @@ for (const width of [1280, 390]) {
     `${tag} the request names the policy, the issue, why and an end date`);
 
   // Approvals → Policy exceptions.
+  await pace();
   await page.goto(base + "/approvals?tab=policy");
   await page.getByRole("heading", { name: "Approvals" }).waitFor();
   const inbox = page.locator('ul[aria-label="Policy exceptions"]');
@@ -216,6 +222,7 @@ for (const width of [1280, 390]) {
   ok(decided?.decision === "approve", `${tag} approving sends the decision`);
 
   // Dashboard: a row in Needs your attention.
+  await pace();
   await page.goto(base + "/");
   await page.locator("#dash-needs").waitFor();
   await page.getByText("3 policy violations on 2 assets").waitFor().catch(() => {});
