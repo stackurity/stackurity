@@ -42,6 +42,12 @@ func TestEmbedded(t *testing.T) {
 		strings.Join(pa.Detects.SignalRules, ",") != "attack-tool-pentagi-name" {
 		t.Errorf("Find(vxcontrol/pentagi) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", pa, ok)
 	}
+	ax, ok := c.Find("AdaptixServer")
+	if !ok || ax.ID != "adaptixc2" || ax.Kind != KindAttackTool ||
+		strings.Join(ax.Detects.ConfigRules, ",") != "attack-tool-adaptixc2" ||
+		strings.Join(ax.Detects.SignalRules, ",") != "attack-tool-adaptixc2-name" {
+		t.Errorf("Find(AdaptixServer) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", ax, ok)
+	}
 	d, ok := c.Find("SA-CORE-2026-017")
 	if !ok || d.ID != "drupal-cve-2026-132165" || d.Kind != KindExploitedVuln || strings.Join(d.Detects.CVEs, ",") != "CVE-2026-132165" {
 		t.Errorf("Find(SA-CORE-2026-017) = %+v, %v", d, ok)
@@ -74,8 +80,11 @@ func TestEmbedded(t *testing.T) {
 		"Brotli":                 "brotli-cve-2026-111497",
 		" brotli ":               "brotli-cve-2026-111497",
 		"Brotli CVE-2026-111497": "brotli-cve-2026-111497",
-		"Roller":                 "apache-roller-cve-2026-129448",
+		"Roller":                 "", // CVE-2026-129448 and CVE-2026-134176
+		"Roller CVE-2026-134176": "apache-roller-cve-2026-134176",
+		"CVE-2026-129448":        "apache-roller-cve-2026-129448",
 		"nginx":                  "nginx2root",
+		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
 		"Drupal":                 "",
 		"core":                   "",
 		"in":                     "",
@@ -153,7 +162,7 @@ func TestParseRefuses(t *testing.T) {
 
 func TestMergeNewerRevisionWins(t *testing.T) {
 	base := Embedded()
-	feedJSON := catalogue(t, func(th *Threat) { th.Revision = 2; th.Summary = "updated" })
+	feedJSON := catalogue(t, func(th *Threat) { th.Revision++; th.Summary = "updated" })
 	feed, err := Parse(feedJSON)
 	if err != nil {
 		t.Fatal(err)

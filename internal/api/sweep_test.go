@@ -1404,6 +1404,7 @@ func withoutEchoes(resp string, sent ...string) string {
 // host-bound agent token) tries A's objects. B must never see, count,
 // change or delete them, and A's data must be unchanged afterwards.
 func TestIsolationSweep(t *testing.T) {
+	defer api.SetCallerLimitsOff()()
 	e := newEnv(t)
 	box, err := secrets.NewBox([]byte("0123456789abcdef0123456789abcdef"))
 	if err != nil {

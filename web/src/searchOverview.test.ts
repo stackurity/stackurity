@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SearchComponent, SearchResults, SearchSummary } from "./api.ts";
-import { searchOverview, searchSuggestions } from "./searchOverview.ts";
+import { searchIncompleteNote, searchOverview, searchSuggestions } from "./searchOverview.ts";
 
 const component = (id: number): SearchComponent => ({
   id,
@@ -97,4 +97,20 @@ test("suggestions when nothing matches", () => {
   assert.deepEqual(searchSuggestions("command injection lodash"), ["command", "injection", "lodash"]);
   assert.deepEqual(searchSuggestions("@babel/core"), []);
   assert.deepEqual(searchSuggestions("CVE-2021-44228"), []);
+});
+
+test("searchIncompleteNote is null when every group answered", () => {
+  assert.equal(searchIncompleteNote({}), null);
+  assert.equal(searchIncompleteNote({ incomplete: [] }), null);
+});
+
+test("searchIncompleteNote names the groups that ran out of time in plain words", () => {
+  assert.equal(
+    searchIncompleteNote({ incomplete: ["findings"] }),
+    "This search took too long for issue titles, so that part is missing below. Search again in a moment, or make the search more specific.",
+  );
+  assert.match(
+    searchIncompleteNote({ incomplete: ["vulnerabilities", "findings", "summary"] }) ?? "",
+    /vulnerabilities, issue titles and the overview counts, so those parts are missing/,
+  );
 });

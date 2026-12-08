@@ -150,7 +150,7 @@ func Check(rule, value string) []string {
 // random part has a known length and alphabet. Passwords and database
 // addresses are chosen by people and are not.
 func formatted(rule string) bool {
-	return rule != "password-assignment" && rule != "database-url"
+	return rule != "password-assignment" && rule != "database-url" && rule != "git-remote-credential"
 }
 
 // placeholder reports whether the value is a stand-in. In a key with its

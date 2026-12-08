@@ -35,7 +35,7 @@ var ErrGitHubStateInvalid = errors.New("this GitHub link is not valid any more; 
 
 // ErrGitHubInstallationTaken: the installation already belongs to another
 // organisation. Which one is never said.
-var ErrGitHubInstallationTaken = errors.New("this GitHub installation is already connected to another Stackurity organisation; uninstall it there (or on GitHub) first")
+var ErrGitHubInstallationTaken = errors.New("this GitHub installation is already connected to another Stackurity organisation; disconnect it there first, or install the Stackurity app on a different GitHub account or organisation")
 
 // CreateGitHubAppState starts an install for a person of the context's
 // workspace and returns the state to send to GitHub.

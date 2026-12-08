@@ -6,7 +6,7 @@ import { Table, type Column } from "../../components/Table";
 import { Card, EmptyState, ErrorBox, Loading, Notice, PageHeader, RelativeTime } from "../../components/ui";
 import { absTime } from "../../format";
 import { channelWord, limitOf, PLAN_LIMIT_WORDS } from "../../components/PlanLimit";
-import { repoNames } from "../../ossPlan";
+import { pickedReposWords, repoNames } from "../../ossPlan";
 
 /** Plain words for asset kinds, as people count them. */
 export const KIND_WORDS: Record<string, string> = {
@@ -48,6 +48,25 @@ export function UsageMeter({ used, limit, noun = "monitored assets" }: { used: n
         <span style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Monitored assets on a plan that monitors picked repositories only (the
+ * Open Source plan): its limit is the number picked, so no meter.
+ */
+export function PickedReposFigure({ count, onBillingPage = false }: { count: number; onBillingPage?: boolean }) {
+  return (
+    <p className="usage-figure">
+      {pickedReposWords(count)}{" "}
+      {onBillingPage ? (
+        <span className="muted">Pick more in the Open Source plan section below.</span>
+      ) : (
+        <>
+          <Link to="/settings/billing">Pick more</Link> under Plan and billing.
+        </>
+      )}
+    </p>
   );
 }
 
@@ -107,7 +126,7 @@ export function UsageDetails({ u }: { u: AssetUsage }) {
         <Notice kind="info">Reports and exports are trial versions: each list shows its first rows, with a watermark.</Notice>
       )}
       <Card title="Monitored assets" description="Every server, application, repository, image and cloud service Stackurity checks counts towards your plan's limit.">
-        <UsageMeter used={u.monitored} limit={u.limit} />
+        {u.plan?.allowed_repositories ? <PickedReposFigure count={u.monitored} /> : <UsageMeter used={u.monitored} limit={u.limit} />}
         {kinds.length > 0 && (
           <dl className="usage-kinds">
             {kinds.map(([k, n]) => (

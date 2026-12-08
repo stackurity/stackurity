@@ -66,7 +66,7 @@ func (s *Server) requestPasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	// Counted whether or not the account exists.
 	if s.limited(w, r, "too many password reset requests; wait a while and try again",
-		limitHit{"password-reset", clientIP(r), limitResetPerAddress}, limitHit{"password-reset-email", email, limitResetPerEmail}) {
+		limitHit{"password-reset", addressKey(r), limitResetPerAddress}, limitHit{"password-reset-email", email, limitResetPerEmail}) {
 		return
 	}
 	ip := clientIP(r)
@@ -113,7 +113,7 @@ func (s *Server) userWorkspace(ctx context.Context, uid int64) context.Context {
 // previewPasswordReset tells the reset page whose account the link is for
 // and how many API tokens it has, so the person can choose to revoke them.
 func (s *Server) previewPasswordReset(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"password-reset-link", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"password-reset-link", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req struct {
@@ -142,7 +142,7 @@ func (s *Server) previewPasswordReset(w http.ResponseWriter, r *http.Request) {
 
 // confirmPasswordReset sets the new password.
 func (s *Server) confirmPasswordReset(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"password-reset-link", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"password-reset-link", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req struct {
