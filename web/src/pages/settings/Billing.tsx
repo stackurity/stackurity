@@ -6,7 +6,7 @@ import { useAction, useLoad } from "../../hooks";
 import { absTime } from "../../format";
 import { Table, type Column } from "../../components/Table";
 import { Card, CardFooter, EmptyState, ErrorBox, FieldGroup, KeyValues, Loading, Notice, PageHeader } from "../../components/ui";
-import { UsageMeter } from "./Usage";
+import { PickedReposFigure, UsageMeter } from "./Usage";
 import { confirmAction } from "../../components/ConfirmDialog";
 import { errorView } from "../../errors";
 import { detailsComplete, detailsRule } from "../../billingDetails";
@@ -175,7 +175,7 @@ export function BillingPage() {
             </Notice>
           )}
           <Current b={b} onChanged={setBilling} />
-          <OpenSourcePlanCard />
+          <OpenSourcePlanCard onPlanChanged={res.reload} />
           {b.billing_enabled ? (
             <>
               <ChoosePlan b={b} onChanged={setBilling} />
@@ -258,7 +258,7 @@ function Current({ b: cur, onChanged }: { b: Billing; onChanged: (b: Billing) =>
           </a>
         </p>
       )}
-      <UsageMeter used={cur.monitored} limit={cur.asset_limit} />
+      {cur.status === "oss" ? <PickedReposFigure count={cur.monitored} onBillingPage /> : <UsageMeter used={cur.monitored} limit={cur.asset_limit} />}
       <UsageMeter used={cur.projects} limit={cur.project_limit} noun="projects" />
       <KeyValues entries={entries} />
     </Card>

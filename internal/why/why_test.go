@@ -337,3 +337,12 @@ func TestFixFromUbuntuNotice(t *testing.T) {
 		t.Errorf("fix from ubuntu.com notice: %s", e.Sentence)
 	}
 }
+
+// A release read from the name of the application's own file says so.
+func TestVersionSourceFileName(t *testing.T) {
+	inv := store.InventoryProvenance{Location: "/opt/openidm/bundle/openidm-api-servlet-8.0.2.jar",
+		Evidence: map[string]string{"kind": "java-webapp", "product": "PingIDM", "source": "file-name"}}
+	if got, want := versionSource(inv), "PingIDM, from the name of /opt/openidm/bundle/openidm-api-servlet-8.0.2.jar"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

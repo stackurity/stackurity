@@ -541,6 +541,12 @@ func versionSource(inv store.InventoryProvenance) string {
 		if p := inv.Evidence["product"]; p != "" && inv.Location != "" {
 			return p + ", read from " + inv.Location
 		}
+	case "file-name":
+		// A release in the name of the application's own file (PingIDM's
+		// bundle/openidm-<module>-<release>.jar).
+		if p := inv.Evidence["product"]; p != "" && inv.Location != "" {
+			return p + ", from the name of " + inv.Location
+		}
 	case "vendored":
 		if inv.Location != "" && inv.Evidence["bundled_with"] != "" {
 			return "the version banner of " + inv.Location + ", a copy " + inv.Evidence["bundled_with"] + " maintains"

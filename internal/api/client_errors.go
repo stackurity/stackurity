@@ -53,7 +53,7 @@ func (s *Server) clientErrors(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	hit := limitHit{"client-errors-address", clientIP(r), limitClientErrorsAddress}
+	hit := limitHit{"client-errors-address", addressKey(r), limitClientErrorsAddress}
 	if p != nil && p.User != nil {
 		hit = limitHit{"client-errors-user", fmt.Sprint(p.User.ID), limitClientErrorsUser}
 	}

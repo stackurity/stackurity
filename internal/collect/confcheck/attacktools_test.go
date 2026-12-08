@@ -28,6 +28,10 @@ func TestToolForModule(t *testing.T) {
 		"github.com/stackurity/stackurity":         0,
 		"":                                         0,
 		"github.com/acme/app/internal/scopeweaver": 0,
+		"hounded":                                  1,
+		"github.com/someone/Hounded":               1,
+		"github.com/acme/app/internal/hounded":     0,
+		"github.com/acme/houndeddog":               0,
 	} {
 		_, _, strong, ok := toolForModule(in)
 		got := 0
@@ -71,6 +75,13 @@ func TestImageAttackTools(t *testing.T) {
 	}
 	if got := ImageAttackTools("ghcr.io/acme/artex:2"); len(got) != 1 || got[0].Rule != RuleAttackToolArtexName || got[0].Severity != "medium" {
 		t.Errorf("image named artex: %+v", got)
+	}
+	// The "Hounded" rebrand of ARTEX (Microsoft, 1 Dec 2026): a name only.
+	if got := ImageAttackTools("registry.example.com/ops/hounded:latest"); len(got) != 1 || got[0].Rule != RuleAttackToolArtexName || got[0].Severity != "medium" {
+		t.Errorf("image named hounded: %+v", got)
+	}
+	if got := ImageAttackTools("acme/hounded-dog:1"); len(got) != 0 {
+		t.Errorf("image only containing the word: %+v", got)
 	}
 	// One image tagged as the backdoored build and by name: one finding.
 	if got := ImageAttackTools("artex:local", "tomicdd/artex:latest"); len(got) != 1 || got[0].Rule != RuleAttackToolArtexBackdoor {

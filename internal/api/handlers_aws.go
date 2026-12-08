@@ -407,7 +407,7 @@ func (s *Server) verifyAWSConnection(w http.ResponseWriter, r *http.Request) {
 // names the connection, its workspace and external ID, and is used up by
 // the first request that presents it. Every refusal looks the same.
 func (s *Server) awsCallback(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"aws-callback", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"aws-callback", addressKey(r), limitPerAddress}) {
 		return
 	}
 	if !s.awsEnabled(w) {
