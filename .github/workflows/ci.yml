@@ -20,7 +20,9 @@ jobs:
   # api, store and intel are split by the test times recorded in
   # tools/ci/test-times.json (work-1, 4 CPUs a package, 26 Nov 2026: api
   # 2250s, store 1075s, intel 715s, notify 475s of test time), so each
-  # shard has about 360-560s; refresh with `make test-times`.
+  # shard has about 360-560s; refresh with `make test-times`. On a pull
+  # request each shard skips the packages the change cannot reach
+  # (tools/affected).
   go-test:
     name: go (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -52,11 +54,23 @@ jobs:
       STACKURITY_TEST_DATABASE_URL: postgres://stackurity:stackurity@localhost:5432/stackurity_test?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # a pull request's base, HEAD^1, for tools/affected
       - name: PostgreSQL lock table
         run: tools/ci/pg-locks.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # A pull request tests only the packages its change can reach (import
+      # graph, test imports, and tests that read other directories' files);
+      # go.mod, go.sum, CI files, migrations and unknown files run them all.
+      # main runs everything on every push.
+      - name: Packages this change can reach
+        if: github.event_name == 'pull_request'
+        run: |
+          go run ./tools/affected -base HEAD^1 > "$RUNNER_TEMP/affected"
+          echo "AFFECTED=$RUNNER_TEMP/affected" >> "$GITHUB_ENV"
+          echo "$(grep -c . "$RUNNER_TEMP/affected") lines:"; cat "$RUNNER_TEMP/affected"
       - name: gofmt
         if: matrix.lint
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
