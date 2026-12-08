@@ -55,6 +55,26 @@ func TestOwnsCPE(t *testing.T) {
 	}
 }
 
+// Metabase's open-source configurations (sw_edition "-") and Enterprise
+// ones (sw_edition "enterprise") are both read; other editions are not.
+func TestMetabaseEditions(t *testing.T) {
+	p := Default().Product("metabase")
+	if p == nil {
+		t.Fatal("no metabase")
+	}
+	for crit, want := range map[string]bool{
+		"cpe:2.3:a:metabase:metabase:*:*:*:*:-:*:*:*":          true,
+		"cpe:2.3:a:metabase:metabase:*:*:*:*:enterprise:*:*:*": true,
+		"cpe:2.3:a:metabase:metabase:*:*:*:*:*:*:*:*":          true,
+		"cpe:2.3:a:metabase:metabase:*:*:*:*:cloud:*:*:*":      false,
+		"cpe:2.3:a:metabase:metabase:*:*:*:*:-:android:*:*":    false,
+	} {
+		if got := p.OwnsCPE(crit); got != want {
+			t.Errorf("OwnsCPE(%s) = %v", crit, got)
+		}
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	for name, doc := range map[string]string{
 		"unknown field": `{"schema":1,"version":"1","products":[],"x":1}`,

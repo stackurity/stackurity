@@ -251,3 +251,12 @@ export function blockRequest(who: string, note: string): { account_id: number; n
   if (/^[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}$/.test(w)) return { login: w.toLowerCase(), note: n };
   return null;
 }
+
+/**
+ * How Usage and Plan and billing count monitored assets on the Open Source
+ * plan: its limit is the number of repositories picked, so a meter would
+ * always read "the limit is reached". Say how many are picked instead.
+ */
+export function pickedReposWords(n: number): string {
+  return `${n} picked ${n === 1 ? "repository" : "repositories"} monitored on the Open Source plan.`;
+}

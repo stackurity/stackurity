@@ -41,7 +41,9 @@ const (
 	ConfigSSH       = "ssh"
 	ConfigCI        = "ci"
 	// ConfigAttackTool is an attacker's tool found on the asset (ARTEX):
-	// a binary built from it, an image of it, or a copy of its source.
+	// a binary built from it, an image of it, or a copy of its source; or
+	// malware's foothold, such as a Python startup hook that runs hidden
+	// code.
 	ConfigAttackTool = "attack_tool"
 	// ConfigKernel is a kernel setting or module that lets code already
 	// running on a server become root (the SCTP module, nginx2root).

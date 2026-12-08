@@ -1,0 +1,57 @@
+name: artifacthub
+
+# Publishes the Artifact Hub repository metadata (deploy/artifacthub/<chart>.yml)
+# next to each Helm chart, as oci://ghcr.io/stackurity/charts/<chart>:artifacthub.io.
+# Artifact Hub reads it on its next run (about every 30 minutes) and marks the
+# chart repositories as coming from a verified publisher. Chart pushes use
+# version tags, so this tag stays in place across releases.
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/artifacthub/**
+      - .github/workflows/artifacthub.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: artifacthub
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install oras
+        env:
+          ORAS_VERSION: 1.4.0
+          ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
+        run: |
+          set -euo pipefail
+          tgz="oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$tgz" "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/$tgz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/$tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/oras"
+          tar -xzf "$RUNNER_TEMP/$tgz" -C "$RUNNER_TEMP/oras" oras
+          echo "$RUNNER_TEMP/oras" >> "$GITHUB_PATH"
+      - name: Push the metadata for each chart
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          echo "$REGISTRY_TOKEN" | oras login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          for chart in stackurity stackurity-reporter; do
+            dir=$(mktemp -d)
+            # Artifact Hub expects the layer to be named artifacthub-repo.yml.
+            cp "deploy/artifacthub/$chart.yml" "$dir/artifacthub-repo.yml"
+            (cd "$dir" && oras push "ghcr.io/$OWNER/charts/$chart:artifacthub.io" \
+              --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+              artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml)
+          done
