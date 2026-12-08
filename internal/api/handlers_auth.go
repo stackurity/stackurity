@@ -73,7 +73,7 @@ type setupRequest struct {
 // setup creates the first admin. It requires the one-time setup token from
 // the server log so whoever reaches a fresh install first cannot claim it.
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts", limitHit{"setup", clientIP(r), limitPerAddress},
+	if s.limited(w, r, "too many attempts", limitHit{"setup", addressKey(r), limitPerAddress},
 		limitHit{"setup-total", "", limitSetupTotal}) {
 		return
 	}
@@ -109,7 +109,7 @@ type loginRequest struct {
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many login attempts; wait a minute", limitHit{"login", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many login attempts; wait a minute", limitHit{"login", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req loginRequest
@@ -537,7 +537,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 403, "forbidden", "sign in with a session to change your password")
 		return
 	}
-	if s.limited(w, r, "too many attempts", limitHit{"password", clientIP(r), limitPerAddress},
+	if s.limited(w, r, "too many attempts", limitHit{"password", addressKey(r), limitPerAddress},
 		limitHit{"password-user", itoa(p.User.ID), limitPerAccount}) {
 		return
 	}

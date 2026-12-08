@@ -5,18 +5,19 @@
   "threats": [
     {
       "id": "artex",
-      "revision": 1,
+      "revision": 2,
       "name": "ARTEX",
-      "aliases": ["artex pro", "artex mx", "artex v2", "scopeweaver", "antifox"],
+      "aliases": ["artex pro", "artex mx", "artex v2", "scopeweaver", "antifox", "hounded"],
       "kind": "attack_tool",
       "severity": "high",
-      "summary": "ARTEX is an open-source, AI-driven penetration-testing framework (a Go server with a Next.js web console, default port 8787) published on GitHub in July 2026 and taken down on 8 October 2026; copies and forks still circulate. Criminal and state-aligned groups use it to automate intrusions against internet-facing systems, and the FBI warned about it on 13 November 2026. It is not a vulnerability: there is nothing to patch. Two prebuilt Docker Hub images (tomicdd/artex and congdonglinux/artex) were reported to carry a backdoored login handler.",
+      "summary": "ARTEX is an open-source, AI-driven penetration-testing framework (a Go server with a Next.js web console, default port 8787) published on GitHub in July 2026 and taken down on 8 October 2026; copies and forks still circulate. Criminal and state-aligned groups use it to automate intrusions against internet-facing systems, and the FBI warned about it on 13 November 2026. It is not a vulnerability: there is nothing to patch. Two prebuilt Docker Hub images (tomicdd/artex and congdonglinux/artex) were reported to carry a backdoored login handler. On 1 December 2026 Microsoft reported an operator who broke into an ISP's Linux servers through a custom PHP application and later replaced their CyberStrikeAI console with a modified ARTEX rebranded as \"Hounded\"; a Go module or container image named hounded is reported as a medium, name-only finding.",
       "first_seen": "2026-07-26",
       "published_at": "2026-11-20",
       "sources": [
         "https://www.ic3.gov/CSA/2026/261113.pdf",
         "https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting",
-        "https://socprime.com/blog/artex-detection-hunting-the-ai-pentest-framework-turned-attack-platform/"
+        "https://socprime.com/blog/artex-detection-hunting-the-ai-pentest-framework-turned-attack-platform/",
+        "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/"
       ],
       "detects": {
         "config_rules": ["attack-tool-artex", "attack-tool-artex-backdoored-image"],
@@ -44,7 +45,7 @@
     },
     {
       "id": "cyberstrikeai",
-      "revision": 1,
+      "revision": 2,
       "name": "CyberStrikeAI",
       "aliases": [
         "cyberstrike-ai",
@@ -53,12 +54,13 @@
       ],
       "kind": "attack_tool",
       "severity": "high",
-      "summary": "CyberStrikeAI is an open-source, AI-driven offensive security platform written in Go (github.com/AIPentest/CyberStrikeAI, Go module cyberstrike-ai, web console on port 8080 by default) with web shell management and a built-in command-and-control server. On 24 November 2026 Unit 42 reported campaigns, tracked from July to September 2026, in which autonomous AI agents followed web shells on vulnerable web applications, mostly on Linux web servers, then compiled public exploits on the target (Copy Fail CVE-2026-31431, CVE-2024-1086, PwnKit) to become root; the command-and-control server behind them also ran CyberStrikeAI. It is not a vulnerability: there is nothing to patch. Finding it on a server you did not put it on means the server is being used for an attack or someone installed it without the security team knowing. Patch the kernel and the web applications those agents start from.",
+      "summary": "CyberStrikeAI is an open-source, AI-driven offensive security platform written in Go (github.com/AIPentest/CyberStrikeAI, Go module cyberstrike-ai, web console on port 8080 by default) with web shell management and a built-in command-and-control server. On 24 November 2026 Unit 42 reported campaigns, tracked from July to September 2026, in which autonomous AI agents followed web shells on vulnerable web applications, mostly on Linux web servers, then compiled public exploits on the target (Copy Fail CVE-2026-31431, CVE-2024-1086, PwnKit) to become root; the command-and-control server behind them also ran CyberStrikeAI. On 1 December 2026 Microsoft reported an operator driving intrusions from a CyberStrikeAI console: from a custom PHP application on an ISP's Linux server it recovered database access and planted PHP web shells on three more servers within 13 minutes. It is not a vulnerability: there is nothing to patch. Finding it on a server you did not put it on means the server is being used for an attack or someone installed it without the security team knowing. Patch the kernel and the web applications those agents start from.",
       "first_seen": "2026-11-24",
       "published_at": "2026-11-25",
       "sources": [
         "https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/",
-        "https://github.com/AIPentest/CyberStrikeAI"
+        "https://github.com/AIPentest/CyberStrikeAI",
+        "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/"
       ],
       "detects": {
         "config_rules": [
@@ -121,6 +123,45 @@
         }
       ],
       "min_version": "0.20.25"
+    },
+    {
+      "id": "apache-roller-cve-2026-134176",
+      "revision": 1,
+      "name": "Apache Roller installer page title code execution (CVE-2026-134176)",
+      "short_name": "Roller CVE-2026-134176",
+      "aliases": [
+        "cve-2026-134176",
+        "apache roller 6.1.8",
+        "roller installer ognl"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Apache Roller 6.1.6 and 6.1.7 take the installer page's title from the request and look it up as a message key, and Struts evaluates part of an unknown key as an OGNL expression, so anyone who can reach the site can run commands on the server with one request, even after setup is complete (CVE-2026-134176, critical, CVSS 9.8). Logged-in weblog owners can do the same through other authoring pages. Apache fixed it in Roller 6.1.8 on 2 December 2026, with 21 other vulnerabilities, among them account takeover by any registered user (CVE-2026-138302) and XML external entities in OpenID discovery (CVE-2026-134184), which affect older releases too. No exploitation is reported, but an earlier Roller flaw (CVE-2026-129448) was exploited within days. Upgrade to Roller 6.1.8.",
+      "first_seen": "2026-12-02",
+      "published_at": "2026-12-04",
+      "sources": [
+        "https://www.openwall.com/lists/oss-security/2026/12/02/11",
+        "https://github.com/apache/roller/commit/2a289ce356890e789955089cd84af73a5cecaacb"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-134176"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Apache Roller deployed in Tomcat or Jetty (an unpacked web application or a .war file) and reads its release from roller-version.properties",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Apache Roller deployed in a Tomcat or Jetty webapps directory",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.50"
     },
     {
       "id": "drupal-cve-2026-132165",
@@ -551,6 +592,410 @@
         }
       ],
       "min_version": "0.20.45"
+    },
+    {
+      "id": "django-cve-2026-132092",
+      "revision": 1,
+      "name": "Django SQL injection in range and in lookups (CVE-2026-132092)",
+      "short_name": "Django CVE-2026-132092",
+      "aliases": [
+        "cve-2026-132092",
+        "ghsa-c7wh-8726-4mmj",
+        "django sql injection"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Django's range and in lookups can be made to run attacker-supplied SQL in queries whose aliases or key transforms contain percent signs (CVE-2026-132092, NVD 9.8; Django rates it high). Django 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4 are affected; older, unsupported series were not evaluated and may also be affected. Django fixed it on 2 December 2026, with six other issues in the same releases, including a high-severity file write through RasterField (CVE-2026-124827). No exploitation is reported. Upgrade to 5.2.20, 6.0.11 or 6.1.4, and move off unsupported series.",
+      "first_seen": "2026-12-02",
+      "published_at": "2026-12-03",
+      "sources": [
+        "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/",
+        "https://docs.djangoproject.com/en/dev/releases/security/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-132092"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-132092"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Python applications and installed packages and reads the django release from their lock files, requirements or site-packages, and your distribution's python-django packages are matched once the distribution publishes its advisory",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for an affected django package",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a Python lock file or requirements file that installs an affected django release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.48"
+    },
+    {
+      "id": "pingidm-cve-2026-80325",
+      "revision": 1,
+      "name": "PingIDM script execution and permission bypass (CVE-2026-80325, CVE-2026-80326)",
+      "short_name": "PingIDM CVE-2026-80325",
+      "aliases": [
+        "cve-2026-80325",
+        "cve-2026-80326",
+        "pingidm",
+        "ping identity idm",
+        "forgerock idm",
+        "openidm",
+        "pingidm-secadv202607"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Two flaws in PingIDM (formerly ForgeRock Identity Management) let a signed-in, low-privileged user take control of the server. CVE-2026-80325 (NVD 9.9) abuses policy validation to run scripts on the IDM server. CVE-2026-80326 (8.8) copies managed objects to bypass field-level access controls. CISA added both to its Known Exploited Vulnerabilities catalogue on 4 December 2026, with a due date of 7 December. NVD lists 7.0 to 7.5.3, 8.0 to 8.0.2 and 8.1 to 8.1.1 as affected, and no fix for the 7.3 and 7.4 lines. Upgrade to 8.1.2, 8.0.3 or 7.5.4. Ping says those releases are unaffected by default only as new installations, so an upgraded installation also needs the configuration update in Ping's advisory PingIDM-SECADV202607. Then check for unexpected scripts, policies and changes to managed objects.",
+      "first_seen": "2026-12-04",
+      "published_at": "2026-12-05",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-80325",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-80326",
+        "https://support.pingidentity.com/s/article/PingIDM-SECADV202607",
+        "https://docs.pingidentity.com/pingidm/8/install-guide/chap-install.html"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-80325",
+          "CVE-2026-80326"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PingIDM installations (startup.sh beside bundle/openidm-*.jar, under /opt, /srv, /app and home folders) and reads the release from the names of those JARs; whether Ping's configuration update was applied after an upgrade is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a PingIDM installation at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.52"
+    },
+    {
+      "id": "praisonai-cve-2026-145055",
+      "revision": 1,
+      "name": "PraisonAI insecure defaults (CVE-2026-145055)",
+      "short_name": "PraisonAI CVE-2026-145055",
+      "aliases": [
+        "cve-2026-145055",
+        "ghsa-9426-q567-pc36",
+        "praisonai"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Before PraisonAI 4.8.0, the AI agent framework's built-in servers could listen on every network interface or accept requests without a token in their default or documented configuration, so another host could call agent tools; its file helpers could reach outside the working folder and its fetch helpers could reach internal addresses (CVE-2026-145055, NVD 9.8). Affected: PyPI praisonai before 4.8.0, praisonaiagents before 1.8.0, the praisonai-bot, -browser, -code, -deploy, -mcp and -sandbox tools before 0.2.0, and npm praisonai before 1.8.0. Fixed on 19 November 2026. No exploitation is reported. Upgrade every PraisonAI package to the fixed releases.",
+      "first_seen": "2026-12-04",
+      "published_at": "2026-12-05",
+      "sources": [
+        "https://github.com/MervinPraison/PraisonAI/security/advisories/GHSA-9426-q567-pc36",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145055"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145055"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads system-wide pip installs, globally installed npm packages and applications' Python and npm lock files, and finds PraisonAI packages at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for affected PraisonAI packages",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for Python requirements or lock files and package-lock.json files that install an affected PraisonAI release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.52"
+    },
+    {
+      "id": "adaptixc2",
+      "revision": 1,
+      "name": "AdaptixC2",
+      "aliases": [
+        "adaptix c2",
+        "adaptix-framework/adaptixc2",
+        "adaptixserver"
+      ],
+      "kind": "attack_tool",
+      "severity": "high",
+      "summary": "AdaptixC2 is an open-source command-and-control framework published as a red team toolkit (github.com/Adaptix-Framework/AdaptixC2): a Go team server (module AdaptixServer, binary adaptixserver) with listener and agent plugins, a Go implant and a Qt operator client. On 5 December 2026 the FBI warned (PSA I-120526-PSA) that actors running AI-automated intrusions against US government and private-sector networks since at least October 2026, notably with ARTEX, and asked victims to report traces of open-source remote access tools (RATs) among them: WISP, vshell and AdaptixC2. It is not a vulnerability: there is nothing to patch. Finding its team server or source on a server, in an image or in a repository you did not put it in means the machine may be steering compromised hosts, or someone installed it without the security team knowing.",
+      "first_seen": "2026-12-05",
+      "published_at": "2026-12-06",
+      "sources": [
+        "https://www.ic3.gov/PSA/2026/PSA261205",
+        "https://github.com/Adaptix-Framework/AdaptixC2"
+      ],
+      "detects": {
+        "config_rules": [
+          "attack-tool-adaptixc2"
+        ],
+        "signal_rules": [
+          "attack-tool-adaptixc2-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server looks for an AdaptixC2 team server or plugin binary (by its Go build record) or a copy of its source installed there",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the AdaptixC2 team server built into them, and for images named like it",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a copy of AdaptixC2's source (a go.mod or AdaptixServer/go.mod declaring its module) or a file that runs an image named like it",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.54"
+    },
+    {
+      "id": "openmage-ghsa-qjwx-wccq-qmj5",
+      "revision": 1,
+      "name": "OpenMage product media API code execution (GHSA-qjwx-wccq-qmj5)",
+      "short_name": "OpenMage GHSA-qjwx-wccq-qmj5",
+      "aliases": [
+        "ghsa-qjwx-wccq-qmj5",
+        "openmage",
+        "magento-lts",
+        "openmage media api"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "medium",
+      "summary": "In OpenMage LTS (the maintained fork of Magento 1), the legacy product media API's update call (catalog_product_attribute_media.update over SOAP, XML-RPC or JSON-RPC) writes the uploaded content to the path an existing gallery row names without checking it. An API user allowed to update product media who can also get such a row into the database, for example through an unpatched SQL injection, can write a PHP file and run code. OpenMage says the chain was used in the wild against a store running 20.19.1, where a web shell was planted. It has no CVE; OpenMage rates it 6.6 (Moderate). Affected: up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to 21.0.0-beta6. Upgrade to 20.18.6, 20.19.4 or 21.0.0-beta7 (3 December 2026). Until then, block api.php and /api/(soap|v2_soap|xmlrpc|jsonrpc) if the legacy API is unused, or remove Media > Update from API roles; do not let PHP run under media/ (nginx needs its own rule); and look for gallery rows containing '..' in catalog_product_entity_media_gallery.",
+      "first_seen": "2026-12-03",
+      "published_at": "2026-12-06",
+      "sources": [
+        "https://github.com/OpenMage/magento-lts/security/advisories/GHSA-qjwx-wccq-qmj5",
+        "https://gbhackers.com/openmage-magento-zero-day-vulnerability/"
+      ],
+      "detects": {
+        "cves": [
+          "GHSA-qjwx-wccq-qmj5"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PHP applications and reads the OpenMage release from app/Mage.php, or from composer.lock or vendor/composer/installed.json when a project requires openmage/magento-lts; whether the legacy API is reachable is not checked",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for OpenMage stores at an affected release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected openmage/magento-lts release; a repository that is OpenMage's own code is not identified",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.55"
+    },
+    {
+      "id": "metabase-cve-2026-72898",
+      "revision": 1,
+      "name": "Metabase unauthenticated SQL injection in password reset (CVE-2026-72898)",
+      "short_name": "Metabase CVE-2026-72898",
+      "aliases": [
+        "cve-2026-72898",
+        "ghsa-vwf4-m7j8-wcjf",
+        "metabase"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Anyone who can reach a Metabase server can inject SQL through /api/session/reset_password without signing in and take over Metabase as an administrator, and with it the databases it is connected to (CVSS 10). Metabase confirmed active exploitation, and CISA added it to its Known Exploited Vulnerabilities catalogue on 11 August 2026. Affected: open-source Metabase 0.58.0 to 0.58.23, 0.59.0 to 0.59.20, 0.60.0 to 0.60.16, 0.61.0 to 0.61.10, 0.62.0 to 0.62.8 and 0.63.0 to 0.63.4, and Metabase Enterprise at the same numbers starting 1. instead of 0. Upgrade to 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 or 0.63.5 (Enterprise 1.58.24, 1.59.21, 1.60.17, 1.61.11, 1.62.9 or 1.63.5). Until you can, block /api/session/reset_password at the proxy in front of Metabase. After upgrading, revoke all sessions and rotate the credentials of every database Metabase connects to.",
+      "first_seen": "2026-08-06",
+      "published_at": "2026-12-07",
+      "sources": [
+        "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-72898",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "https://www.metabase.com/blog/security-update"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-72898"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Metabase's metabase.jar (in /app as the official images have it, or in a folder under /opt, /srv, /app and home folders) and reads the release from version.properties inside it, without running it; whether a proxy blocks /api/session/reset_password is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), such as metabase/metabase and metabase/metabase-enterprise, are checked for a Metabase jar at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.55"
+    },
+    {
+      "id": "litellm-cve-2026-145672",
+      "revision": 1,
+      "name": "LiteLLM Enterprise proxy file read (CVE-2026-145672)",
+      "short_name": "LiteLLM CVE-2026-145672",
+      "aliases": [
+        "cve-2026-145672",
+        "ghsa-w4c7-34wj-hqm8",
+        "litellm"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "On a LiteLLM proxy running with an Enterprise licence, an unauthenticated request to any LLM route can make the proxy read a local file and send it to an attacker's URL. Reading /proc/self/environ gives away LITELLM_MASTER_KEY and the provider API keys, so the attacker gets full admin access to the proxy and, in some configurations, code execution as root (CVE-2026-145672, NVD 10.0). Open-source deployments without a licence are not affected. Affected: PyPI litellm before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6 and 1.106.x before 1.106.5. No exploitation is reported. Upgrade to a fixed release; if an Enterprise proxy was reachable, rotate the master key and every provider key it held.",
+      "first_seen": "2026-12-06",
+      "published_at": "2026-12-08",
+      "sources": [
+        "https://github.com/BerriAI/litellm/security/advisories/GHSA-w4c7-34wj-hqm8",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145672"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145672"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads system-wide pip installs and applications' Python requirements and lock files, and finds LiteLLM at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), including the LiteLLM proxy images, are checked for an affected LiteLLM release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for Python requirements or lock files that install an affected LiteLLM release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.56"
+    },
+    {
+      "id": "pnpm-cve-2026-145650",
+      "revision": 1,
+      "name": "pnpm 12 global virtual store path traversal (CVE-2026-145650)",
+      "short_name": "pnpm CVE-2026-145650",
+      "aliases": [
+        "cve-2026-145650",
+        "ghsa-jg5c-8mvg-5wph",
+        "pnpm"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "In pnpm 12 before 12.10.0, with the global virtual store enabled, a malicious dependency can set its version to a path and make a fresh or resolving install (pnpm install without a current lockfile, pnpm add, pnpm update) write files outside the store, for example over a git hook or a shell profile, which runs the attacker's code on the developer machine or CI runner (CVE-2026-145650, NVD 10.0). The setting is off by default, but pnpm's own package-manager installs and runtime shims turn it on. Affected: npm pnpm 12.0.0 to before 12.10.0. No exploitation is reported. Upgrade pnpm to 12.10.0 or later on every machine and CI image that installs dependencies.",
+      "first_seen": "2026-12-06",
+      "published_at": "2026-12-08",
+      "sources": [
+        "https://github.com/pnpm/pnpm/security/advisories/GHSA-jg5c-8mvg-5wph",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145650"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145650"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server (build servers and CI runners included) reads globally installed npm packages and applications' npm lock files, and finds pnpm at an affected release; pnpm installed through Corepack or as a standalone binary is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry), such as CI and build images, are checked for an affected pnpm installed with npm",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for npm lock files that install an affected pnpm release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.56"
+    },
+    {
+      "id": "spip-cve-2026-77806",
+      "revision": 1,
+      "name": "SPIP unauthenticated code execution (CVE-2026-77647, CVE-2026-77806)",
+      "short_name": "SPIP CVE-2026-77806",
+      "aliases": [
+        "cve-2026-77647",
+        "cve-2026-77806",
+        "spip",
+        "x-spip-filtre"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Two flaws in SPIP, the content management system, let an unauthenticated attacker run code on the server (CVSS 9.8 each). CVE-2026-77647 comes from SPIP's incorrect detection of <?php blocks and var_export's handling of some values; SPIP calls it a universal pre-authentication code execution flaw affecting all SPIP versions and fixed it in 4.4.20 on 17 August 2026. CVE-2026-77806 is code injection through the X-Spip-Filtre HTTP request header, which analyse_resultat_skel mishandles; it affects 4.4.20 and was fixed in 4.4.21 on 20 August 2026. NVD says both were exploited in the wild in August 2026, and a Metasploit module exists for CVE-2026-77806. Affected: every SPIP release before 4.4.21, including the 3.x and 4.0 to 4.3 lines. Upgrade to 4.4.21 or later; the latest release is 4.4.33 (3 December 2026), so upgrade to that.",
+      "first_seen": "2026-08-17",
+      "published_at": "2026-12-07",
+      "sources": [
+        "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-20.html",
+        "https://blog.spip.net/Mise-a-jour-critique-de-securite-sortie-de-SPIP-4-4-21.html",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-77647",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-77806"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-77647",
+          "CVE-2026-77806"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds PHP sites and reads the SPIP release from ecrire/inc_version.php, or the spip/ecrire release from composer.lock or vendor/composer/installed.json, which SPIP 4.4's archive ships; whether the site is reachable from the internet is not checked",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for SPIP sites at an affected release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected spip/ecrire release (SPIP 4.4); a repository holding an older SPIP's own code is not identified",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.56"
     }
   ]
 }

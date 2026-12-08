@@ -6,6 +6,87 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.56
+
+### Security
+
+- **LiteLLM CVE-2026-145672 is found.** The unauthenticated file read on Enterprise-licensed LiteLLM proxies, which leaks `LITELLM_MASTER_KEY` and the provider keys (NVD 10.0), is matched in PyPI `litellm` before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6 and 1.106.x before 1.106.5 by a curated record, because OSV's record names only a Git commit range. Open-source proxies without a licence are not exploitable; Stackurity cannot see the licence, so every affected release is reported. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **pnpm CVE-2026-145650 is found.** The pnpm 12 global virtual store path traversal, where a malicious dependency's version string makes an install write files outside the store and run code on the developer machine or CI runner (NVD 10.0), is matched in npm `pnpm` 12.0.0 to before 12.10.0 by a curated record, because OSV's record names no package. pnpm is found where it is installed with npm or named in an npm lock file; pnpm from Corepack or a standalone binary is not read. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **SPIP sites are identified and the exploited CVE-2026-77647 and CVE-2026-77806 are matched.** Both let an unauthenticated attacker run code on a SPIP site (CVSS 9.8); SPIP fixed them in 4.4.20 (17 August 2026) and 4.4.21 (20 August 2026), and NVD says both were exploited in the wild in August 2026. A SPIP site was not identified, because its release is in no Composer file before SPIP 4.4, and OSV has no record of SPIP. The agent and image scans now read the release from `ecrire/inc_version.php` and report it as `pkg:composer/spip/spip` (a SPIP 4.4 site keeps being reported as `spip/ecrire` from the `composer.lock` its archive ships), and curated records match both packages before 4.4.20 and before 4.4.21. A threat notice recommends upgrading to the latest 4.4 release. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+## 0.20.55
+
+### Security
+
+- **Metabase is identified and matched (CVE-2026-72898, known exploited).** The agent finds Metabase's `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images, or any directory the walk reaches), reads the release from `tag=` in the `version.properties` at the jar's root without running it, reports it as `pkg:generic/metabase` and matches it against NVD's `metabase:metabase` records, open-source 0.x and Enterprise 1.x alike. CVE-2026-72898, an unauthenticated SQL injection through `/api/session/reset_password` that gives administrator access, was added to CISA's KEV catalogue on 11 August 2026; it is fixed in 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 and 0.63.5 (Enterprise 1.x at the same numbers). A jar whose release cannot be read is a `failed` coverage item, never a release. See [Java web applications](docs/compatibility.md#java-web-applications).
+- **OpenMage stores are identified and GHSA-qjwx-wccq-qmj5 is matched.** OpenMage fixed a code execution flaw in its legacy product media API on 3 December 2026 (GHSA-qjwx-wccq-qmj5, no CVE) and says it was used in the wild against a store running 20.19.1. A store deployed from OpenMage's own repository or release archive was not identified, because its release is in no Composer file. The agent and image scans now read it from `app/Mage.php` and report it as `pkg:composer/openmage/magento-lts`, and a curated record matches up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to beta6 (fixed in 20.18.6, 20.19.4 and 21.0.0-beta7), because the advisory is not yet in GitHub's reviewed database or OSV. A threat notice says what to block until the upgrade. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **Syft 1.57.0 → 1.57.2** (the SBOM tool built from source into the image as `/usr/local/bin/syft`) for [GHSA-q7gw-24fr-5p69](https://osv.dev/vulnerability/GHSA-q7gw-24fr-5p69) (CVE-2026-128085, Medium): Syft 1.57.2 builds with go.opentelemetry.io/otel/sdk and otel/trace 1.47.0 (was 1.46.0). The stackurity binary already had the fix from the 2026-12-06 security update; this removes the last copy from the image. Syft 1.57.2 also carries golang.org/x/net 0.62.0 and github.com/andybalholm/brotli 1.2.8, so their overrides are dropped from the Dockerfile's `SYFT_DEPS`; the module versions in the binary are unchanged.
+
+## 0.20.54
+
+### Security
+
+- **github.com/modelcontextprotocol/go-sdk 1.3.1 → 1.4.1** for [GHSA-89xv-2j6f-qhc8](https://osv.dev/vulnerability/GHSA-89xv-2j6f-qhc8) (GO-2026-4773), [GHSA-q382-vc8q-7jhj](https://osv.dev/vulnerability/GHSA-q382-vc8q-7jhj) (GO-2026-4770) and [GHSA-xw59-hvm2-8pj6](https://osv.dev/vulnerability/GHSA-xw59-hvm2-8pj6) (GO-2026-5771). The module was in the dependency graph only through the Anthropic SDK's own tests and is not compiled into the stackurity binary; raising the minimum removes the vulnerable version from go.sum.
+- **go.opentelemetry.io/otel/sdk 1.44.0 → 1.47.0** (with otel/sdk/metric 1.47.0, matching the rest of the otel modules) for [GHSA-8wmf-6v46-5gfg](https://osv.dev/vulnerability/GHSA-8wmf-6v46-5gfg) (GO-2026-6505) and [GHSA-q7gw-24fr-5p69](https://osv.dev/vulnerability/GHSA-q7gw-24fr-5p69) (GO-2026-6974). Also not compiled into the binary.
+
+### Added
+
+- **Attack tools: AdaptixC2.** Servers, container images and repositories are checked for AdaptixC2, an open-source command-and-control framework. On 5 December 2026 the FBI named it among the open-source remote access tools (RATs) whose traces it asks victims of AI-automated intrusions to report (PSA I-120526-PSA). A Go executable built from its team server module `AdaptixServer` or one of its `adaptix_agent_*` / `adaptix_listener_*` plugin modules, or a `go.mod` declaring one (also `AdaptixServer/go.mod` in a repository), is a high finding (`attack-tool-adaptixc2`); a module or image only named like it is medium (`attack-tool-adaptixc2-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
+
+## 0.20.53
+
+### Fixed
+
+- **A repository scan no longer fails with "leaks.history_reason is over-long or has control characters".** When the Git history scan stopped on a git error, git's multi-line message was sent as the reason and the server refused the whole scan. The reason is now one line within the limit, and the scan's other results are stored as before (#690).
+- **Connecting a GitLab group again brings back its deleted project integrations.** After the integrations of a connected group's projects were deleted under **Integrations → Sources** (for example to connect with another GitLab user), connecting the same group again showed it as connected but left those projects out of **Active integrations** and stopped scanning them. Connecting again now picks up every project in the group, with its existing asset and history; the daily sync still leaves out a project whose integration was deleted until then. The GitLab card's project count now counts only the projects being scanned. See [Connect GitLab](docs/gitlab.md). (#691)
+
+## 0.20.52
+
+### Security
+
+- **PraisonAI CVE-2026-145055 is found.** The insecure defaults fixed in PraisonAI 4.8.0 on 19 November 2026 (servers that exposed agent tools to other hosts, file access outside the working folder, fetches of internal addresses; NVD 9.8) are matched in PyPI `praisonai` before 4.8.0, `praisonaiagents` before 1.8.0, `praisonai-bot`, `-browser`, `-code`, `-deploy`, `-mcp` and `-sandbox` before 0.2.0, and npm `praisonai` before 1.8.0 by a curated record, because OSV's record names only a Git commit range. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **PingIDM is identified and matched (CVE-2026-80325, CVE-2026-80326, known exploited).** The agent finds a PingIDM (ForgeRock Identity Management) installation by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`, reports it as `pkg:generic/pingidm` with the release the module names agree on, and matches it against NVD's `pingidentity:pingidm` records. Both CVEs were added to CISA's KEV catalogue on 4 December 2026. An upgrade to 8.1.2, 8.0.3 or 7.5.4 also needs Ping's configuration update, which the release does not show, and every PingIDM row says so. See [Java web applications](docs/compatibility.md#java-web-applications).
+
+## 0.20.51
+
+### Security
+
+- **Django CVE-2026-132092 is found.** The SQL injection in Django's `range` and `in` lookups (NVD 9.8, fixed on 2 December 2026 in 5.2.20, 6.0.11 and 6.1.4) is matched in PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4 by a curated record, because OSV's record names only Git commit ranges and GitHub's advisory is not reviewed yet. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **ARTEX's "Hounded" rebrand is reported.** On 1 December 2026 Microsoft reported an operator who broke into an ISP's Linux servers from a CyberStrikeAI console, then replaced it with a modified ARTEX rebranded as "Hounded". A Go executable built from a module named `hounded`, or a container image named `hounded`, is now an `attack-tool-artex-name` finding (medium, name only). `threat_check` finds ARTEX by the name "Hounded", and the ARTEX and CyberStrikeAI threat entries cite Microsoft's report. See [Attack tools](docs/config-checks.md#attack-tools).
+
+### Changed
+
+- **The Helm charts on Artifact Hub come from a verified publisher.** Both charts (`stackurity` and `stackurity-reporter`) now publish Artifact Hub repository metadata next to the chart, so Artifact Hub shows them as published by Stackurity.
+
+### Fixed
+
+- **Hitting the request limit no longer leaves the dashboard on "Cannot load".** If you open the dashboard after making a great many requests in a minute, it now says so, waits as long as the server asks and loads by itself. You stay signed in. Before, it stopped on an error screen with a Retry button.
+
+## 0.20.50
+
+### Security
+
+- **Apache Roller CVE-2026-134176 is matched before NVD records it.** Roller 6.1.6 and 6.1.7 let an unauthenticated attacker run commands on the server through the installer page title (critical, fixed in 6.1.8 on 2 December 2026). Roller deployments are matched against NVD, which had no record of it, so nothing reported it. Curated advisories can now name a Java web application of the curated catalogue, and the `nvd:java-apps` feed stores them for deployed products. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Python startup hooks that run hidden code are flagged.** Python runs the `import` lines of every `.pth` file in `site-packages` at each interpreter start, even after the package that wrote the file is uninstalled, and malicious PyPI packages such as the DevGating campaign (December 2026) use this to stay on a machine. The agent now reads the `.pth` files of the system Python installations, each account's user site and the virtual environments of the applications it reports, and the new `python-startup-hook-exec` risky setting (high, attack tool category) reports a line that decodes, unpickles, downloads or starts a process. Ordinary `.pth` lines (setuptools, virtualenv, editable installs, coverage, namespace packages) are not reported. The second check confirms the line still runs. See [Risky settings](docs/config-checks.md#python-startup-hooks).
+
+## 0.20.49
+
+### Security
+
+- **The server image ships OpenSSL 3.5.10.** `libcrypto3` and `libssl3` are now at least 3.5.10-r0, OpenSSL's release of 1 December 2026, from Alpine 3.24 itself rather than edge. It fixes CVE-2026-84786 (NULL dereference in DANE clients), CVE-2026-107494 (QUIC), CVE-2026-121482 (CPU use on crafted CMS/PKCS#7 CRLs), which the image scan rates high, and CVE-2026-120666 (AES-SIV ignores additional data passed after the plaintext). OpenSSL's other 1 December advisories affect only the 4.0 and 4.1 lines.
+
+## 0.20.48
+
+### Added
+
+- **NuGet `packages.config` is read.** Repository scans, the CLI and applications the agent finds on servers now list, for .NET Framework projects (ASP.NET WebForms and MVC 5), the NuGet packages in `packages.config`, so they are matched against NuGet advisories and malicious-package records like `packages.lock.json`. Until now the file was only reported as unsupported coverage. Every package in it is listed at its exact version; the file does not say which ones the project asked for, so none is marked direct or transitive, and development-only packages carry `development` in their evidence. Agents and scans report it from this release on. See [Install](docs/install.md).
+
 ## 0.20.47
 
 ### Security
