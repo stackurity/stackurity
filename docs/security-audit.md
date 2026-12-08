@@ -122,6 +122,9 @@ The documentation is the test specification. Each control stated on this page, i
 | Content-Security-Policy allows no inline styles or scripts (`style-src 'self'`; every dashboard page was checked in a browser for violations), and no `Server` or `X-Powered-By` header names the software | `TestCSPHasNoUnsafeInline` |
 | Role-based access | `TestRoles`, `TestWorkflowRoles`, `TestIsolationSweep` |
 | Sign-in, setup and password change are rate limited across replicas and fail closed | `TestSignInLimitPerAddressAcrossReplicas`, `TestSignInLimitPerAccount`, `TestSetupLimitAcrossReplicas`, `TestSignInLimitFailsClosed` |
+| Per-address limits count an IPv6 /64 as one address | `TestAddressLimitsCountIPv6By64` |
+| Every signed-in caller has default limits whatever the plan (per caller, per organisation, tighter on expensive reads, separate for uploads per token) | `TestDefaultCallerLimit`, `TestHeavyReadLimit`, `TestUploadLimitPerToken` |
+| Shared or outside work (feed refresh, full evaluation, integration runs, channel tests, delivery retries) has cooldowns | `TestFeedRefreshCooldown`, `TestEvaluateLimit` |
 | First-admin setup needs the setup token | `TestSetup` |
 | Tokens, sessions and enrollment codes are stored only as hashes; passwords with argon2id | `TestSecretsAtRest` |
 | No credential in logs, API answers (other than the one that hands it out) or audit entries | `TestSecretsNeverLogged`, `TestWebhookURLsNeverInErrors`, `TestCloneHardening`, `TestImageScanUsesGuardedProxy`, `TestHostilePluginOutput`, `TestCloudSetup` |

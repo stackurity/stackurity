@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/stackurity/stackurity/internal/model"
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
@@ -396,4 +398,89 @@ func TestSearchSummary(t *testing.T) {
 	if sum := res.Summary; sum == nil || *sum != (store.SearchSummary{ComponentQuery: "nothing-here", FindingsQuery: "nothing-here"}) {
 		t.Errorf("no matches: %+v", sum)
 	}
+}
+
+// A group that runs out of time is left empty and named in Incomplete; the
+// other groups still answer, and the search does not fail.
+func TestSearchGroupTimeoutIsPartial(t *testing.T) {
+	ctx, s, _ := searchFixture(t)
+	defer store.SetSearchTiming(200*time.Millisecond, 10*time.Second, func(ctx context.Context, group string, tx pgx.Tx) error {
+		if group != "findings" {
+			return nil
+		}
+		_, err := tx.Exec(ctx, `SELECT pg_sleep(2)`)
+		return err
+	})()
+	res, err := s.SearchWith(ctx, "lodash", store.SearchOptions{Limit: 10, Summary: true})
+	if err != nil {
+		t.Fatalf("search failed instead of answering in part: %v", err)
+	}
+	if len(res.Incomplete) != 1 || res.Incomplete[0] != "findings" {
+		t.Errorf("incomplete: %v", res.Incomplete)
+	}
+	if res.Findings == nil || len(res.Findings) != 0 {
+		t.Errorf("findings of a group that ran out of time: %+v", res.Findings)
+	}
+	if len(res.Components) == 0 || res.Summary == nil {
+		t.Errorf("the other groups did not answer: components %+v summary %+v", res.Components, res.Summary)
+	}
+
+	// Every group complete: Incomplete is an empty list.
+	restore := store.SetSearchTiming(3*time.Second, 10*time.Second, nil)
+	res, err = s.Search(ctx, "lodash", 10)
+	restore()
+	if err != nil || res.Incomplete == nil || len(res.Incomplete) != 0 {
+		t.Errorf("complete search: %v %v", res.Incomplete, err)
+	}
+}
+
+// Once the search has used its budget, the groups not yet run are skipped
+// and named.
+func TestSearchBudgetSkipsRemainingGroups(t *testing.T) {
+	ctx, s, _ := searchFixture(t)
+	defer store.SetSearchTiming(3*time.Second, 50*time.Millisecond, func(ctx context.Context, group string, tx pgx.Tx) error {
+		if group == "vulnerabilities" {
+			time.Sleep(100 * time.Millisecond)
+		}
+		return nil
+	})()
+	res, err := s.SearchWith(ctx, "CVE-2021-23337", store.SearchOptions{Limit: 10, Members: true, Summary: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"findings", "assets", "components", "teams", "members", "summary"}
+	if strings.Join(res.Incomplete, ",") != strings.Join(want, ",") {
+		t.Errorf("incomplete: %v, want %v", res.Incomplete, want)
+	}
+	if len(res.Vulnerabilities) == 0 {
+		t.Errorf("the group that ran in time is missing: %+v", res.Vulnerabilities)
+	}
+	if res.Assets == nil || res.Members == nil || res.Summary != nil {
+		t.Errorf("skipped groups: assets %v members %v summary %v", res.Assets, res.Members, res.Summary)
+	}
+}
+
+// explainSearch is the plan of sql in the workspace, as the application
+// role (row-level security applies).
+func explainSearch(t *testing.T, ctx context.Context, s *store.Store, sql string) string {
+	t.Helper()
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `EXPLAIN `+sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan strings.Builder
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		plan.WriteString(line + "\n")
+	}
+	return plan.String()
 }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "2026-11-28.1",
-  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
+  "version": "2026-12-07.1",
+  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase) whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
   "products": [
     {
       "id": "apache-roller",
@@ -32,6 +32,36 @@
       ],
       "verified": "2026-11-28",
       "note": "NVD names GeoServer under two CPE products: geoserver:geoserver (17 CVEs on the verified date, including the exploited CVE-2024-36401 and CVE-2025-58360) and osgeo:geoserver (16 CVEs). The agent reads the release from META-INF/maven/org.geoserver/gs-main/pom.properties in WEB-INF/lib/gs-main-<release>.jar (checked in the 2.27.6 and 2.28.5 JARs), which every GeoServer WAR and binary distribution ships."
+    },
+    {
+      "id": "pingidm",
+      "label": "PingIDM",
+      "cpes": ["cpe:2.3:a:pingidentity:pingidm"],
+      "coverage_note": "For CVE-2026-80325 and CVE-2026-80326 (known exploited), NVD lists no fixed release for the 7.3 and 7.4 lines, and Ping says 8.1.2, 8.0.3 and 7.5.4 are unaffected by default only as new installations: an installation upgraded to them needs Ping's configuration update (advisory PingIDM-SECADV202607), which the release alone does not show. Older ForgeRock Identity Management records under other NVD products are not read",
+      "update": "Upgrade PingIDM to 8.1.2, 8.0.3 or 7.5.4 or later from Ping's download site and apply the configuration update in Ping's advisory PingIDM-SECADV202607; the 7.3 and 7.4 lines have no listed fix.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:pingidentity:pingidm",
+        "https://docs.pingidentity.com/pingidm/8/install-guide/chap-install.html",
+        "https://support.pingidentity.com/s/article/PingIDM-SECADV202607",
+        "https://www.cisa.gov/news-events/alerts/2026/12/04/cisa-adds-three-known-exploited-vulnerabilities-catalog"
+      ],
+      "verified": "2026-12-05",
+      "note": "NVD names PingIDM under pingidentity:pingidm (2 CVEs on the verified date, both added to CISA's KEV catalogue on 4 December 2026: CVE-2026-80325 in 7.3.0 to 7.3.3, 7.4.0 to 7.4.3, 7.5.0 to 7.5.3, 8.0 to 8.0.2 and 8.1 to 8.1.1; CVE-2026-80326 also in 7.0 to 7.2). PingIDM is not deployed in a servlet container: its zip unpacks to openidm/ with startup.sh and its modules in bundle/ as openidm-<module>-<release>.jar (Ping's install guide shows openidm/bundle/openidm-audit-8.0.3.jar from IDM-8.0.3.zip). The agent takes the release the openidm-* JARs' names agree on."
+    },
+    {
+      "id": "metabase",
+      "label": "Metabase",
+      "cpes": ["cpe:2.3:a:metabase:metabase", "cpe:2.3:a:metabase:metabase:*:*:*:*:enterprise"],
+      "coverage_note": "whether /api/session/reset_password is blocked in front of Metabase (Metabase's workaround for CVE-2026-72898) is not read, so an affected release is reported whatever the proxy blocks",
+      "update": "Upgrade Metabase to the fixed release of your line: 0.58.24, 0.59.21, 0.60.17, 0.61.11, 0.62.9 or 0.63.5 (Enterprise 1.58.24, 1.59.21, 1.60.17, 1.61.11, 1.62.9 or 1.63.5) or later, replacing metabase.jar or the metabase/metabase image. Until then block /api/session/reset_password at the proxy. After upgrading from an affected release, revoke all sessions and rotate the credentials of the databases Metabase connects to.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:metabase:metabase",
+        "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf",
+        "https://www.metabase.com/blog/security-update",
+        "https://github.com/metabase/metabase/blob/master/bin/docker/Dockerfile"
+      ],
+      "verified": "2026-12-07",
+      "note": "NVD names Metabase under metabase:metabase (26 CVEs on the verified date, 12 of them with sw_edition enterprise). CVE-2026-72898 (in CISA's KEV catalogue since 11 August 2026) is 0.58.0 up to 0.58.24, 0.59.0 up to 0.59.21, 0.60.0 up to 0.60.17, 0.61.0 up to 0.61.11, 0.62.0 up to 0.62.9 and 0.63.0 up to 0.63.5 with sw_edition -, and the same ranges as 1.x with sw_edition enterprise. Enterprise configurations are read through the second CPE; the purl does not say which edition is installed, which does not matter because the open-source edition is numbered 0.x and Enterprise 1.x. Metabase runs as one uberjar, metabase.jar (/app/metabase.jar in the official images); the agent reads the release from tag= in version.properties at the jar's root (tag=v0.63.5 in 0.63.5's jar, tag=v1.62.8 in Enterprise 1.62.8's, checked in the jars on downloads.metabase.com), streaming the jar's central directory (about 300,000 entries) and never running it."
     }
   ]
 }

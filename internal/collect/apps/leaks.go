@@ -29,7 +29,8 @@ var executed = map[string]bool{".php": true, ".phtml": true, ".php3": true, ".ph
 // says nothing about its packages.
 func (s *Scanner) Leaks(ctx context.Context, dir string) *model.LeakScan {
 	dir = path.Clean("/" + dir)
-	res := leaks.Dir(ctx, s.path(dir), leaks.Options{Skip: func(rel string) bool { return s.nestedApp(dir, path.Join(dir, rel)) }})
+	res := leaks.Dir(ctx, s.path(dir), leaks.Options{GitRemotes: true,
+		Skip: func(rel string) bool { return s.nestedApp(dir, path.Join(dir, rel)) }})
 	out := &model.LeakScan{Found: []model.Leak{}, Complete: res.Complete, Reason: res.Reason}
 	roots := s.servedRoots()
 	for _, l := range res.Leaks {

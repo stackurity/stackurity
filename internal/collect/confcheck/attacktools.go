@@ -21,8 +21,9 @@ import (
 // Only strong signals are used, so a finding needs no second look to be
 // worth one: the Go module a binary was built from (recorded by the Go
 // toolchain, read as data, never run), a repository's go.mod, and the
-// names of container images reported to carry a backdoor. A file that is
-// merely named like the tool is not enough.
+// names of container images reported to carry a backdoor, and for a tool
+// not written in Go, its own source files side by side with the project's
+// header in them. A file that is merely named like the tool is not enough.
 
 // Attack tool rules.
 const (
@@ -56,6 +57,22 @@ const (
 	// RuleAttackToolPentAGIName: a Go module or container image only named
 	// like PentAGI.
 	RuleAttackToolPentAGIName = "attack-tool-pentagi-name"
+	// RuleAttackToolHexStrike: HexStrike AI, a Python MCP server that lets
+	// AI agents run 150+ offensive security tools, found as a copy of its
+	// source (hexstrike_server.py with hexstrike_mcp.py). CISA named it
+	// among the agentic offensive frameworks criminals use (30 Nov 2026).
+	RuleAttackToolHexStrike = "attack-tool-hexstrike"
+	// RuleAttackToolHexStrikeName: a container image only named like
+	// HexStrike AI.
+	RuleAttackToolHexStrikeName = "attack-tool-hexstrike-name"
+	// RuleAttackToolAdaptixC2: AdaptixC2, an open-source command-and-control
+	// framework, found as a team server or listener/agent plugin binary, or
+	// a copy of its source. The FBI named it among the open-source C2
+	// tools used in AI-automated intrusions (PSA I-120526-PSA, 5 Dec 2026).
+	RuleAttackToolAdaptixC2 = "attack-tool-adaptixc2"
+	// RuleAttackToolAdaptixC2Name: a Go module or container image only
+	// named like AdaptixC2.
+	RuleAttackToolAdaptixC2Name = "attack-tool-adaptixc2-name"
 )
 
 // AttackToolsDoc is the how-to every attack tool finding links to.
@@ -78,7 +95,12 @@ type attackTool struct {
 	// repository names (last path element) that are the tool.
 	backdoored []string
 	images     []string
-	about      string
+	// sourceFiles are file names that, all in one directory, are a copy of
+	// the tool's source (for a tool not written in Go); the first must
+	// contain sourceMarker in its first MaxHookFile bytes.
+	sourceFiles  []string
+	sourceMarker string
+	about        string
 }
 
 var attackTools = []attackTool{{
@@ -87,11 +109,14 @@ var attackTools = []attackTool{{
 	nameRule:     RuleAttackToolArtexName,
 	backdoorRule: RuleAttackToolArtexBackdoor,
 	// Autumn-27/ARTEX is the original (taken down 8 Oct 2026); the others
-	// are public forks, ScopeWeaver a renamed one.
+	// are public forks, ScopeWeaver a renamed one. "Hounded" is the
+	// modified ARTEX an operator ran against an ISP's Linux servers
+	// (Microsoft, 1 Dec 2026); no module or image of it is published, so
+	// it is a name only.
 	modules:    []string{"github.com/autumn-27/artex", "github.com/ruoji6/artex", "github.com/jaykwok/artex", "github.com/cskwork/scopeweaver"},
-	names:      []string{"artex", "scopeweaver"},
+	names:      []string{"artex", "scopeweaver", "hounded"},
 	backdoored: []string{"tomicdd/artex", "congdonglinux/artex"},
-	images:     []string{"artex", "scopeweaver"},
+	images:     []string{"artex", "scopeweaver", "hounded"},
 	about: "ARTEX is an AI-driven attack framework (published as a penetration testing tool) that criminals and " +
 		"state-backed groups use to break into organisations; the FBI warned about it on 13 Nov 2026.",
 }, {
@@ -121,7 +146,70 @@ var attackTools = []attackTool{{
 	about: "PentAGI is an autonomous AI penetration testing system (published as a penetration testing tool) that " +
 		"runs reconnaissance and exploitation on its own; Google Threat Intelligence reported on 17 Nov 2026 that threat " +
 		"actors deployed it in the wild, one of them to scan a wide range of organisations in Asia.",
+}, {
+	name:     "HexStrike AI",
+	rule:     RuleAttackToolHexStrike,
+	nameRule: RuleAttackToolHexStrikeName,
+	// github.com/0x4m4/hexstrike-ai: a Python server (hexstrike_server.py)
+	// and its MCP client (hexstrike_mcp.py), side by side at the root,
+	// which forks keep. No Go module and no official image.
+	images:       []string{"hexstrike-ai", "hexstrike"},
+	sourceFiles:  []string{"hexstrike_server.py", "hexstrike_mcp.py"},
+	sourceMarker: "HexStrike AI",
+	about: "HexStrike AI is an MCP server (published as a penetration testing tool) that lets AI agents run more " +
+		"than 150 offensive security tools on their own; CISA named it on 30 Nov 2026 among the agentic offensive " +
+		"frameworks that malicious actors use to find and exploit weaknesses faster.",
+}, {
+	name:     "AdaptixC2",
+	rule:     RuleAttackToolAdaptixC2,
+	nameRule: RuleAttackToolAdaptixC2Name,
+	// github.com/Adaptix-Framework/AdaptixC2: the team server's
+	// AdaptixServer/go.mod declares the bare module "AdaptixServer" (its
+	// binary is adaptixserver), and the extenders under
+	// AdaptixServer/extenders declare adaptix_agent_* and
+	// adaptix_listener_* modules. The Go implant's own module is "gopher",
+	// and one listener's is beacon_listener_dns: too ordinary to be
+	// evidence, so they are not listed. No official image.
+	modules: []string{"adaptixserver", "adaptix_agent_beacon", "adaptix_agent_gopher",
+		"adaptix_listener_beacon_http", "adaptix_listener_beacon_smb", "adaptix_listener_beacon_tcp",
+		"adaptix_listener_gopher_tcp"},
+	names:  []string{"adaptixc2"},
+	images: []string{"adaptixc2", "adaptixserver"},
+	about: "AdaptixC2 is an open-source command-and-control framework (published as a red team toolkit) whose team " +
+		"server steers implants on compromised machines; on 5 Dec 2026 the FBI named it among the open-source remote access " +
+		"tools whose traces victims of AI-automated intrusions should report.",
 }}
+
+// checkoutAttackTool grades a directory by the files in it: a copy of a
+// tool's source that is not written in Go. has reports whether a file of
+// that name is in the directory, and read returns a file's first bytes
+// (nil when it cannot be read). dir is how the directory is named in the
+// finding ("" for a repository's root).
+func checkoutAttackTool(dir string, has func(name string) bool, read func(name string) []byte) (model.ConfigFinding, bool) {
+	for _, t := range attackTools {
+		if len(t.sourceFiles) == 0 {
+			continue
+		}
+		all := true
+		for _, f := range t.sourceFiles {
+			all = all && has(f)
+		}
+		if !all {
+			continue
+		}
+		data := read(t.sourceFiles[0])
+		if !strings.Contains(string(data), t.sourceMarker) {
+			continue
+		}
+		display := path.Join(dir, t.sourceFiles[0])
+		return finding(t.rule, model.ConfigAttackTool, t.name+" source code found", "high", display,
+			lineOfText(data, t.sourceMarker), "files "+strings.Join(t.sourceFiles, ", "),
+			t.about+" This directory holds a copy of its source ("+strings.Join(t.sourceFiles, " and ")+"): it can be run from here.",
+			"Find out who copied it and why. Remove it unless your security team uses it for authorised testing; "+
+				"then dismiss this finding with a note."), true
+	}
+	return model.ConfigFinding{}, false
+}
 
 // toolForModule returns the attack tool a Go main module or main package
 // path belongs to. strong is false for a match by name only.
@@ -242,6 +330,15 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+// lineOfText is the line on which text first appears in data, or 0.
+func lineOfText(data []byte, text string) int {
+	i := strings.Index(string(data), text)
+	if i < 0 {
+		return 0
+	}
+	return strings.Count(string(data[:i]), "\n") + 1
+}
+
 // goModModule is the module path a go.mod declares.
 func goModModule(data []byte) string {
 	for _, line := range strings.Split(string(data), "\n") {
@@ -270,7 +367,8 @@ func sourceAttackTool(display string, goMod []byte) (model.ConfigFinding, bool) 
 			"then dismiss this finding with a note."), true
 }
 
-// repoAttackTools reads a checkout's go.mod (and backend/go.mod) and the
+// repoAttackTools reads a checkout's go.mod (and backend/go.mod and
+// AdaptixServer/go.mod) and the
 // image references in its Dockerfile and Compose files.
 func repoAttackTools(dir string) []model.ConfigFinding {
 	var out []model.ConfigFinding
@@ -286,13 +384,30 @@ func repoAttackTools(dir string) []model.ConfigFinding {
 		return data
 	}
 	// backend/go.mod: PentAGI keeps its Go server there, under a web
-	// frontend at the root.
-	for _, rel := range []string{"go.mod", "backend/go.mod"} {
+	// frontend at the root; AdaptixC2 keeps its team server in
+	// AdaptixServer/, beside its Qt client.
+	for _, rel := range []string{"go.mod", "backend/go.mod", "AdaptixServer/go.mod"} {
 		if data := read(rel); data != nil {
 			if f, ok := sourceAttackTool(rel, data); ok {
 				out = append(out, f)
 			}
 		}
+	}
+	// A tool's source files at the root (read once each, bounded).
+	readOnce := map[string][]byte{}
+	readRoot := func(name string) []byte {
+		if data, ok := readOnce[name]; ok {
+			return data
+		}
+		var data []byte
+		if real, ok := insideDir(dir, path.Join(dir, name)); ok {
+			data, _, _ = ReadBounded(real) // a long file: its first MaxHookFile bytes
+		}
+		readOnce[name] = data
+		return data
+	}
+	if f, ok := checkoutAttackTool("", func(name string) bool { return readRoot(name) != nil }, readRoot); ok {
+		out = append(out, f)
 	}
 	for _, rel := range []string{"Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"} {
 		data := read(rel)
@@ -409,6 +524,21 @@ func (h *hostFS) attackTools(accounts []account, appDirs []string) []model.Confi
 		if len(entries) > maxProjectDirs*10 {
 			h.problem(dir, "has more than 2000 entries; attack tools were looked for in the first")
 			entries = entries[:maxProjectDirs*10]
+		}
+		files := map[string]bool{}
+		for _, e := range entries {
+			if e.Type().IsRegular() {
+				files[e.Name()] = true
+			}
+		}
+		if f, ok := checkoutAttackTool(dir, func(name string) bool { return files[name] }, func(name string) []byte {
+			data, err := h.read(path.Join(dir, name), MaxHookFile)
+			if err != nil {
+				return nil
+			}
+			return data
+		}); ok {
+			out = append(out, f)
 		}
 		for _, e := range entries {
 			p := path.Join(dir, e.Name())

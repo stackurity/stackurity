@@ -294,6 +294,22 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		s.discoverWebapps(w, dir)
 		return
 	}
+	if depth > 0 && s.pingIDMHome(dir) {
+		// A PingIDM installation (/opt/openidm), which runs from its own
+		// directory and has no manifest (pingidm.go).
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{pingIDMBundle + "/openidm-*.jar"}})
+		return
+	}
+	if (depth > 0 || base == "/app") && s.metabaseHome(dir) {
+		// Metabase's jar (/opt/metabase/metabase.jar, or /app/metabase.jar
+		// in the official image), which has no manifest (metabase.go). A
+		// jar directly in another base (/opt/metabase.jar) is not taken, so
+		// that the base's other applications are still found.
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{metabaseJar}})
+		return
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -641,6 +657,24 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	javaObs, javaCov := s.javaWebapp(dir, den)
 	add(javaObs)
 	app.Coverage = append(app.Coverage, javaCov...)
+	// A PingIDM installation's release, from its modules' names (pingidm.go).
+	idmObs, idmCov := s.pingIDM(dir, den)
+	add(idmObs)
+	app.Coverage = append(app.Coverage, idmCov...)
+	// Metabase's release, from version.properties in its jar (metabase.go).
+	mbObs, mbCov := s.metabase(dir, den)
+	add(mbObs)
+	app.Coverage = append(app.Coverage, mbCov...)
+	// An OpenMage store's own release, from app/Mage.php, unless its
+	// Composer files gave it (openmage.go).
+	omObs, omCov := s.openMage(dir, app.Observations, den)
+	add(omObs)
+	app.Coverage = append(app.Coverage, omCov...)
+	// A SPIP site's own release, from ecrire/inc_version.php, unless its
+	// Composer files gave it (spip.go).
+	spipObs, spipCov := s.spip(dir, app.Observations, den)
+	add(spipObs)
+	app.Coverage = append(app.Coverage, spipCov...)
 	// Libraries loaded from a CDN or copied into the application, unless a
 	// manifest already reported the same package and version.
 	bundleObs, bundleCov := web.bundleResults()

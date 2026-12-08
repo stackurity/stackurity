@@ -21,6 +21,7 @@ const (
 	ruleHookGitTree           = "agent-hook-git-checkout"
 	ruleSSHPermitRootLogin    = "ssh-permit-root-login"
 	ruleSSHRootPWLogin        = "ssh-root-password-login"
+	rulePythonStartupHook     = "python-startup-hook-exec"
 )
 
 // workflowFile is a file GitHub Actions runs: directly in
@@ -120,6 +121,11 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return lfp("sshd reads only files ending .conf from sshd_config.d, so " + path.Base(in.Path) + " is not used.")
 		}
 		return confirmed("PermitRootLogin yes is still set in " + lineOf(in) + ".")
+	case rulePythonStartupHook:
+		if !strings.HasPrefix(in.Subject, "import ") && !strings.HasPrefix(in.Subject, "import\t") {
+			return lfp("Python runs only .pth lines that start with \"import\", and the stored line does not.")
+		}
+		return confirmed("The line in " + lineOf(in) + " still runs at every Python start and decodes, downloads or runs code.")
 	}
 	switch in.Category {
 	case "ssh":

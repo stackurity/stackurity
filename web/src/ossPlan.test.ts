@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appliedMessage, blockRequest, grantRepositories, initialSelection, needsGitHub, panelVisible, refusalOf, repoNames, repoNote, toggle, whatStops, withRefusal, type OssStatus } from "./ossPlan.ts";
+import { appliedMessage, blockRequest, grantRepositories, initialSelection, needsGitHub, panelVisible, pickedReposWords, refusalOf, repoNames, repoNote, toggle, whatStops, withRefusal, type OssStatus } from "./ossPlan.ts";
 
 const status = (o: Partial<OssStatus> = {}): OssStatus => ({
   available: true,
@@ -114,4 +114,10 @@ test("blocking a GitHub account: an id or a login, a one-line note", () => {
   for (const [w, n] of [["", ""], ["-bad", ""], ["a--b", ""], ["octo cat", ""], ["octo", "two\nlines"], ["octo", "<b>"]]) {
     assert.equal(blockRequest(w, n), null, `${w} / ${n}`);
   }
+});
+
+test("pickedReposWords counts picked repositories in plain words", () => {
+  assert.equal(pickedReposWords(1), "1 picked repository monitored on the Open Source plan.");
+  assert.equal(pickedReposWords(0), "0 picked repositories monitored on the Open Source plan.");
+  assert.equal(pickedReposWords(25), "25 picked repositories monitored on the Open Source plan.");
 });

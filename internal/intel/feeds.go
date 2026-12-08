@@ -104,6 +104,8 @@ type Syncer struct {
 	now func() time.Time
 	// programs, in tests, replaces the embedded Windows program catalogue.
 	programs *winprograms.Catalogue
+	// curated, in tests, replaces the embedded curated advisories.
+	curated func() []*osv.Vulnerability
 }
 
 func (s *Syncer) clock() time.Time {
@@ -388,6 +390,19 @@ func (b *osvBatcher) flush() error {
 }
 
 func (s *Syncer) syncOSV(ctx context.Context, feed, eco, cursor string) (*SyncResult, string, error) {
+	res, next, err := s.syncOSVUpstream(ctx, feed, eco, cursor)
+	if err != nil {
+		return res, next, err
+	}
+	// Stackurity's own records for packages OSV does not name yet (see
+	// curated.go), after OSV's so they are stored once upstream is read.
+	if err := s.addCurated(ctx, feed, eco, res); err != nil {
+		return nil, "", err
+	}
+	return res, next, nil
+}
+
+func (s *Syncer) syncOSVUpstream(ctx context.Context, feed, eco, cursor string) (*SyncResult, string, error) {
 	base := strings.TrimSuffix(s.f.cfg.OSVBaseURL, "/") + "/" + url.PathEscape(eco)
 	if cursor != "" {
 		res, newCursor, err := s.osvIncremental(ctx, feed, base, cursor)

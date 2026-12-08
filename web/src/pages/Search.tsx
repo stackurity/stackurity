@@ -3,8 +3,8 @@ import { Link, useSearchParams } from "react-router";
 import { api, qs, SEARCH_MAX_LENGTH, SEARCH_MIN_LENGTH, type SearchResults } from "../api";
 import { useLoad } from "../hooks";
 import { pageSection, searchPath, searchSections, usePageHits, type SearchGroup, type SearchSection } from "../components/Search";
-import { EmptyState, ErrorBox, Loading, PageHeader, StatTile } from "../components/ui";
-import { searchOverview, searchSuggestions } from "../searchOverview";
+import { EmptyState, ErrorBox, Loading, Notice, PageHeader, StatTile } from "../components/ui";
+import { searchIncompleteNote, searchOverview, searchSuggestions } from "../searchOverview";
 
 const LIMIT = 50;
 
@@ -160,6 +160,7 @@ export function SearchPage() {
   const hasOverview = Boolean(assets) || (data ? searchOverview(data).length > 0 : false);
   const suggestions = searchSuggestions(qParam);
   const pages = pageSection(usePageHits(qParam, 10));
+  const incomplete = data && data.query === qParam && !res.error ? searchIncompleteNote(data) : null;
 
   return (
     <>
@@ -194,6 +195,7 @@ export function SearchPage() {
         </button>
       </form>
 
+      {incomplete && <Notice kind="warn">{incomplete}</Notice>}
       {!qParam ? (
         <EmptyState title="Search everything in this workspace">
           <p>
