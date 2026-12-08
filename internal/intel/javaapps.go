@@ -137,10 +137,70 @@ func (s *Syncer) syncJavaApps(ctx context.Context, feed, cursor string) (*SyncRe
 	for i, p := range prods {
 		items[i] = nvdCatalogueProduct{ID: p.ID, Label: p.Label, Product: p}
 	}
-	return s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
+	res, next, err := s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
 		Ecosystem: javaapps.Ecosystem, Catalogue: javaapps.Default().Version(),
 		LogMsg: "Java web application advisories not read", One: "Java web application", Many: "Java web applications",
 	}, items)
+	if err != nil {
+		return res, next, err
+	}
+	// Stackurity's own records for a critical or exploited flaw NVD has
+	// not recorded yet (see curated.go), after NVD's.
+	if err := s.addCuratedJavaApps(ctx, feed, prods, res); err != nil {
+		return nil, "", err
+	}
+	return res, next, nil
+}
+
+// curatedJavaApps returns the curated advisories that name one of prods (by
+// its ecosystem, "Java web applications:<id>").
+func curatedJavaApps(all []*osv.Vulnerability, prods []*javaapps.Product) []*osv.Vulnerability {
+	deployed := map[string]bool{}
+	for _, p := range prods {
+		deployed[p.Ecosystem()] = true
+	}
+	var out []*osv.Vulnerability
+	for _, v := range all {
+		for _, a := range v.Affected {
+			if deployed[a.Package.Ecosystem] {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// addCuratedJavaApps stores the curated advisories of the deployed products
+// with the feed and queues those products for re-evaluation when one
+// changed. It does not mark a product's ecosystem as read: that still takes
+// a complete read of its NVD records, so a product NVD was never read for
+// stays "not evaluated" rather than looking clean.
+func (s *Syncer) addCuratedJavaApps(ctx context.Context, feed string, prods []*javaapps.Product, res *SyncResult) error {
+	all, err := s.curatedAdvisories()
+	if err != nil {
+		return err
+	}
+	vs := curatedJavaApps(all, prods)
+	if len(vs) == 0 {
+		return nil
+	}
+	n, err := s.Store.UpsertAdvisories(ctx, feed, vs)
+	if err != nil {
+		return err
+	}
+	res.Changed += n
+	if n > 0 {
+		if res.Packages == nil {
+			res.Packages = map[store.PackageRef]bool{}
+		}
+		for _, v := range vs {
+			for _, a := range v.Affected {
+				res.Packages[store.PackageRef{BaseEcosystem: javaapps.Ecosystem, Name: a.Package.Name}] = true
+			}
+		}
+	}
+	return nil
 }
 
 // javaAppComponents is what a Java web application sync re-evaluates: every

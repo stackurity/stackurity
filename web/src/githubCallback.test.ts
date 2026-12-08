@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { githubCallbackStep, type GitHubCallbackInput } from "./githubCallback.ts";
+import { githubCallbackStep, pendingInstallation, type GitHubCallbackInput } from "./githubCallback.ts";
 
 const base: GitHubCallbackInput = {
   admin: true,
@@ -35,4 +35,16 @@ test("cancelled on GitHub and non-admins are unchanged", () => {
   assert.equal(githubCallbackStep({ ...base, denied: "access_denied" }), "denied");
   assert.equal(githubCallbackStep({ ...base, admin: false }), "not_admin");
   assert.equal(githubCallbackStep({ ...base, state: "" }), "no_state");
+});
+
+test("after GitHub's authorise step the kept installation is used, only with a code", () => {
+  // GitHub's own ?installation_id= wins.
+  assert.equal(pendingInstallation("42", "c", "7"), "42");
+  // Authorise comes back with ?code&state only: the kept id fills in.
+  assert.equal(pendingInstallation("", "c", "7"), "7");
+  // No code (not an authorise return), nothing kept, or junk kept: none.
+  assert.equal(pendingInstallation("", "", "7"), "");
+  assert.equal(pendingInstallation("", "c", null), "");
+  assert.equal(pendingInstallation("", "c", "7; drop"), "");
+  assert.equal(pendingInstallation("", "c", "1".repeat(21)), "");
 });

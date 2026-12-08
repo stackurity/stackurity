@@ -101,3 +101,18 @@ func TestRepoRunsNothing(t *testing.T) {
 		t.Fatal("the checkout's core.fsmonitor program ran")
 	}
 }
+
+// GitRemotes reads each checkout's .git/config and nothing else in .git.
+func TestDirGitRemotes(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "shop/.git/config", "[remote \"origin\"]\n\turl = https://deploy:Kq7v9Lm2xZ4wR8@git.example.net/acme/shop.git\n")
+	write(t, root, "shop/.git/FETCH_HEAD", ghToken)
+	write(t, root, "shop/index.js", "")
+	if res := Dir(context.Background(), root, Options{}); len(res.Leaks) != 0 {
+		t.Fatalf("without GitRemotes: %+v", res.Leaks)
+	}
+	res := Dir(context.Background(), root, Options{GitRemotes: true})
+	if !res.Complete || len(res.Leaks) != 1 || res.Leaks[0].Path != "shop/.git/config" || res.Leaks[0].Rule != "git-remote-credential" {
+		t.Fatalf("got %+v", res)
+	}
+}

@@ -436,9 +436,11 @@ func (f *ghFx) start(t *testing.T, s *session) string {
 }
 
 type setupAnswer struct {
-	Installation store.GitHubInstallation `json:"installation"`
-	ReturnTo     string                   `json:"return_to"`
-	Error        struct{ Code string }    `json:"error"`
+	Installation   store.GitHubInstallation `json:"installation"`
+	ReturnTo       string                   `json:"return_to"`
+	AuthorizeURL   string                   `json:"authorize_url"`
+	InstallationID int64                    `json:"installation_id"`
+	Error          struct{ Code string }    `json:"error"`
 }
 
 func (f *ghFx) finish(s *session, state, code string, installation any) (int, setupAnswer) {
@@ -789,6 +791,69 @@ func TestGitHubAppStateIsBoundAndSingleUse(t *testing.T) {
 		t.Fatalf("exchanges: %d", f.gh.exchanges)
 	}
 	_ = ws2
+}
+
+// TestGitHubAppAlreadyInstalledAuthorises is GitHub's answer when the app
+// was already installed on the account: "Configure" instead of "Install",
+// setup_action=update and no code. The setup answers with GitHub's
+// authorise page under a new single-use state (nothing is connected yet,
+// GitHub is not asked), and the code that comes back finishes the install
+// with the usual checks. Found in the Open Source plan test, 1 Dec 2026.
+func TestGitHubAppAlreadyInstalledAuthorises(t *testing.T) {
+	f := githubAppSetup(t)
+	e := f.e
+	admin := e.login("admin@x.io")
+	f.gh.user("code-acme", 101)
+
+	state := f.start(t, admin)
+	var out setupAnswer
+	if code := admin.do("POST", "/api/v1/integrations/github/setup", map[string]any{"state": state, "code": "", "installation_id": "101",
+		"setup_action": "update"}, &out); code != 200 || out.InstallationID != 101 || out.Installation.InstallationID != 0 {
+		t.Fatalf("no code: %d %+v", code, out)
+	}
+	u, err := url.Parse(out.AuthorizeURL)
+	if err != nil || "https://"+u.Host != f.srv.URL || u.Path != "/login/oauth/authorize" || u.Query().Get("client_id") != ghClientID {
+		t.Fatalf("authorize url %q", out.AuthorizeURL)
+	}
+	next := u.Query().Get("state")
+	if len(next) < 40 || next == state {
+		t.Fatalf("authorise state %q", next)
+	}
+	if f.gh.exchanges != 0 {
+		t.Fatalf("GitHub was asked before the person authorised: %d", f.gh.exchanges)
+	}
+	ins, err := e.st.ListGitHubInstallations(tenant.WithWorkspace(context.Background(), 1))
+	if err != nil || len(ins) != 0 {
+		t.Fatalf("connected before authorising: %v %+v", err, ins)
+	}
+	// The first state was used up; the new one finishes with the code.
+	if code, a := f.finish(admin, state, "code-acme", 101); code != 400 || a.Error.Code != "github_state" {
+		t.Fatalf("old state again: %d %+v", code, a)
+	}
+	if code, a := f.finish(admin, next, "code-acme", 101); code != 201 || a.Installation.InstallationID != 101 || a.ReturnTo != "/settings/integrations" {
+		t.Fatalf("after authorising: %d %+v", code, a)
+	}
+	// The authorise state works once, like any other.
+	if code, a := f.finish(admin, next, "code-acme", 101); code != 400 || a.Error.Code != "github_state" {
+		t.Fatalf("authorise state twice: %d %+v", code, a)
+	}
+	// Another organisation going the same way for that installation is
+	// refused once its code proves who they are: one installation, one
+	// organisation.
+	if _, _, err := e.st.CreateWorkspace(context.Background(), "Beta Corp", "", "beta-admin@x.io", "", pw); err != nil {
+		t.Fatal(err)
+	}
+	beta := e.login("beta-admin@x.io")
+	f.gh.user("code-beta", 101)
+	var bout setupAnswer
+	if code := beta.do("POST", "/api/v1/integrations/github/setup", map[string]any{"state": f.start(t, beta), "installation_id": 101,
+		"setup_action": "update"}, &bout); code != 200 || bout.AuthorizeURL == "" {
+		t.Fatalf("beta no code: %d %+v", code, bout)
+	}
+	bu, _ := url.Parse(bout.AuthorizeURL)
+	if code, a := f.finish(beta, bu.Query().Get("state"), "code-beta", 101); code != 409 || a.Error.Code != "github_installation_taken" {
+		t.Fatalf("beta after authorising: %d %+v", code, a)
+	}
 }
 
 // TestGitHubAppRefusesForgedInstallation is the account-takeover case: an

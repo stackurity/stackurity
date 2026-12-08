@@ -369,7 +369,7 @@ func Merge(base, feed *Catalogue) *Catalogue {
 
 // Find matches a name, short name, id or alias, ignoring case and spacing.
 // Failing that, it matches a word or run of words of exactly one threat's
-// name or short name ("Brotli", "Roller"); a word several threats share
+// name or short name ("Brotli", "nginx"); a word several threats share
 // ("Drupal") matches none, so the caller lists the threats instead.
 func (c *Catalogue) Find(name string) (Threat, bool) {
 	n := normalName(name)

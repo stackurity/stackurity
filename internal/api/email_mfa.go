@@ -91,7 +91,7 @@ func (s *Server) notifyEmailCodeSignIn(r *http.Request, u *store.User) {
 // sendSignInEmailCode emails a code for the second step of a password
 // sign-in (the challenge cookie).
 func (s *Server) sendSignInEmailCode(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"mfa", addressKey(r), limitPerAddress}) {
 		return
 	}
 	if !s.emailCodesAvailable() {

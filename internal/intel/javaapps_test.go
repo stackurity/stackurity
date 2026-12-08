@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -209,5 +210,211 @@ func TestEvaluateGeoServer(t *testing.T) {
 	found, rc = eval("2.28.5")
 	if len(found) != 0 || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "CVE-2026-120705") {
 		t.Errorf("2.28.5: %v %+v", keysOf(found), rc)
+	}
+}
+
+// PingIDM rows are matched by their release against NVD's records for
+// pingidentity:pingidm (both CVEs saved from the CVE API on 5 December
+// 2026, both added to KEV on 4 December). NVD's ranges end at the last
+// affected release of each line (versionEndIncluding), and the 7.3 and 7.4
+// lines have no fix; every row says an upgraded installation also needs
+// Ping's configuration update.
+func TestEvaluatePingIDM(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-pingidm.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("pingidm")
+	if p == nil || p.Label != "PingIDM" || p.PurlKey() != "pkg:generic/pingidm" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 2 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	eval := func(v string) (map[string]store.FindingInput, store.RowCoverage) {
+		t.Helper()
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/pingidm",
+			Purl: "pkg:generic/pingidm@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return byKey, rc
+	}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"8.0.2", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"8.1.1", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"7.4.3", []string{"CVE-2026-80325", "CVE-2026-80326"}},
+		{"7.2.2", []string{"CVE-2026-80326"}},
+		{"8.0.3", nil},
+		{"8.1.2", nil},
+		{"7.5.4", nil},
+	} {
+		found, rc := eval(c.version)
+		got := keysOf(found)
+		if !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "configuration update") {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := found["CVE-2026-80325"]; ok && f.Evidence["java_app"] != "pingidm" {
+			t.Errorf("%s: %+v", c.version, f)
+		}
+	}
+}
+
+// Metabase rows are matched by their release against NVD's records for
+// metabase:metabase (CVE-2026-72898 saved from the CVE API on 7 December
+// 2026, in KEV since 11 August). NVD gives the open-source ranges (0.x)
+// with sw_edition "-" and the Enterprise ones (1.x) with sw_edition
+// "enterprise": the catalogue's second CPE reads the latter, so both
+// editions match, each only in its own numbering, and a fixed release of
+// either does not.
+func TestEvaluateMetabase(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-metabase.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("metabase")
+	if p == nil || p.Label != "Metabase" || p.PurlKey() != "pkg:generic/metabase" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		if n := len(v.Affected[0].Ranges); n != 12 {
+			t.Errorf("%s: %d ranges, want 6 open-source and 6 Enterprise", w.CVE.ID, n)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 1 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	eval := func(v string) (map[string]store.FindingInput, store.RowCoverage) {
+		t.Helper()
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/metabase",
+			Purl: "pkg:generic/metabase@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return byKey, rc
+	}
+	hit := []string{"CVE-2026-72898"}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"0.58.0", hit}, {"0.58.23", hit}, {"0.59.20", hit}, {"0.60.16", hit}, {"0.61.10", hit}, {"0.62.8", hit}, {"0.63.4", hit},
+		{"1.58.0", hit}, {"1.59.20", hit}, {"1.60.16", hit}, {"1.61.10", hit}, {"1.62.8", hit}, {"1.63.4", hit},
+		{"0.58.24", nil}, {"0.59.21", nil}, {"0.60.17", nil}, {"0.61.11", nil}, {"0.62.9", nil}, {"0.63.5", nil},
+		{"1.58.24", nil}, {"1.59.21", nil}, {"1.60.17", nil}, {"1.61.11", nil}, {"1.62.9", nil}, {"1.63.5", nil},
+		{"0.57.12", nil}, {"1.57.12", nil}, {"0.64.0", nil}, {"1.64.0", nil},
+	} {
+		found, rc := eval(c.version)
+		got := keysOf(found)
+		if !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "reset_password") {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := found["CVE-2026-72898"]; ok && f.Evidence["java_app"] != "metabase" {
+			t.Errorf("%s: %+v", c.version, f)
+		}
+	}
+}
+
+// The curated record for Apache Roller CVE-2026-134176 (critical, published
+// 2 December 2026 before NVD had any record) is stored with the Java web
+// application feed for a deployed Roller only, never with an OSV feed, and
+// matches 6.1.6 and 6.1.7 with 6.1.8 as the fix.
+func TestCuratedRoller(t *testing.T) {
+	all, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roller, geo := javaapps.Default().Product("apache-roller"), javaapps.Default().Product("geoserver")
+	var rec *osv.Vulnerability
+	for _, v := range curatedJavaApps(all, []*javaapps.Product{roller}) {
+		if v.ID == "STACKURITY-CVE-2026-134176" {
+			rec = v
+		}
+		if v.Affected[0].Package.Ecosystem != roller.Ecosystem() {
+			t.Errorf("%s stored for Roller: %+v", v.ID, v.Affected[0].Package)
+		}
+	}
+	if rec == nil {
+		t.Fatal("STACKURITY-CVE-2026-134176 not selected for a deployed Roller")
+	}
+	for _, v := range curatedJavaApps(all, []*javaapps.Product{geo}) {
+		if v.ID == rec.ID {
+			t.Errorf("Roller's record selected for GeoServer")
+		}
+	}
+	if len(curatedJavaApps(all, nil)) != 0 {
+		t.Errorf("records selected with no product deployed")
+	}
+	for _, eco := range []string{"Maven", "npm", "PyPI", "Packagist"} {
+		if curatedIn(rec, eco) {
+			t.Errorf("Roller's record would be stored with the %s OSV feed", eco)
+		}
+	}
+
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{roller.Ecosystem()}}}
+	advs := []store.AdvisoryMatch{{ID: rec.ID, GroupKey: "CVE-2026-134176", Aliases: rec.Aliases, Summary: rec.Summary,
+		Feed: FeedJavaApps, Ecosystem: roller.Ecosystem(), Affected: rec.Affected[0]}}
+	e := &Evaluator{}
+	for _, c := range []struct {
+		version string
+		want    bool
+	}{{"6.1.5", false}, {"6.1.6", true}, {"6.1.7", true}, {"6.1.8", false}, {"6.2.0", false}} {
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: roller.PurlKey(),
+			Purl: roller.PurlKey() + "@" + c.version, Version: c.version, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{roller.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := len(found) == 1 && found[0].Key == "CVE-2026-134176" && found[0].FixedVersion == "6.1.8"
+		if got != c.want || (!c.want && len(found) != 0) {
+			t.Errorf("Roller %s: findings %+v, want affected %v", c.version, found, c.want)
+		}
 	}
 }

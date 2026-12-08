@@ -185,3 +185,23 @@ test("Usage: assets the plan leaves out are explained, not counted", () => {
   assert.match(html, /not checked\s+against new advisories, no alerts are sent/);
   assert.doesNotMatch(details(plan()), /not included in your plan/);
 });
+
+test("Usage on the Open Source plan counts picked repositories, not a limit that is always reached", () => {
+  const p = plan({ plan: "Open Source", next_plan: "Team", allowed_asset_kinds: ["repository"], allowed_repositories: ["acme/lib#101"], evidence_pack: false });
+  const u = { ...usageOf(p), monitored: 1, limit: 1, at_limit: true, by_kind: { repository: 1 } };
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(usage.UsageDetails, { u })));
+  assert.match(html, /1 picked repository monitored on the Open Source plan\./);
+  assert.match(html, /href="\/settings\/billing"[^>]*>Pick more<\/a> under Plan and billing/);
+  assert.doesNotMatch(html, /monitored assets: the limit is reached/);
+  assert.doesNotMatch(html, /of 1 monitored assets/);
+  // Any other plan at its limit still says so.
+  const full = renderToStaticMarkup(h(MemoryRouter, null, h(usage.UsageDetails, { u: { ...usageOf(plan()), monitored: 4, at_limit: true } })));
+  assert.match(full, /<strong>4<\/strong> of 4 monitored assets: the limit is reached/);
+});
+
+test("Plan and billing's picked-repositories figure points to the section below, not to itself", () => {
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(usage.PickedReposFigure, { count: 3, onBillingPage: true })));
+  assert.match(html, /3 picked repositories monitored on the Open Source plan\./);
+  assert.match(html, /Pick more in the Open Source plan section below\./);
+  assert.doesNotMatch(html, /href=/);
+});

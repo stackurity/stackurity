@@ -113,3 +113,24 @@ export function searchSuggestions(q: string): string[] {
   if (words.length > 1) for (const w of words.slice(0, 3)) add(w);
   return out;
 }
+
+const INCOMPLETE_NAMES: Record<string, string> = {
+  vulnerabilities: "vulnerabilities",
+  findings: "issue titles",
+  assets: "assets",
+  components: "packages",
+  teams: "teams",
+  members: "members",
+  summary: "the overview counts",
+};
+
+/**
+ * The note shown when some groups of a search ran out of time (the server
+ * answers with the others): which ones, in plain words; null when none did.
+ */
+export function searchIncompleteNote(r: Pick<SearchResults, "incomplete">): string | null {
+  const names = (r.incomplete ?? []).map((g) => INCOMPLETE_NAMES[g] ?? g);
+  if (names.length === 0) return null;
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `This search took too long for ${list}, so ${names.length === 1 ? "that part is" : "those parts are"} missing below. Search again in a moment, or make the search more specific.`;
+}

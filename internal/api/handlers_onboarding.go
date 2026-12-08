@@ -291,7 +291,7 @@ type invitationToken struct {
 // previewInvitation says what a link is for, so the person can accept it.
 // The token travels in the body, never in a URL that could be logged.
 func (s *Server) previewInvitation(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"invite", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"invite", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req invitationToken
@@ -326,7 +326,7 @@ type acceptRequest struct {
 // is created with the password given; an existing account must be signed
 // in. The browser session then works in that organisation.
 func (s *Server) acceptInvitation(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"invite", clientIP(r), limitPerAddress}) {
+	if s.limited(w, r, "too many attempts; wait a minute", limitHit{"invite", addressKey(r), limitPerAddress}) {
 		return
 	}
 	var req acceptRequest
