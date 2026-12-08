@@ -237,7 +237,7 @@ A new CVE often reaches OSV as a record that names only a Git commit range, with
 - Each record cites its sources (the vendor's advisory or release, CISA) in its references, and the explanation of a finding links them.
 - When the upstream record names the package, the curated one is withdrawn (it gets a `withdrawn` time) rather than deleted, so it stops matching on every server.
 - A [Java web application](#java-web-applications) of the curated catalogue is matched against NVD, which often has no record of a new CVE for days. Its curated records name the product's own ecosystem (`Java web applications:apache-roller`) and are stored by the `nvd:java-apps` feed, after NVD's records, for products deployed somewhere. They do not count as a read of NVD: a product whose NVD records were never read completely stays not evaluated.
-- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7), Apache Roller CVE-2026-134176 (unauthenticated code execution, Roller 6.1.6 and 6.1.7, critical), Django CVE-2026-132092 (PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4, critical; the older, unsupported series Django did not evaluate are not matched), PraisonAI CVE-2026-145055 (PyPI `praisonai` before 4.8.0, `praisonaiagents` before 1.8.0, the `praisonai-*` tool packages before 0.2.0 and npm `praisonai` before 1.8.0, critical), OpenMage GHSA-qjwx-wccq-qmj5 (Composer `openmage/magento-lts` up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to beta6; no CVE, exploited against one store), SPIP CVE-2026-77647 and CVE-2026-77806 (Composer `spip/spip` and `spip/ecrire` before 4.4.20 and before 4.4.21, unauthenticated code execution, exploited, critical).
+- Records today: Rejetto HFS CVE-2026-61500 (npm `hfs` 3.0.0 to 3.2.0, known exploited), TYPO3 CVE-2026-125160 (Composer `typo3/cms-form`, TYPO3-CORE-SA-2026-029, known exploited), MONAI Label GHSA-gfjg-c3x6-24gw and GHSA-xhxp-5f3g-gxxx (PyPI `monailabel` up to 0.8.7), Apache Roller CVE-2026-134176 (unauthenticated code execution, Roller 6.1.6 and 6.1.7, critical), Django CVE-2026-132092 (PyPI `django` 5.2 before 5.2.20, 6.0 before 6.0.11 and 6.1 before 6.1.4, critical; the older, unsupported series Django did not evaluate are not matched), PraisonAI CVE-2026-145055 (PyPI `praisonai` before 4.8.0, `praisonaiagents` before 1.8.0, the `praisonai-*` tool packages before 0.2.0 and npm `praisonai` before 1.8.0, critical), OpenMage GHSA-qjwx-wccq-qmj5 (Composer `openmage/magento-lts` up to 20.18.5, 20.19.0 to 20.19.3 and 21.0.0-beta1 to beta6; no CVE, exploited against one store), LiteLLM CVE-2026-145672 (PyPI `litellm` before 1.103.10, 1.104.x before 1.104.8, 1.105.x before 1.105.6 and 1.106.x before 1.106.5, critical; only proxies with an Enterprise licence are exploitable, which Stackurity cannot see, so every affected release is reported), pnpm CVE-2026-145650 (npm `pnpm` 12.0.0 to before 12.10.0, critical; found where pnpm is installed with npm or named in an npm lock file, not when it comes from Corepack or a standalone binary), SPIP CVE-2026-77647 and CVE-2026-77806 (Composer `spip/spip` and `spip/ecrire` before 4.4.20 and before 4.4.21, unauthenticated code execution, exploited, critical).
 
 ### Packages from vendor repositories
 
@@ -440,6 +440,7 @@ vulnerability source lists by name. The host agent finds them in the
 | Apache Roller | `ro.version` in `roller-version.properties`, which Roller loads from its classpath: `WEB-INF/classes` (5.2 and 6.1 releases), or the root of one of its own JARs in `WEB-INF/lib` (`roller-business.jar` in 4.0, `roller-weblogger-business-<version>.jar` in 5.0) | `apache:roller` |
 | GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
 | PingIDM | Not a servlet application: it runs from its own installation directory (`openidm/` from Ping's zip, often renamed), found by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`. The release is the one the names of those JARs agree on | `pingidentity:pingidm` |
+| Metabase | Not a servlet application: it runs as one uberjar, `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images), found in any directory the walk reaches. The release is `tag=` in `version.properties` at the root of the jar (`v0.63.5` open source, `v1.63.5` Enterprise) | `metabase:metabase` (sw_edition `-` and `enterprise`) |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -472,7 +473,20 @@ to them needs the configuration update in Ping's advisory; NVD lists no fix for
 the 7.3 and 7.4 lines. Every PingIDM row says so. JARs naming different
 releases (a half-finished upgrade) leave the release unknown: the application
 gets a `failed` `pingidm:<bundle directory>` coverage item instead of a
-release. Other Java web applications (Jenkins,
+release. Metabase is reported as `pkg:generic/metabase` (confirmed confidence,
+with the jar it was read from) and matched against NVD's `metabase:metabase`
+records, which include CVE-2026-72898 (unauthenticated SQL injection through
+`/api/session/reset_password`, in CISA's KEV catalogue since 11 August 2026).
+NVD gives the open-source ranges (0.x) with sw_edition `-` and the Enterprise
+ones (1.x) with sw_edition `enterprise`; both are read, and as the two editions
+are numbered apart, each release matches only its own edition's ranges. The
+jar is read as data and never run: it holds about 300,000 entries, so only its
+central directory is streamed (at most 2,000,000 entries) and only
+`version.properties` (at most 64 KiB) is decompressed. Whether a proxy blocks
+`/api/session/reset_password` (Metabase's workaround) is not read, and every
+Metabase row says so. A jar whose `version.properties` is missing, unreadable
+or names no release (`vUNKNOWN`, a pre-release such as `v0.64.0-RC1`) gets a
+`failed` `metabase:<jar>` coverage item instead of a release. Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report
