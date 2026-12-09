@@ -175,3 +175,34 @@ func syncOpenAll(t *testing.T, s *store.Store, ctx context.Context, asset int64,
 		t.Fatal(err)
 	}
 }
+
+// A new CVE on several packages of one asset (every installed kernel's
+// packages) is one new issue, counted at its most urgent finding.
+func TestSummaryNewIssueOncePerAsset(t *testing.T) {
+	ctx, s := loopStore(t)
+	web := ingestHost(t, s, ctx, "web-1", "pkg:npm/kernel-a@1.0.0", "pkg:npm/kernel-b@1.0.0")
+	if _, err := s.Pool.Exec(ctx, `UPDATE assets SET announced_at = now() - interval '2 hours' WHERE id = $1`, web); err != nil {
+		t.Fatal(err)
+	}
+	from := time.Now()
+	syncOpenAll(t, s, ctx, web, "CVE-K", "kernel-a", "kernel-b")
+	// The installed-but-not-running kernel is less urgent than the running one.
+	if _, err := s.Pool.Exec(ctx, `UPDATE findings f SET priority = CASE c.name WHEN 'kernel-a' THEN 'P4' ELSE 'P1' END
+		FROM components c WHERE c.id = f.component_id AND f.asset_id = $1`, web); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := s.CountIssues(ctx, store.IssuesNew, from, time.Now().Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, c := range cs {
+		n += c.Count
+		if c.Priority != "P1" {
+			t.Errorf("counted at %s, want its most urgent finding (P1)", c.Priority)
+		}
+	}
+	if n != 1 {
+		t.Errorf("new = %d, want 1 (one CVE on two packages)", n)
+	}
+}

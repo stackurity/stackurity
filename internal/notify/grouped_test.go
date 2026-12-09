@@ -161,8 +161,8 @@ func TestSummaryContents(t *testing.T) {
 		!strings.Contains(it[0].Link, "resolved_within=") || !strings.Contains(it[0].Link, "status=resolved") {
 		t.Errorf("fixed = %+v", it)
 	}
-	if it := sections["Top fixes still open"]; len(it) != 1 || !strings.Contains(it[0].Text, "on web-2 (clears 1 issue)") ||
-		!strings.HasPrefix(it[0].Link, "https://stk.example/fixes/") {
+	if it := sections["Do these first"]; len(it) != 1 || !strings.Contains(it[0].Text, "on web-2 (clears 1 issue)") ||
+		!strings.HasPrefix(it[0].Link, "https://stk.example/fixes/") || len(it[0].Actions) != 0 || m.Sections[0].Title != "Do these first" {
 		t.Errorf("top fixes = %+v", it)
 	}
 	// A day on, the new issue is not acknowledged in time (licensed

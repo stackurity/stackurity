@@ -1055,35 +1055,57 @@ func (d *Dispatcher) summaryMessage(r store.Route, weekly bool, data *summaryDat
 		sections = append(sections, Section{Title: "Came back after a fix", Items: items})
 	}
 
-	if len(newAssets) > 0 {
+	// What to do first, before what changed (9 Dec 2026: a summary that
+	// listed five hosts' counts first, then fixes under "Connected" with
+	// three buttons each, did not say what was going on).
+	var open []store.FixInfo
+	for _, f := range data.fixes {
+		if assetInScope(r, f.AssetID, f.Environment, f.OwnerTeamID) && (!r.SOSOnly || f.SOS) {
+			open = append(open, f)
+		}
+	}
+	counts["open_fixes"] = len(open)
+	if len(open) > 0 && (assetsWanted(r) || r.SOSOnly) {
+		sections = append(sections, Section{Title: "Do these first", Items: d.firstFixItems(open)})
+	}
+
+	if len(newAssets) == 1 {
+		a := newAssets[0]
+		sections = append(sections, Section{Title: "New issues", Items: []Item{{
+			Text: fmt.Sprintf("%s: %s%s", a.Name, plural(a.Count, "new issue"), detail(countIf(a.Urgent, "urgent"))),
+			Link: d.findingsURL(a.ID, newQ), asset: a.ID}}})
+	} else if len(newAssets) > 1 {
+		sections = append(sections, Section{Title: "New issues", Items: []Item{{
+			Text: fmt.Sprintf("%s%s on %s", plural(nNew, "new issue"), detail(countIf(nUrgent, "urgent")), assetNames(newAssets)),
+			Link: d.findingsURL(0, newQ)}}})
+	}
+	// Connected assets with nothing to fix (an image rebuilt with no
+	// packages, a staging deploy) are counted, not listed: their fixes, if
+	// any, are under Do these first.
+	var connIssued []store.NewAsset
+	for _, a := range conn {
+		if a.Issues > 0 {
+			connIssued = append(connIssued, a)
+		}
+	}
+	if len(connIssued) > 0 {
 		var items []Item
-		for i, a := range newAssets {
+		for i, a := range connIssued {
 			if i == maxAssetItems {
-				items = append(items, moreAssets(len(newAssets)-maxAssetItems, "with new issues", d.findingsURL(0, newQ)))
+				items = append(items, moreAssets(len(connIssued)-maxAssetItems, "connected", d.url("/assets", nil)))
 				break
 			}
-			items = append(items, Item{Text: fmt.Sprintf("%s: %s%s", a.Name, plural(a.Count, "new issue"), detail(countIf(a.Urgent, "urgent"))),
-				Link: d.findingsURL(a.ID, newQ), asset: a.ID})
+			items = append(items, Item{Text: fmt.Sprintf("%s connected: %s found", shorten(a.Name, maxNameLen), plural(a.Issues, "issue")),
+				Link: d.assetURL(a.ID), asset: a.ID})
 		}
-		sections = append(sections, Section{Title: "New issues", Items: items})
+		sections = append(sections, Section{Title: "Connected", Items: items})
 	}
-	if len(conn) > 0 {
-		byA := map[int64][]store.FixInfo{}
-		for _, f := range data.fixes {
-			byA[f.AssetID] = append(byA[f.AssetID], f)
-		}
-		sections = append(sections, Section{Title: "Connected", Items: d.connectedItems(conn, byA)})
-	}
-	if len(fixedAssets) > 0 {
-		var items []Item
-		for i, a := range fixedAssets {
-			if i == maxAssetItems {
-				items = append(items, moreAssets(len(fixedAssets)-maxAssetItems, "with fixed issues", d.findingsURL(0, fixedQ)))
-				break
-			}
-			items = append(items, Item{Text: fixedText(a), Link: d.findingsURL(a.ID, fixedQ), asset: a.ID})
-		}
-		sections = append(sections, Section{Title: "Fixed", Items: items})
+	if len(fixedAssets) == 1 {
+		a := fixedAssets[0]
+		sections = append(sections, Section{Title: "Fixed", Items: []Item{{Text: fixedText(a), Link: d.findingsURL(a.ID, fixedQ), asset: a.ID}}})
+	} else if len(fixedAssets) > 1 {
+		sections = append(sections, Section{Title: "Fixed", Items: []Item{{
+			Text: fmt.Sprintf("%s closed on %s", plural(nFixed, "issue"), assetNames(fixedAssets)), Link: d.findingsURL(0, fixedQ)}}})
 	}
 	if nGone > 0 {
 		text := fmt.Sprintf("%s closed without a fix: the advisory was withdrawn or no longer lists the installed version", plural(nGone, "issue"))
@@ -1093,27 +1115,6 @@ func (d *Dispatcher) summaryMessage(r store.Route, weekly bool, data *summaryDat
 		} else {
 			sections = append(sections, Section{Title: "Fixed", Items: []Item{item}})
 		}
-	}
-
-	// The top fixes still open, for this route's assets.
-	var open []store.FixInfo
-	for _, f := range data.fixes {
-		if assetInScope(r, f.AssetID, f.Environment, f.OwnerTeamID) && (!r.SOSOnly || f.SOS) {
-			open = append(open, f)
-		}
-	}
-	counts["open_fixes"] = len(open)
-	if len(open) > 0 && (assetsWanted(r) || r.SOSOnly) {
-		var items []Item
-		for i, f := range open {
-			if i == maxFixItems {
-				items = append(items, Item{Text: fmt.Sprintf("+%s", plural(len(open)-maxFixItems, "more fix")), Link: d.planURL(0)})
-				break
-			}
-			items = append(items, d.fixItem(fmt.Sprintf("%s on %s (clears %s)", f.Title, shorten(f.AssetName, maxNameLen), plural(f.FindingCount, "issue")),
-				f.ID, f.AssetID))
-		}
-		sections = append(sections, Section{Title: "Top fixes still open", Items: items})
 	}
 
 	newlyOverdue := 0
@@ -1233,14 +1234,11 @@ func (d *Dispatcher) summaryMessage(r store.Route, weekly bool, data *summaryDat
 	if nFixed > 0 {
 		parts = append(parts, thousands(nFixed)+" fixed")
 	}
-	if len(conn) > 0 {
+	if len(parts) == 0 && len(connIssued) > 0 {
 		// A new asset's backlog is not news: "1 asset connected, 412 issues
-		// found", never "412 new issues".
-		p := plural(len(conn), "asset") + " connected"
-		if connIssues > 0 {
-			p += ", " + plural(connIssues, "issue") + " found"
-		}
-		parts = append(parts, p)
+		// found", never "412 new issues". Beside new and fixed issues it read
+		// as a second, contradicting count, so it is in the title only alone.
+		parts = append(parts, plural(len(connIssued), "asset")+" connected, "+plural(connIssues, "issue")+" found")
 	}
 	if len(parts) == 0 && counts["overdue"] > 0 {
 		parts = append(parts, thousands(counts["overdue"])+" overdue")
@@ -1258,7 +1256,7 @@ func (d *Dispatcher) summaryMessage(r store.Route, weekly bool, data *summaryDat
 	m := d.grouped(r, EventSummary, title, sections)
 	m.Period = &Period{From: from.UTC(), To: to.UTC()}
 	m.Counts = counts
-	changed := nNew > 0 || nFixed > 0 || nGone > 0 || len(conn) > 0 || newlyOverdue > 0 || newSys > 0 || nBack > 0
+	changed := nNew > 0 || nFixed > 0 || nGone > 0 || len(connIssued) > 0 || newlyOverdue > 0 || newSys > 0 || nBack > 0
 	// Updates are a standing list, not news: they send a weekly summary
 	// on their own.
 	changed = changed || nUpdates > 0
@@ -1324,4 +1322,83 @@ func fixedText(a *assetIssues) string {
 	default:
 		return fmt.Sprintf("%s: %s closed, %s of them after %s", a.Name, thousands(a.Count), thousands(n), best)
 	}
+}
+
+// assetNames: "web-1, web-2 and 3 more assets", the largest first.
+func assetNames(list []*assetIssues) string {
+	const shown = 3
+	var names []string
+	for i, a := range list {
+		if i == shown {
+			break
+		}
+		names = append(names, a.Name)
+	}
+	if len(list) > shown {
+		return strings.Join(names, ", ") + " and " + plural(len(list)-shown, "more asset")
+	}
+	if len(names) > 1 {
+		return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+	}
+	return strings.Join(names, "")
+}
+
+// firstFixItems lists the open fixes for a summary's Do these first: one
+// line per fix, a fix on several assets once ("Upgrade lodash 4.17.10 →
+// 4.18.1 on 9 assets (clears 72 issues)"), urgent ones first, then those
+// on most assets and clearing most issues. Each line opens the fix (or
+// the action plan, for several assets); no buttons, which in Slack added
+// a row of three under every fix.
+func (d *Dispatcher) firstFixItems(open []store.FixInfo) []Item {
+	type group struct {
+		title    string
+		fixes    []store.FixInfo
+		findings int
+		sos      bool
+		top      string
+	}
+	byTitle := map[string]*group{}
+	var groups []*group
+	for _, f := range open {
+		g := byTitle[f.Title]
+		if g == nil {
+			g = &group{title: f.Title, top: "P4"}
+			byTitle[f.Title] = g
+			groups = append(groups, g)
+		}
+		g.fixes = append(g.fixes, f)
+		g.findings += f.FindingCount
+		g.sos = g.sos || f.SOS
+		if f.TopPriority != "" && f.TopPriority < g.top {
+			g.top = f.TopPriority
+		}
+	}
+	sort.SliceStable(groups, func(i, j int) bool {
+		a, b := groups[i], groups[j]
+		switch {
+		case a.sos != b.sos:
+			return a.sos
+		case a.top != b.top:
+			return a.top < b.top
+		case len(a.fixes) != len(b.fixes):
+			return len(a.fixes) > len(b.fixes)
+		}
+		return a.findings > b.findings
+	})
+	var items []Item
+	for i, g := range groups {
+		if i == maxFixItems {
+			items = append(items, Item{Text: fmt.Sprintf("+%s", plural(len(groups)-maxFixItems, "more fix")), Link: d.planURL(0)})
+			break
+		}
+		f := g.fixes[0]
+		if len(g.fixes) == 1 {
+			items = append(items, Item{Text: fmt.Sprintf("%s on %s (clears %s)", g.title, shorten(f.AssetName, maxNameLen), plural(g.findings, "issue")),
+				Link: d.fixURL(f.ID), asset: f.AssetID})
+			continue
+		}
+		items = append(items, Item{Text: fmt.Sprintf("%s on %s (clears %s)", g.title, plural(len(g.fixes), "asset"), plural(g.findings, "issue")),
+			Link: d.planURL(0)})
+	}
+	return items
 }
