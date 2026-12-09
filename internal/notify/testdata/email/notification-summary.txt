@@ -1,24 +1,18 @@
 Subject: Daily summary: 12 new issues (3 urgent), 5 fixed
 
-New issues
-- web-1: 7 new issues (2 urgent)
-  https://app.stackurity.dev/fixes/issues?asset_id=12
-- billing-api: 5 new issues (1 urgent)
-  https://app.stackurity.dev/fixes/issues?asset_id=19
-
-Fixed
-- web-2: 5 issues fixed by Upgrade glibc to 2.39-0ubuntu8.3
-  https://app.stackurity.dev/fixes/issues?asset_id=13
-
-Top fixes still open
-- Upgrade openssl to 3.0.15 on web-1 (clears 2 issues)
-  https://app.stackurity.dev/fixes/openssl-3.0.15
-  Assign to me: https://app.stackurity.dev/fixes/openssl-3.0.15?action=assign
-  Snooze: https://app.stackurity.dev/fixes/openssl-3.0.15?action=snooze
+Do these first
+- Upgrade openssl to 3.0.15 on 3 assets (clears 9 issues)
+  https://app.stackurity.dev/fixes
 - Upgrade lodash to 4.17.21 on storefront (clears 3 issues)
   https://app.stackurity.dev/fixes/lodash-4.17.21
-  Assign to me: https://app.stackurity.dev/fixes/lodash-4.17.21?action=assign
-  Snooze: https://app.stackurity.dev/fixes/lodash-4.17.21?action=snooze
+
+New issues
+- 12 new issues (3 urgent) on web-1 and billing-api
+  https://app.stackurity.dev/fixes/issues
+
+Fixed
+- web-2: 5 closed after Upgrade glibc to 2.39-0ubuntu8.3
+  https://app.stackurity.dev/fixes/issues?asset_id=13
 
 Open in Stackurity:
 https://app.stackurity.dev/

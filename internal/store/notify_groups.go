@@ -118,7 +118,10 @@ type IssueSet int
 const (
 	// IssuesNew: active findings first seen in [from, to) on assets that
 	// were already announced (an asset's first scan is not "new issues"),
-	// whose issue the asset did not already have (see sameIssue).
+	// whose issue the asset did not already have (see sameIssue), once per
+	// issue: of an issue's new findings only the most urgent counts. One
+	// kernel CVE matches every installed kernel's packages (8 Dec 2026: 416
+	// new kernel CVEs read as 884 new issues on one host).
 	IssuesNew IssueSet = iota
 	// IssuesFixed: findings fixed in [from, to): resolved because the
 	// installed version changed or the component was removed, whose issue
@@ -185,7 +188,10 @@ func (s *Store) CountIssues(ctx context.Context, set IssueSet, from, to time.Tim
 		cond = activeFinding + ` AND f.first_seen >= $1 AND f.first_seen < $2 AND a.announced_at IS NOT NULL AND f.first_seen > a.announced_at
 			AND (f.regressed_at IS NULL OR f.regressed_at < $1)
 			AND NOT EXISTS (SELECT 1 FROM findings p WHERE ` + sameIssue + `
-			  AND p.first_seen < $1 AND (p.resolved_at IS NULL OR p.resolved_at >= $1) AND ` + activeDuplicate("$1") + `)`
+			  AND p.first_seen < $1 AND (p.resolved_at IS NULL OR p.resolved_at >= $1) AND ` + activeDuplicate("$1") + `)
+			AND NOT EXISTS (SELECT 1 FROM findings p WHERE ` + sameIssue + ` AND p.status = 'open' AND p.state IN ('new', 'acknowledged', 'in_progress')
+			  AND p.first_seen >= $1 AND p.first_seen < $2 AND (p.regressed_at IS NULL OR p.regressed_at < $1)
+			  AND (p.priority < f.priority OR p.priority = f.priority AND p.id < f.id))`
 	case IssuesFixed:
 		// Not when the asset still has the issue, and once per issue: an
 		// issue whose findings were closed more than once in the period (an

@@ -87,15 +87,14 @@ func EmailSamples(base string) []EmailSample {
 		}}}}})
 	urgent.Priority = "P1"
 	summary := d.grouped(route, EventSummary, "Daily summary: 12 new issues (3 urgent), 5 fixed", []Section{
+		{Title: "Do these first", Items: []Item{
+			{Text: "Upgrade openssl to 3.0.15 on 3 assets (clears 9 issues)", Link: d.planURL(0)},
+			{Text: "Upgrade lodash to 4.17.21 on storefront (clears 3 issues)", Link: d.fixURL("lodash-4.17.21"), asset: 21},
+		}},
 		{Title: "New issues", Items: []Item{
-			{Text: "web-1: 7 new issues (2 urgent)", Link: d.findingsURL(12, nil), asset: 12},
-			{Text: "billing-api: 5 new issues (1 urgent)", Link: d.findingsURL(19, nil), asset: 19},
+			{Text: "12 new issues (3 urgent) on web-1 and billing-api", Link: d.findingsURL(0, nil)},
 		}},
-		{Title: "Fixed", Items: []Item{{Text: "web-2: 5 issues fixed by Upgrade glibc to 2.39-0ubuntu8.3", Link: d.findingsURL(13, nil), asset: 13}}},
-		{Title: "Top fixes still open", Items: []Item{
-			fix("Upgrade openssl to 3.0.15 on web-1 (clears 2 issues)", "openssl-3.0.15", 12),
-			fix("Upgrade lodash to 4.17.21 on storefront (clears 3 issues)", "lodash-4.17.21", 21),
-		}},
+		{Title: "Fixed", Items: []Item{{Text: "web-2: 5 closed after Upgrade glibc to 2.39-0ubuntu8.3", Link: d.findingsURL(13, nil), asset: 13}}},
 	})
 	summary.Period = &Period{From: at.Add(-24 * time.Hour), To: at}
 	overdue := d.grouped(route, EventOverdue, "2 urgent issues past their deadline across 1 fix", []Section{{Items: []Item{
