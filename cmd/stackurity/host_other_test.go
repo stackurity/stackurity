@@ -188,3 +188,57 @@ func TestAgentReleaseLayoutIsOneApplication(t *testing.T) {
 		t.Errorf("flutter engines = %d, want the current release's only", engines)
 	}
 }
+
+// TestHostCollectorMCPServers: the MCP servers configured on a host are
+// the host's components, on the software batch, with the coverage line.
+func TestHostCollectorMCPServers(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("etc/os-release", "ID=debian\nVERSION_ID=\"12\"\nPRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\n")
+	write("var/lib/dpkg/status", "")
+	write("etc/passwd", "root:x:0:0:root:/root:/bin/bash\n")
+	write("root/.claude.json", `{"mcpServers": {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "/srv"]}}}`)
+
+	collect, err := hostCollector(&hostOptions{root: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	batches, err := collect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *model.Observation
+	var cov model.CoverageItem
+	for _, b := range batches {
+		if err := b.Validate(); err != nil {
+			t.Fatalf("%s: %v", b.Collector.ID, err)
+		}
+		for i, o := range b.Observations {
+			if o.Purl == "pkg:npm/%40modelcontextprotocol/server-filesystem@2026.1.14" {
+				found = &b.Observations[i]
+				if b.Asset.Kind != model.AssetHost {
+					t.Errorf("MCP server on a %s batch, want the host's", b.Asset.Kind)
+				}
+			}
+		}
+		for _, c := range b.Coverage {
+			if c.Scope == "mcp:servers" {
+				cov = c
+			}
+		}
+	}
+	if found == nil || found.Location != "/root/.claude.json" || found.Evidence["mcp_server"] != "fs" {
+		t.Fatalf("MCP server not listed as a host component: %+v", found)
+	}
+	if cov.Status != "checked" {
+		t.Errorf("coverage = %+v", cov)
+	}
+}
