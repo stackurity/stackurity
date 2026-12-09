@@ -6,6 +6,21 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.57
+
+### Security
+
+- **TeamViewer CVE-2026-125690 is found on Windows hosts.** The chain of vulnerabilities in TeamViewer's Full Client, Host, Quick Support and Portable that lets an unauthenticated attacker run code (TV-2026-1017, CVSS 10.0) is matched in TeamViewer before 15.84.7, and on the legacy lines before 15.64.12, 14.7.48883 and 13.2.36233, by a curated record. TeamViewer was recognised on Windows hosts but not matched, because NVD has deferred analysis of its CVEs; it is now matched against Stackurity's curated records only, and its rows say that its other CVEs are not. TeamViewer from its own Linux packages is not matched. See [Windows programs](docs/compatibility.md#windows-programs).
+
+### Added
+
+- **MCP servers configured on Linux servers are listed as the server's components.** The agent reads the same MCP client configurations its agent hook check reads: each account's `~/.claude.json`, `~/.cursor/mcp.json`, `~/.gemini/settings.json` and Windsurf's `mcp_config.json`, the `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json` of the projects directly under each home, and of the application directories. Each server started from a registry (`npx`, `pnpm dlx`, `bunx`, `uvx`, `uv tool run`, `pipx run`) becomes an npm or PyPI component of the server, with the configuration file as its location, so the hourly checks match it against advisories and known-malicious package records, as they already do for repositories. A server whose command pins no version is listed with no version ("version not pinned"), never as checked clean; the version cached by `npx` or `uv` is not read yet. Coverage shows `mcp:servers`, partial when a configuration file could not be read. macOS and Windows agents do not list them yet.
+
+### Changed
+
+- **Windows programs can carry curated advisories.** The `programs:Windows` feed stores Stackurity's curated records that name an installed program of the Windows program catalogue (`Windows programs:<id>`), after the program's own source, and a catalogue entry can take `curated` as its source, which needs a coverage note. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- The example `deploy/docker-compose.yml` uses PostgreSQL 17.12 (was 17.11), and CI and the upgrade checks run on it. PostgreSQL 17.12 is a minor update: replace the image and restart, no dump or restore.
+
 ## 0.20.56
 
 ### Security
