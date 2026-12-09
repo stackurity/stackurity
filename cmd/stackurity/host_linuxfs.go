@@ -57,6 +57,18 @@ func linuxHostCollector(o *hostOptions) (func(context.Context) ([]*model.Observa
 		}
 		batches := []*model.ObservationBatch{osBatch, col.CollectSoftware(ctx, osBatch, scanner.ScanGlobal)}
 		batches = append(batches, scanAppDirs(ctx, o, osBatch, scanner, AppsCollectorID)...)
+		// Registry packages the MCP servers configured on the host start
+		// (npx, uvx, pipx), as the host's components: the same files the
+		// agent hook check reads, in the homes, their projects and the
+		// applications.
+		if sw := batches[1]; sw != nil {
+			mcp, mcpCov := confcheck.HostMCPPackages(ctx, o.root, scanner.Apps)
+			sw.Observations = append(sw.Observations, mcp...)
+			sw.Coverage = append(sw.Coverage, mcpCov)
+			if mcpCov.Status != "checked" {
+				sw.Complete = false
+			}
+		}
 		if o.configChecks {
 			// AI agent hooks in the homes, their projects and the
 			// applications, and SSH access for root; on the host's batch.

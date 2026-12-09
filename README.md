@@ -15,7 +15,7 @@ For small and mid-sized teams that run their own servers, applications and repos
 - **I have thousands of CVEs. What do I fix first?** Each finding is ranked P1 to P4 from exploitation (CISA KEV, EPSS), exposure and environment with a one-sentence reason, and findings are grouped into upgrades with the version to move to.
 - **Did the fix actually work?** Check again asks the agent for a fresh report; every closed finding says whether a check saw the fix (verified fixed, verified removed, disappeared or not a fix).
 - **Are there leaked API keys on our servers or in our repos?** Keys, tokens and passwords written in files are found without the value leaving the machine, graded by exposure.
-- **Which MCP servers and AI agent hooks are in use?** MCP servers configured in repositories are checked like dependencies, and AI coding-agent hooks on servers are reported as risky settings.
+- **Which MCP servers and AI agent hooks are in use?** MCP servers configured in repositories and on Linux servers are checked like dependencies, and AI coding-agent hooks on servers are reported as risky settings.
 - **What evidence do we give the auditor?** See [Compliance evidence](#compliance-evidence) below.
 
 ## How it compares

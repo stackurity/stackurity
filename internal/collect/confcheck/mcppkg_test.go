@@ -133,3 +133,74 @@ func TestRepoMCPPackagesLinkOutOfCheckout(t *testing.T) {
 		t.Errorf("a link out of the checkout was read: %+v", obs)
 	}
 }
+
+func TestHostMCPPackages(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"etc/passwd": passwd,
+		// root's own Claude Code configuration: one pinned, one unpinned.
+		"root/.claude.json": `{"mcpServers": {
+			"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "/srv"]},
+			"fetch": {"command": "uvx", "args": ["mcp-server-fetch"]},
+			"remote": {"url": "https://mcp.example.com/sse"}
+		}}`,
+		// A project under deploy's home, and Cursor's user file.
+		"home/deploy/infra/.mcp.json":  `{"mcpServers": {"pg": {"command": "npx", "args": ["-y", "@scope/pg-mcp@1.2.0"]}, "local": {"command": "node", "args": ["server.js"]}}}`,
+		"home/deploy/.cursor/mcp.json": `{"mcpServers": {"gh": {"command": "pipx", "args": ["run", "github-mcp==0.3.1"]}}}`,
+		// Hidden directories under a home are not projects.
+		"home/deploy/.cache/x/.mcp.json": `{"mcpServers": {"x": {"command": "npx", "args": ["hidden@1.0.0"]}}}`,
+		// An application directory, and an unreadable configuration.
+		"srv/app/.vscode/mcp.json": `{"servers": {"db": {"command": "uvx", "args": ["mcp-db==0.6.1"]}}}`,
+		"srv/app/.cursor/mcp.json": `{not json`,
+	})
+
+	obs, cov := HostMCPPackages(context.Background(), root, []string{"srv/app"})
+	if cov.Scope != "mcp:servers" || cov.Status != "partial" || cov.Reason != "could not read /srv/app/.cursor/mcp.json" {
+		t.Errorf("coverage = %+v", cov)
+	}
+	byKey := map[string]model.Observation{}
+	for _, o := range obs {
+		byKey[o.Location+" "+o.Purl] = o
+	}
+	want := []string{
+		"/root/.claude.json pkg:npm/%40modelcontextprotocol/server-filesystem@2026.1.14",
+		"/root/.claude.json pkg:pypi/mcp-server-fetch",
+		"/home/deploy/infra/.mcp.json pkg:npm/%40scope/pg-mcp@1.2.0",
+		"/home/deploy/.cursor/mcp.json pkg:pypi/github-mcp@0.3.1",
+		"/srv/app/.vscode/mcp.json pkg:pypi/mcp-db@0.6.1",
+	}
+	if len(obs) != len(want) {
+		t.Fatalf("got %d observations, want %d: %+v", len(obs), len(want), obs)
+	}
+	for _, k := range want {
+		if _, ok := byKey[k]; !ok {
+			t.Errorf("missing %s in %+v", k, obs)
+		}
+	}
+	fs := byKey[want[0]]
+	if fs.Version != "2026.1.14" || fs.Confidence != model.ConfidenceInferred || fs.Evidence["mcp_server"] != "fs" || fs.Evidence["source"] != "mcp-config" {
+		t.Errorf("pinned server = %+v", fs)
+	}
+	fetch := byKey[want[1]]
+	if fetch.Version != "" || fetch.Confidence != model.ConfidenceUnknown || fetch.Evidence["version"] == "" {
+		t.Errorf("unpinned server must carry no version and unknown confidence, got %+v", fetch)
+	}
+
+	// The host batch these join must still validate.
+	b := model.ObservationBatch{SchemaVersion: "1", Collector: model.Collector{ID: "t", Version: "1", Method: "agent"},
+		Asset:        model.AssetRef{Kind: model.AssetHost, Name: "h", Identifiers: []model.Identifier{{Scheme: "machine-id", Value: "abc"}}},
+		Observations: obs, Coverage: []model.CoverageItem{cov}}
+	b.ObservedAt = time.Now()
+	if err := b.Validate(); err != nil {
+		t.Errorf("batch with MCP packages does not validate: %v", err)
+	}
+}
+
+func TestHostMCPPackagesNone(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{"etc/passwd": passwd})
+	obs, cov := HostMCPPackages(context.Background(), root, nil)
+	if len(obs) != 0 || cov.Status != "checked" {
+		t.Errorf("host with no MCP files: %+v %+v", obs, cov)
+	}
+}

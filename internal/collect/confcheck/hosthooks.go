@@ -33,8 +33,7 @@ func (h *hostFS) hostHooks(accounts []account, appDirs []string) []model.ConfigF
 		for _, hf := range UserHookFiles(a.Home) {
 			s.file(hf, a.Home, "")
 		}
-		for _, p := range []string{path.Join(a.Home, ".claude.json"), path.Join(a.Home, ".cursor", "mcp.json"),
-			path.Join(a.Home, ".gemini", "settings.json"), path.Join(a.Home, ".codeium", "windsurf", "mcp_config.json")} {
+		for _, p := range userMCPFiles(a.Home) {
 			s.mcp(p)
 		}
 		// Projects kept in the home directory: /root/infra, /home/deploy/app.
@@ -66,9 +65,22 @@ func (s *hookScan) project(dir, home string) {
 	for _, hf := range ProjectHookFiles(dir, s.h.exists) {
 		s.file(hf, home, dir)
 	}
-	for _, p := range []string{path.Join(dir, ".mcp.json"), path.Join(dir, ".cursor", "mcp.json"), path.Join(dir, ".vscode", "mcp.json")} {
+	for _, p := range projectMCPFiles(dir) {
 		s.mcp(p)
 	}
+}
+
+// userMCPFiles are the MCP client configurations in a user's home:
+// Claude Code, Cursor, Gemini CLI and Windsurf.
+func userMCPFiles(home string) []string {
+	return []string{path.Join(home, ".claude.json"), path.Join(home, ".cursor", "mcp.json"),
+		path.Join(home, ".gemini", "settings.json"), path.Join(home, ".codeium", "windsurf", "mcp_config.json")}
+}
+
+// projectMCPFiles are the MCP client configurations a project directory
+// can hold.
+func projectMCPFiles(dir string) []string {
+	return []string{path.Join(dir, ".mcp.json"), path.Join(dir, ".cursor", "mcp.json"), path.Join(dir, ".vscode", "mcp.json")}
 }
 
 // file reads one hook file and adds a finding for each risky command.
