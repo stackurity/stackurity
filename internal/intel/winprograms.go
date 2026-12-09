@@ -18,8 +18,10 @@ import (
 // Windows program catalogue (internal/winprograms) installed on a Windows
 // host, read from each program's source: Mozilla's advisories for Firefox
 // and Thunderbird, NVD for the others. (Edge and the .NET runtimes come
-// from Microsoft's Security Update Guide, through FeedMSRC.) Programs
-// outside the catalogue are never looked up.
+// from Microsoft's Security Update Guide, through FeedMSRC.) Stackurity's
+// curated advisories naming an installed program are stored with them, and
+// are all a program with a curated source (TeamViewer) is matched against.
+// Programs outside the catalogue are never looked up.
 const FeedWindowsPrograms = "programs:Windows"
 
 // DefaultNVDURL is NVD's CVE API.
@@ -74,8 +76,7 @@ func (s *Syncer) installedPrograms(ctx context.Context) ([]*winprograms.Program,
 	var out []*winprograms.Program
 	for _, r := range rows {
 		id := cat.Identify(r.Name, r.Publisher, r.Version)
-		if id.Program == nil || id.Program.Source == nil || seen[id.Program.ID] ||
-			(id.Program.Source.Type != winprograms.SourceNVD && id.Program.Source.Type != winprograms.SourceMozilla) {
+		if id.Program == nil || id.Program.Source == nil || seen[id.Program.ID] || id.Program.Source.Type == winprograms.SourceMSRC {
 			continue
 		}
 		seen[id.Program.ID] = true
@@ -116,7 +117,11 @@ func (s *Syncer) syncWindowsPrograms(ctx context.Context, feed, cursor string) (
 		// completely again.
 		full := pc.Full.IsZero() || now.Sub(pc.Full) >= nvdFullRead || now.Sub(pc.Read) >= nvdIncrMax || cur.Catalogue != next.Catalogue
 		var err error
-		if p.Source.Type == winprograms.SourceMozilla {
+		if p.Source.Type == winprograms.SourceCurated {
+			// Nothing upstream to read: its curated records are stored
+			// below, with every installed program's.
+			full = true
+		} else if p.Source.Type == winprograms.SourceMozilla {
 			if !mozillaRead {
 				mozilla, mozillaErr = s.mozillaDocs(ctx)
 				mozillaRead = true
@@ -158,6 +163,12 @@ func (s *Syncer) syncWindowsPrograms(ctx context.Context, feed, cursor string) (
 		// read again next time.
 		res.Warning = fmt.Sprintf("advisories of %d Windows programs could not be read and are kept as last read: %s",
 			len(failed), strings.Join(failed, "; "))
+	}
+	// Stackurity's own records for a critical or exploited flaw a
+	// program's source does not record yet (see curated.go), after the
+	// source's.
+	if err := s.addCuratedPrograms(ctx, feed, progs, res); err != nil {
+		return nil, "", err
 	}
 	// A program's own ecosystem is listed once its advisories have been
 	// read completely, so a program never read is "not evaluated" rather
@@ -261,6 +272,56 @@ func (s *Syncer) storeProgram(ctx context.Context, feed string, p nvdProduct, pr
 			return err
 		}
 		res.Changed += n
+	}
+	return nil
+}
+
+// curatedPrograms returns the curated advisories that name one of progs (by
+// its ecosystem, "Windows programs:<id>").
+func curatedPrograms(all []*osv.Vulnerability, progs []*winprograms.Program) []*osv.Vulnerability {
+	installed := map[string]bool{}
+	for _, p := range progs {
+		installed[p.Ecosystem()] = true
+	}
+	var out []*osv.Vulnerability
+	for _, v := range all {
+		for _, a := range v.Affected {
+			if installed[a.Package.Ecosystem] {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// addCuratedPrograms stores the curated advisories of the installed
+// programs with the feed and queues those programs for re-evaluation when
+// one changed. An unchanged record is not written again. It does not mark
+// a program's ecosystem as read: an NVD or Mozilla program still needs a
+// complete read of its source for that.
+func (s *Syncer) addCuratedPrograms(ctx context.Context, feed string, progs []*winprograms.Program, res *SyncResult) error {
+	all, err := s.curatedAdvisories()
+	if err != nil {
+		return err
+	}
+	vs := curatedPrograms(all, progs)
+	if len(vs) == 0 {
+		return nil
+	}
+	n, err := s.Store.UpsertAdvisories(ctx, feed, vs)
+	if err != nil {
+		return err
+	}
+	res.Changed += n
+	if n > 0 {
+		for _, v := range vs {
+			for _, a := range v.Affected {
+				if osv.BaseEcosystem(a.Package.Ecosystem) == winprograms.Ecosystem {
+					res.Packages[store.PackageRef{BaseEcosystem: winprograms.Ecosystem, Name: a.Package.Name}] = true
+				}
+			}
+		}
 	}
 	return nil
 }

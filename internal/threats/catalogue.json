@@ -996,6 +996,40 @@
         }
       ],
       "min_version": "0.20.56"
+    },
+    {
+      "id": "teamviewer-cve-2026-125690",
+      "revision": 1,
+      "name": "TeamViewer client unauthenticated remote code execution (CVE-2026-125690)",
+      "short_name": "TeamViewer CVE-2026-125690",
+      "aliases": [
+        "cve-2026-125690",
+        "tv-2026-1017",
+        "teamviewer"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "A chain of vulnerabilities in the TeamViewer Remote, Tensor and ONE clients (Full Client, Host, Quick Support and Portable, on Windows, Linux and macOS) lets an unauthenticated attacker run code remotely (CVE-2026-125690, TeamViewer bulletin TV-2026-1017, CVSS 10.0). TeamViewer withholds the technical details and reports no exploitation. Its server-side mitigation, which lets devices accept connections only from partners that connected before, does not replace the update. Affected: every release before 15.84.7, except the legacy builds 15.64.12 (Windows 7 and 8), 14.7.48883 and 13.2.36233. Update TeamViewer to 15.84.7 or later on every machine that has it.",
+      "first_seen": "2026-12-07",
+      "published_at": "2026-12-09",
+      "sources": [
+        "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-125690"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-125690"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Windows server reads installed programs from the registry and finds TeamViewer at an affected release; TeamViewer installed from its own Linux packages (teamviewer, teamviewer-host) and on Macs is not matched",
+          "help": "/help/windows-hosts"
+        }
+      ],
+      "min_version": "0.20.57"
     }
   ]
 }

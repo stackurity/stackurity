@@ -11,6 +11,8 @@ import (
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
 	"github.com/stackurity/stackurity/internal/tenant"
+	"github.com/stackurity/stackurity/internal/version"
+	"github.com/stackurity/stackurity/internal/winprograms"
 )
 
 // Every embedded curated advisory is a well-formed OSV record that the
@@ -59,6 +61,14 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 				// ecosystem and name.
 				if p := javaapps.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
 					t.Errorf("%s: package %+v is not a product of the Java web application catalogue", v.ID, a.Package)
+				}
+			} else if base == winprograms.Ecosystem {
+				// A Windows program of the curated catalogue with a source
+				// the Windows programs feed reads, stored under the
+				// program's own ecosystem and name.
+				p := winprograms.Default().Program(a.Package.Name)
+				if p == nil || p.Ecosystem() != a.Package.Ecosystem || p.Source == nil || p.Source.Type == winprograms.SourceMSRC {
+					t.Errorf("%s: package %+v is not a program the Windows programs feed reads", v.ID, a.Package)
 				}
 			} else if a.Package.Name == "" || purlTypesFor(base) == nil {
 				t.Errorf("%s: package %+v is not in an ecosystem with an OSV feed", v.ID, a.Package)
@@ -250,5 +260,90 @@ func TestCuratedAdvisoriesSync(t *testing.T) {
 	}
 	if !slices.Contains(ids, "hfs CVE-2026-61500") || len(ids) != 1 {
 		t.Errorf("findings %v; want CVE-2026-61500 on hfs 3.2.0 only", ids)
+	}
+}
+
+// A curated record for a Windows program matches the registry's version as
+// the catalogue reads it, per TeamViewer's fixed lines.
+func TestCuratedProgramsMatch(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tv *osv.Vulnerability
+	for _, v := range vs {
+		if v.ID == "STACKURITY-CVE-2026-125690" {
+			tv = v
+		}
+	}
+	if tv == nil {
+		t.Fatal("STACKURITY-CVE-2026-125690 missing")
+	}
+	p := winprograms.Default().Program("teamviewer")
+	for _, c := range []struct {
+		name, registry string
+		affected       bool
+		fix            string
+	}{
+		{"TeamViewer", "15.84.6", true, "15.84.7"},
+		{"TeamViewer", "15.84.6.0", true, "15.84.7"},
+		{"TeamViewer", "15.70.3", true, "15.84.7"},
+		{"TeamViewer", "15.65.0", true, "15.84.7"},
+		{"TeamViewer", "15.84.7", false, ""},
+		{"TeamViewer", "15.85.1", false, ""},
+		{"TeamViewer", "15.64.11", true, "15.64.12"}, // the Windows 7 and 8 line
+		{"TeamViewer", "15.64.12", false, ""},
+		{"TeamViewer", "15.30.3", true, "15.64.12"},
+		{"TeamViewer", "14.7.48882", true, "14.7.48883"},
+		{"TeamViewer", "14.7.48883", false, ""},
+		{"TeamViewer", "14.2.2558", true, "14.7.48883"},
+		{"TeamViewer 13", "13.2.36232", true, "13.2.36233"},
+		{"TeamViewer 13", "13.2.36233", false, ""},
+		{"TeamViewer 12", "12.0.259142", true, "13.2.36233"},
+	} {
+		id := winprograms.Default().Identify(c.name, "TeamViewer Germany GmbH", c.registry)
+		if id.Program != p {
+			t.Fatalf("%q %s: not identified as TeamViewer (%s)", c.name, c.registry, id.Reason)
+		}
+		ver, err := p.NormaliseVersion(c.name, c.registry)
+		if err != nil {
+			t.Fatalf("%q %s: %v", c.name, c.registry, err)
+		}
+		tg := osv.Target{Ecosystem: p.Ecosystem(), Name: p.ID, Version: ver, Compare: version.Generic}
+		var got osv.Match
+		for _, a := range tv.Affected {
+			if a.Package.Name != tg.Name || !osv.MatchEcosystem(a.Package.Ecosystem, tg.Ecosystem) {
+				continue
+			}
+			if got, err = osv.Check(a, tg); err != nil {
+				t.Fatalf("%s: %v", c.registry, err)
+			}
+		}
+		if got.Affected != c.affected || (c.affected && got.FixedVersion != c.fix) {
+			t.Errorf("TeamViewer %s: affected %v fix %q; want %v %q", c.registry, got.Affected, got.FixedVersion, c.affected, c.fix)
+		}
+	}
+}
+
+// The Windows programs feed stores the curated records of the programs
+// installed somewhere, and only those.
+func TestCuratedProgramsSelected(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := winprograms.Default()
+	ids := func(got []*osv.Vulnerability) []string {
+		var out []string
+		for _, v := range got {
+			out = append(out, v.ID)
+		}
+		return out
+	}
+	if got := ids(curatedPrograms(vs, []*winprograms.Program{cat.Program("teamviewer"), cat.Program("7-zip")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-125690"}) {
+		t.Errorf("TeamViewer and 7-Zip installed: %v", got)
+	}
+	if got := curatedPrograms(vs, []*winprograms.Program{cat.Program("7-zip")}); len(got) != 0 {
+		t.Errorf("TeamViewer not installed: %v", ids(got))
 	}
 }

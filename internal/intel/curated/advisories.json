@@ -259,5 +259,29 @@
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-77806"},
       {"type": "WEB", "url": "https://github.com/rapid7/metasploit-framework/pull/21790"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-125690",
+    "published": "2026-12-09T00:00:00Z",
+    "modified": "2026-12-09T00:00:00Z",
+    "aliases": ["CVE-2026-125690"],
+    "summary": "TeamViewer Remote, Tensor and ONE clients: chain of vulnerabilities allowing unauthenticated remote code execution (TV-2026-1017)",
+    "details": "A chain of vulnerabilities in the TeamViewer Full Client, Host, Quick Support and Portable lets an unauthenticated attacker run code remotely (CVSS 10.0). TeamViewer withholds the technical details and says there is no indication of exploitation; its server-side mitigation (devices accept connections only from partners that connected before) does not replace the update. Fixed in 15.84.7, and on the legacy Windows lines in 15.64.12 (Windows 7 and 8), 14.7.48883 and 13.2.36233. TeamViewer DEX, Frontline and Engage are not affected. Curated by Stackurity because NVD has not analysed the CVE (no configuration), and has deferred analysis of TeamViewer's CVEs since 2024.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Windows programs:teamviewer", "name": "teamviewer"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [
+         {"introduced": "0"}, {"fixed": "13.2.36233"},
+         {"introduced": "14.0.0"}, {"fixed": "14.7.48883"},
+         {"introduced": "14.8.0"}, {"fixed": "15.64.12"},
+         {"introduced": "15.65.0"}, {"fixed": "15.84.7"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125690"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-125690"}
+    ]
   }
 ]

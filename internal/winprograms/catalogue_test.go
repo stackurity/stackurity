@@ -121,6 +121,10 @@ func TestVersionRules(t *testing.T) {
 		{"wireshark", "Wireshark 4.6.7 x64", "4.6.7", "4.6.7"},
 		{"libreoffice", "LibreOffice 25.8.3.2", "25.8.3.2", "25.8.3"},
 		{"foxit-pdf-reader", "Foxit PDF Reader", "2025.2.0.33046", "2025.2.0.33046"},
+		{"teamviewer", "TeamViewer", "15.58.4", "15.58.4"},
+		{"teamviewer", "TeamViewer", "15.84.7.0", "15.84.7"}, // a fourth part is dropped
+		{"teamviewer", "TeamViewer 13", "13.2.36233", "13.2.36233"},
+		{"teamviewer", "TeamViewer", "15.84", ""}, // not a release
 	} {
 		p := Default().Program(c.id)
 		if p == nil {
@@ -243,6 +247,10 @@ func TestParseRefuses(t *testing.T) {
 	if _, err := Parse([]byte(entry(good))); err != nil {
 		t.Fatalf("good entry refused: %v", err)
 	}
+	curated := `"version":{"pattern":"^(\\d+)$","format":"$1"},"source":{"type":"curated"},"coverage_note":"only curated records","update":"u"`
+	if _, err := Parse([]byte(entry(curated))); err != nil {
+		t.Fatalf("curated entry refused: %v", err)
+	}
 	for name, doc := range map[string]string{
 		"unknown field":   entry(good + `,"cpe":"x"`),
 		"schema":          strings.Replace(entry(good), `"schema":1`, `"schema":2`, 1),
@@ -256,6 +264,8 @@ func TestParseRefuses(t *testing.T) {
 		"mfsa product":    entry(`"version":{"pattern":"^(\\d+)$","format":"$1"},"source":{"type":"mfsa","products":["Firefox for iOS"]},"update":"u"`),
 		"date":            strings.Replace(entry(good), "2026-10-30", "soon", 1),
 		"parity":          entry(good + `,"extended_parity":"third"`),
+		"curated cpes":    entry(`"version":{"pattern":"^(\\d+)$","format":"$1"},"source":{"type":"curated","cpes":["cpe:2.3:a:v:x"]},"coverage_note":"n","update":"u"`),
+		"curated no note": entry(`"version":{"pattern":"^(\\d+)$","format":"$1"},"source":{"type":"curated"},"update":"u"`),
 	} {
 		if _, err := Parse([]byte(doc)); err == nil {
 			t.Errorf("%s: accepted", name)
