@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026-10-31.1",
+  "version": "2026-12-09.1",
   "description": "Stackurity's curated catalogue of Windows programs matched against vulnerability data. Names, publishers and version forms were checked against real Add/Remove Programs entries (internal/winprograms/testdata/registry); each source was checked against the advisories it returns (go test -tags measure ./internal/intel -run TestMeasureWindowsPrograms). Programs not listed are coverage gaps, never clean.",
   "programs": [
     {
@@ -778,12 +778,22 @@
         "^TeamViewer GmbH$",
         "^TeamViewer Germany GmbH$"
       ],
-      "unmatched": "NVD deferred analysis of TeamViewer's CVEs since 2024 (CVE-2024-7479; 17 published in the 120 days to 2026-10-30 have no configuration), so they would look clean",
+      "version": {
+        "pattern": "^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.\\d+)?$",
+        "format": "$1.$2.$3"
+      },
+      "source": {
+        "type": "curated"
+      },
+      "coverage_note": "Only Stackurity's curated records are matched for TeamViewer (CVE-2026-125690, TV-2026-1017): NVD deferred analysis of TeamViewer's CVEs since 2024 (CVE-2024-7479; 17 published in the 120 days to 2026-10-30 have no configuration), so its other CVEs are not matched and a version with no finding may still be vulnerable.",
+      "update": "Update TeamViewer to 15.84.7 or later (Help > Check for new version, or the installer from teamviewer.com). Legacy lines: 15.64.12 (Windows 7 and 8), 14.7.48883 and 13.2.36233.",
       "sources": [
         "https://nvd.nist.gov/vuln/detail/CVE-2024-7479",
-        "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/"
+        "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/",
+        "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/"
       ],
-      "verified": "2026-10-30"
+      "verified": "2026-12-09",
+      "note": "The registry's DisplayVersion is TeamViewer's three-part release (15.58.4); a fourth part, when written, is dropped. TeamViewer's bulletins give fixes per line (15.84.7, the legacy 15.64.12, 14.7.48883 and 13.2.36233 for Windows), which the curated records carry as ranges."
     },
     {
       "id": "oracle-java",

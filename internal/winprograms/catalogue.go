@@ -116,6 +116,13 @@ const (
 	// SourceMozilla: Mozilla's security advisories (MFSA), which list the
 	// release of each product that fixes each CVE.
 	SourceMozilla = "mfsa"
+	// SourceCurated: only Stackurity's own curated advisories
+	// (internal/intel/curated) naming the program's ecosystem, for a
+	// program whose upstream records are unusable (NVD deferred analysis of
+	// TeamViewer's CVEs) but that has a critical or exploited flaw with a
+	// vendor-stated fix. Its other CVEs are not matched, so such an entry
+	// must say so in its coverage_note, shown on every evaluated row.
+	SourceCurated = "curated"
 )
 
 // msrcPrograms are the programs the Windows updates feed reads fixes for
@@ -124,7 +131,7 @@ var msrcPrograms = map[string]bool{"microsoft-edge": true, "dotnet-runtime": tru
 
 // Source is a program's advisory source.
 type Source struct {
-	// Type is SourceNVD or SourceMSRC.
+	// Type is SourceNVD, SourceMSRC, SourceMozilla or SourceCurated.
 	Type string `json:"type"`
 	// CPEs are "cpe:2.3:a:<vendor>:<product>", optionally followed by
 	// further CPE fields that must match: NVD marks Firefox ESR as
@@ -320,13 +327,22 @@ func Parse(b []byte) (*Catalogue, error) {
 				}
 			case p.Source.PerLine:
 				return nil, fail(errors.New("per_line is read for mfsa sources only"))
+			case p.Source.Type == SourceCurated:
+				// Matched against Stackurity's curated records only: the
+				// rows must say what that leaves out.
+				if len(p.Source.CPEs) > 0 || len(p.Source.Products) > 0 || p.Source.Version != nil || p.SideBySide != "" {
+					return nil, fail(errors.New("a curated source names no CPEs, products or version rule, and no side_by_side lines"))
+				}
+				if p.CoverageNote == "" {
+					return nil, fail(errors.New("a curated source needs a coverage_note saying which CVEs are not matched"))
+				}
 			case p.Source.Type == SourceMSRC:
 				// Read by the Windows updates feed, which knows one product.
 				if !msrcPrograms[p.ID] || len(p.Source.CPEs) > 0 || len(p.Source.Products) > 0 || p.Source.Version != nil {
 					return nil, fail(errors.New("an msrc source is read for microsoft-edge, dotnet-runtime and aspnetcore-runtime only, with no CPEs or version rule"))
 				}
 			case p.Source.Type != SourceNVD || len(p.Source.CPEs) == 0 || len(p.Source.Products) > 0:
-				return nil, fail(fmt.Errorf("source type %q with %d CPEs: only nvd_cpe with CPEs, mfsa or msrc is read", p.Source.Type, len(p.Source.CPEs)))
+				return nil, fail(fmt.Errorf("source type %q with %d CPEs: only nvd_cpe with CPEs, mfsa, msrc or curated is read", p.Source.Type, len(p.Source.CPEs)))
 			}
 			for _, cpe := range p.Source.CPEs {
 				if !cpePattern.MatchString(cpe) {

@@ -128,6 +128,8 @@ func (e *Evaluator) evaluateProgram(ctx context.Context, r store.EvalRow, pp *pr
 			feedName, source = FeedMSRC, "Microsoft's Security Update Guide"
 		case winprograms.SourceMozilla:
 			source = "Mozilla's security advisories"
+		case winprograms.SourceCurated:
+			source = "Stackurity's curated advisories"
 		}
 	}
 	feed, configured := feeds[feedName]
