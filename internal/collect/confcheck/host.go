@@ -14,9 +14,10 @@ import (
 // the applications the agent reports), and SSH access for root and for CI
 // keys, known attack tools (attacktools.go), Python startup hooks that run
 // hidden code (pythonstartup.go), and kernel modules that turn
-// local code into root (kernel.go), and Shirudo micropatches that are
-// archived but not loaded (shirudo.go). Nothing is run; files are
-// only read.
+// local code into root (kernel.go), Shirudo micropatches that are
+// archived but not loaded (shirudo.go), and the backdoor the poisoned
+// ExtendThemes WordPress notices install (wpfeedbackdoor.go). Nothing is
+// run; files are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
 	accounts := h.accounts()
@@ -30,6 +31,9 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.pythonStartupHooks(accounts, appDirs)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.wpFeedBackdoor(appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.kernelModules()...)
