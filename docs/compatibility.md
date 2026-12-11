@@ -442,6 +442,7 @@ vulnerability source lists by name. The host agent finds them in the
 | GeoServer | `version` in `META-INF/maven/org.geoserver/gs-main/pom.properties` inside `WEB-INF/lib/gs-main-<version>.jar` (groupId `org.geoserver`, artifactId `gs-main`), which every GeoServer WAR and binary distribution ships | `geoserver:geoserver`, `osgeo:geoserver` |
 | PingIDM | Not a servlet application: it runs from its own installation directory (`openidm/` from Ping's zip, often renamed), found by `startup.sh` beside `bundle/openidm-<module>-<version>.jar`. The release is the one the names of those JARs agree on | `pingidentity:pingidm` |
 | Metabase | Not a servlet application: it runs as one uberjar, `metabase.jar` (`/app/metabase.jar` in the official `metabase/metabase` and `metabase/metabase-enterprise` images), found in any directory the walk reaches. The release is `tag=` in `version.properties` at the root of the jar (`v0.63.5` open source, `v1.63.5` Enterprise) | `metabase:metabase` (sw_edition `-` and `enterprise`) |
+| TeamCity (On-Premises) | Its own Tomcat runs the server as `webapps/ROOT` of the installation directory (`TeamCity/` from the release tarball, often `/opt/teamcity`), found like any application in a `webapps` directory the walk reaches. The release is `Display_Version` in `serverVersion.properties.xml` at the root of `WEB-INF/lib/build-version.jar` (`2026.2.3`, with `Build_Number` `239430`) | `jetbrains:teamcity` |
 
 Roller is reported as `pkg:generic/apache-roller` (confirmed confidence, with
 the file it was read from), and its findings are grouped in the action plan
@@ -487,7 +488,16 @@ central directory is streamed (at most 2,000,000 entries) and only
 `/api/session/reset_password` (Metabase's workaround) is not read, and every
 Metabase row says so. A jar whose `version.properties` is missing, unreadable
 or names no release (`vUNKNOWN`, a pre-release such as `v0.64.0-RC1`) gets a
-`failed` `metabase:<jar>` coverage item instead of a release. Other Java web applications (Jenkins,
+`failed` `metabase:<jar>` coverage item instead of a release. TeamCity is reported as
+`pkg:generic/teamcity` (confirmed confidence, with `build-version.jar`) and
+matched against NVD's `jetbrains:teamcity` records, which include
+CVE-2026-136858 (build agent impersonation, in CISA's KEV catalogue since 10
+December 2026). **JetBrains' security patch plugin fixes that CVE without
+changing the release**, so a server with only the plugin is still reported as
+affected, and every TeamCity row says so. A `build-version.jar` that cannot be
+read or names no release gets a `failed` `teamcity:<jar>` coverage item instead
+of a release. Build agents and TeamCity on Windows servers are not identified.
+Other Java web applications (Jenkins,
 Confluence, a company's own WAR) are reported by their libraries only.
 
 ### Coverage-gap report

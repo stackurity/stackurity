@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd">
+<properties version="1.0">
+  <entry key="Server_Version">17.2.0.0</entry>       <!-- This version is used to check IDE plugin protocol compatibility -->
+  <entry key="Display_Version">2026.2.3</entry>      <!-- This version is used in UI to show product version -->
+  <entry key="Display_Version_Major">2026</entry>      <!-- This version is used for MSI installer. Should be digit -->
+  <entry key="Display_Version_Minor">2</entry>      <!-- This version is used for MSI installer. Should be digit -->
+  <entry key="Build_Number">239430</entry>
+  <entry key="Build_Date">30/11/2026</entry>
+  <entry key="Project_Config_Version">2025.3</entry>   <!-- Version of project configuration files, also defines XML schema to be used for validation of project configs -->
+</properties>

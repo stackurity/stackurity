@@ -1030,6 +1030,48 @@
         }
       ],
       "min_version": "0.20.57"
+    },
+    {
+      "id": "teamcity-cve-2026-136858",
+      "revision": 1,
+      "name": "TeamCity build agent impersonation (CVE-2026-136858)",
+      "short_name": "TeamCity CVE-2026-136858",
+      "aliases": [
+        "cve-2026-136858",
+        "teamcity",
+        "jetbrains teamcity",
+        "teamcity agent impersonation"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Anyone who can reach a TeamCity On-Premises server over HTTP(S) and guesses the id of an existing build agent can register as that agent with no TeamCity account (CVE-2026-136858, CVSS 9.1). The impostor receives the agent's builds with their secrets and can return falsified results and artifacts. Agent ids usually start at 1. JetBrains fixed it on 2 December 2026, watchTowr reported exploitation attempts from 4 December, and CISA added it to its Known Exploited Vulnerabilities catalogue on 10 December. Every release before 2026.1.7, and 2026.2 to 2026.2.2, is affected. Upgrade to 2026.1.7, 2026.2.3 or 2026.3. If the server cannot restart now, install JetBrains' security patch plugin and allow /app/agents only from the build agents' addresses. Then look in teamcity-server.log for an existing agent presenting a different authorization token, and rotate the secrets its builds used. TeamCity Cloud is not affected.",
+      "first_seen": "2026-12-04",
+      "published_at": "2026-12-11",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/10/cisa-adds-four-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-136858",
+        "https://blog.jetbrains.com/teamcity/2026/12/cve-2026-136858/",
+        "https://helpnetsecurity.com/2026/12/03/teamcity-vulnerability-cve-2026-136858-fixed"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-136858"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux or macOS server finds the TeamCity server application (webapps/ROOT of a TeamCity installation under /opt, /srv, /app and home folders) and reads its release from WEB-INF/lib/build-version.jar; JetBrains' security patch plugin is not seen, and TeamCity on Windows servers is not identified",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a TeamCity server at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.59"
     }
   ]
 }
