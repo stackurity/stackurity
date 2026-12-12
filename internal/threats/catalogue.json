@@ -1071,7 +1071,103 @@
           "help": "/help/container-images"
         }
       ],
-      "min_version": "0.20.59"
+      "min_version": "0.20.60"
+    },
+    {
+      "id": "vite-cve-2026-140097",
+      "revision": 1,
+      "name": "Vite dev server code injection (CVE-2026-140097)",
+      "short_name": "Vite CVE-2026-140097",
+      "aliases": [
+        "cve-2026-140097",
+        "ghsa-p4f5-76q4-ffq7",
+        "vite",
+        "vite-plus",
+        "vite dev server"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "A Vite development server that is reachable over the network copies module names taken from the request URL into generated JavaScript without escaping them (the __vite-browser-external and __vite-optional-peer-dep virtual modules). An unauthenticated attacker can use this to read files outside the server.fs allow list and run code in the dev server process (CVE-2026-140097, CVSS 4.0 9.1). CISA added it to its Known Exploited Vulnerabilities catalogue on 11 December 2026. Affected: npm vite 4.0.0 to 6.4.5, 7.x before 7.3.8, 8.0 and 8.1 before 8.1.7, 8.2 before 8.2.5 and 8.3 before 8.3.7, and vite-plus before 1.5.1. Only dev servers started with --host or server.host are exposed; Stackurity sees the installed release, not how the dev server is started, so every affected release is reported. Upgrade to 6.4.6, 7.3.8, 8.1.7, 8.2.5 or 8.3.7 (vite-plus 1.5.1), and until then keep dev servers on localhost. Production builds served as static files are not affected.",
+      "first_seen": "2026-11-30",
+      "published_at": "2026-12-12",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/11/cisa-adds-one-known-exploited-vulnerability-catalog",
+        "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-140097"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-140097"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "repository",
+          "required": true,
+          "checks": "connected repositories are checked for npm, pnpm and Yarn lock files that install an affected vite or vite-plus release",
+          "help": "/help/repositories"
+        },
+        {
+          "connection": "host_agent",
+          "checks": "the Stackurity agent on each server reads applications' npm lock files and node_modules and finds vite or vite-plus at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for an affected vite or vite-plus release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.60"
+    },
+    {
+      "id": "omniroute-cve-2026-149132",
+      "revision": 1,
+      "name": "OmniRoute ACP version probe command injection (CVE-2026-149132)",
+      "short_name": "OmniRoute CVE-2026-149132",
+      "aliases": [
+        "cve-2026-149132",
+        "ghsa-jw7m-33xr-hmhj",
+        "cve-2026-88062",
+        "ghsa-hf57-cqmx-p4gr",
+        "omniroute"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "OmniRoute, a self-hosted AI model router, before 3.8.52 lets an attacker run commands on its server through the ACP registry's version probe (CVE-2026-149132, NVD 9.8). Backslash-escaped spaces in a versionCommand such as node\\ -e\\ require(...) are folded into one token, so the command passes the safe-argument check and runs in a shell. This bypasses the fix for CVE-2026-88062, the earlier command injection in the same ACP endpoint, so servers upgraded only for that flaw are still exposed. No exploitation is reported. Affected: npm omniroute before 3.8.52. Upgrade to 3.8.52 or later (3.8.55 is current), keep the OmniRoute dashboard and API off the internet, and rotate the provider API keys it holds if it was reachable.",
+      "first_seen": "2026-12-09",
+      "published_at": "2026-12-12",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-149132",
+        "https://www.vulncheck.com/advisories/omniroute-before-3.8.52-command-injection-via-tokenizer-backslash-folding",
+        "https://github.com/cheaper-inference/OmniRoute/commit/ad6f33f66bda34eba98645d3bfdabbde294bc843",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-88062"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-149132",
+          "CVE-2026-88062"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads globally installed npm packages and applications' npm lock files and finds omniroute at an affected release",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the omniroute npm package at an affected release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for npm lock files that install an affected omniroute release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.60"
     }
   ]
 }
