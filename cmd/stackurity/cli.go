@@ -542,13 +542,7 @@ host; see docs/install.md.`,
 						continue
 					}
 				}
-				wake := nextCollect
-				if fixer != nil && nextAction.Before(wake) {
-					wake = nextAction
-				}
-				if poll && nextPoll.Before(wake) {
-					wake = nextPoll
-				}
+				wake := agentWake(nextCollect, nextAction, nextPoll, fixer != nil, poll, len(assetIDs) > 0)
 				select {
 				case <-ctx.Done():
 					return nil
@@ -606,6 +600,22 @@ func envInt64(key string, def int64) int64 {
 		return v
 	}
 	return def
+}
+
+// agentWake is when the agent loop next has something to do: the next
+// collection, the next remediation check when remediating, or the next
+// check-again poll when polling and there are assets to ask about.
+func agentWake(nextCollect, nextAction, nextPoll time.Time, remediating, polling, haveAssets bool) time.Time {
+	wake := nextCollect
+	if remediating && nextAction.Before(wake) {
+		wake = nextAction
+	}
+	// Without assets the loop skips the poll and nextPoll stays in the
+	// past; waking for it would spin.
+	if polling && haveAssets && nextPoll.Before(wake) {
+		wake = nextPoll
+	}
+	return wake
 }
 
 // jitter spreads polls from many agents: d plus up to a third of d.
