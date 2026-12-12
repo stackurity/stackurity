@@ -418,3 +418,66 @@ func TestCuratedRoller(t *testing.T) {
 		}
 	}
 }
+
+// TeamCity rows are matched by their release against NVD's records for
+// jetbrains:teamcity (CVE-2026-136858 saved from the CVE API on 11
+// December 2026, in KEV since 10 December): every release before 2026.1.7,
+// and 2026.2 up to 2026.2.3. Releases numbered with a leading zero
+// (2023.05.4) compare by number. Every row says that the security patch
+// plugin is not seen.
+func TestEvaluateTeamCity(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-teamcity.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("teamcity")
+	if p == nil || p.Label != "TeamCity" || p.PurlKey() != "pkg:generic/teamcity" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 1 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	hit := []string{"CVE-2026-136858"}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"2026.1.6", hit}, {"2026.1", hit}, {"2025.11.8", hit}, {"2023.05.4", hit}, {"10.0.5", hit},
+		{"2026.2", hit}, {"2026.2.2", hit},
+		{"2026.1.7", nil}, {"2026.2.3", nil}, {"2026.3", nil},
+	} {
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/teamcity",
+			Purl: "pkg:generic/teamcity@" + c.version, Version: c.version, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		if got := keysOf(byKey); !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "security patch plugin") {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := byKey["CVE-2026-136858"]; ok && f.Evidence["java_app"] != "teamcity" {
+			t.Errorf("%s: %+v", c.version, f)
+		}
+	}
+}

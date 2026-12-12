@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "2026-12-07.1",
-  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase) whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
+  "version": "2026-12-11.1",
+  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat) whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
   "products": [
     {
       "id": "apache-roller",
@@ -62,6 +62,22 @@
       ],
       "verified": "2026-12-07",
       "note": "NVD names Metabase under metabase:metabase (26 CVEs on the verified date, 12 of them with sw_edition enterprise). CVE-2026-72898 (in CISA's KEV catalogue since 11 August 2026) is 0.58.0 up to 0.58.24, 0.59.0 up to 0.59.21, 0.60.0 up to 0.60.17, 0.61.0 up to 0.61.11, 0.62.0 up to 0.62.9 and 0.63.0 up to 0.63.5 with sw_edition -, and the same ranges as 1.x with sw_edition enterprise. Enterprise configurations are read through the second CPE; the purl does not say which edition is installed, which does not matter because the open-source edition is numbered 0.x and Enterprise 1.x. Metabase runs as one uberjar, metabase.jar (/app/metabase.jar in the official images); the agent reads the release from tag= in version.properties at the jar's root (tag=v0.63.5 in 0.63.5's jar, tag=v1.62.8 in Enterprise 1.62.8's, checked in the jars on downloads.metabase.com), streaming the jar's central directory (about 300,000 entries) and never running it."
+    },
+    {
+      "id": "teamcity",
+      "label": "TeamCity",
+      "cpes": ["cpe:2.3:a:jetbrains:teamcity"],
+      "coverage_note": "JetBrains' security patch plugin (for 2021.2 and later) fixes CVE-2026-136858 without changing the release, so a server with the plugin installed is still reported as affected by it; TeamCity Cloud is not inventoried, and the build agents' own files are not read",
+      "update": "Upgrade TeamCity On-Premises to 2026.1.7, 2026.2.3, 2026.3 or later from jetbrains.com or the jetbrains/teamcity-server image, keeping the data directory. If the server cannot be restarted now, install JetBrains' security patch plugin for CVE-2026-136858 and restrict /app/agents to the build agents' addresses until it can.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:jetbrains:teamcity",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-136858",
+        "https://data.services.jetbrains.com/products/releases?code=TC&type=release",
+        "https://download.jetbrains.com/teamcity/TeamCity-2026.2.3.tar.gz",
+        "https://www.cisa.gov/news-events/alerts/2026/12/10/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+      ],
+      "verified": "2026-12-11",
+      "note": "NVD names TeamCity under jetbrains:teamcity (385 CVEs on the verified date). CVE-2026-136858 (in CISA's KEV catalogue since 10 December 2026) is every release before 2026.1.7 and 2026.2 up to 2026.2.3. TeamCity runs its own Tomcat from its installation directory with the server deployed as webapps/ROOT; the agent reads Display_Version from serverVersion.properties.xml at the root of webapps/ROOT/WEB-INF/lib/build-version.jar (Display_Version 2026.2.3, Build_Number 239430 in the 2026.2.3 tarball from download.jetbrains.com)."
     }
   ]
 }

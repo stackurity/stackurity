@@ -334,7 +334,7 @@ func isRollerJar(name string) bool {
 }
 
 // javaWebapp reads an exploded Java web application at host path dir: the
-// release of Apache Roller or GeoServer if it is one of them, and a coverage gap for the
+// release of Apache Roller, GeoServer or TeamCity if it is one of them, and a coverage gap for the
 // JARs in WEB-INF/lib when no stack pack reads them. Nothing when dir has
 // no WEB-INF directory.
 func (s *Scanner) javaWebapp(dir string, den *denied) ([]model.Observation, []model.CoverageItem) {
@@ -348,6 +348,12 @@ func (s *Scanner) javaWebapp(dir string, den *denied) ([]model.Observation, []mo
 		obs = append(obs, o)
 	} else if o, ok := s.geoserverExploded(webInf, den); ok {
 		obs = append(obs, o)
+	} else if o, tcCov, ok := s.teamCityExploded(webInf, den); ok {
+		// TeamCity's server application (webapps/ROOT; teamcity.go).
+		if tcCov == nil {
+			obs = append(obs, o)
+		}
+		cov = append(cov, tcCov...)
 	}
 	lib := path.Join(webInf, "lib")
 	var entries []os.DirEntry
