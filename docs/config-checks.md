@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -200,6 +200,21 @@ To see why, run `shirudo status` and `shirudo upatch list` as root, then `system
 Stackurity does not yet mark a vulnerability as mitigated by a micropatch: what a micropatch fixes is recorded on Shirudo's package server (the `fixes` list of a Beefile), not on the server. To record one, ignore the finding with the reason **Mitigated**, name the micropatch in the mitigation note, and set an end date (the planned upgrade), or **Until a fix ships** when the vendor has no fix yet.
 
 Both rules are high, so each server with one opens a **Risky setting** incident (see [Alerts](#alerts)): a server that relied on a micropatch is exposed again, which is worth waking someone for. Shirudo findings use the kernel category, so agents send them only to servers that list `config_kernel` in `GET /meta`.
+
+### WordPress feed backdoor
+
+In December 2026 attackers put a notice on the notification feeds of eight ExtendThemes WordPress plugins: Kubio AI Page Builder (up to 2.9.5), Colibri Page Builder (up to 1.0.392), Mesmerize Companion (up to 1.6.179), One Page Express Companion (up to 1.6.55), Materialis Companion (up to 1.3.61), SiteLeads (up to 1.3.0), iConvert Email Marketer (up to 1.2.1) and iConvert Promoter (up to 1.3.0). The plugins show these notices in wp-admin without escaping them, so the notice's script ran in a logged-in administrator's browser. It created administrator accounts, installed a fake plugin named "WP Object Cache Extension" and wrote a must-use plugin that hides one of the new administrators from the Users list and from Wordfence. The first confirmed compromise was on 6 December 2026 ([The Hacker News, citing Wordfence](https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html)). Updating the plugins (Kubio 2.9.5.1 or later) stops new notices from running but removes neither the files nor the accounts.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `wp-extendthemes-backdoor-mu-plugin` | A file in `wp-content/mu-plugins` is named `class-wp-query-filter-`, `wp-session-handler-`, `class-wp-cache-` or `wp-core-utils-`, then six hex digits and `.php` (for example `class-wp-cache-4f2a9c.php`), as the attack writes it. One finding per file. |
+| medium | `wp-extendthemes-fake-plugin-name` | A plugin's header says `Plugin Name: WP Object Cache Extension`. Only the name matches, so it is a signal to look at, not proof. |
+
+**On a server**, the agent looks for WordPress installs (a `wp-content` directory) in each application directory it reports and the directories directly under it, and in `/var/www/html`, `/var/www`, `/srv/www` and the site folders directly under those. It lists `wp-content/mu-plugins` and reads the first 8 KB of the top-level `.php` files of each plugin (up to 20 per plugin and 4,000 per server); past those limits the check is reported as incomplete. Container images and repositories are not checked for these. The administrator accounts the attack creates are in the site's database, which Stackurity does not read.
+
+To fix one, treat the site as compromised: delete the must-use plugin and the fake plugin, list administrators (`wp user list --role=administrator`, which the deleted file no longer hides) and remove those nobody on your team created, rotate every administrator's password, log out all sessions, and update the ExtendThemes plugins. If a plugin with that name is yours, dismiss the finding with a note.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
 ## Second check
 

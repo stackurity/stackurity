@@ -1072,6 +1072,45 @@
         }
       ],
       "min_version": "0.20.59"
+    },
+    {
+      "id": "wordpress-extendthemes-feed-backdoor",
+      "revision": 1,
+      "name": "ExtendThemes WordPress notification feed poisoning (hidden administrator backdoor)",
+      "short_name": "ExtendThemes WordPress feed backdoor",
+      "aliases": [
+        "extendthemes",
+        "kubio",
+        "kubio feed",
+        "wp object cache extension",
+        "kiingxross"
+      ],
+      "kind": "campaign",
+      "severity": "high",
+      "summary": "Attackers placed notices on the notification feeds of eight ExtendThemes WordPress plugins: Kubio AI Page Builder (up to 2.9.5), Colibri Page Builder (up to 1.0.392), Mesmerize Companion (up to 1.6.179), One Page Express Companion (up to 1.6.55), Materialis Companion (up to 1.3.61), SiteLeads (up to 1.3.0), iConvert Email Marketer (up to 1.2.1) and iConvert Promoter (up to 1.3.0). The plugins show those notices in wp-admin without escaping them, so the notice's script ran in a logged-in administrator's browser: it created a visible administrator, installed a fake plugin named \"WP Object Cache Extension\" and a second administrator posing as support or backup, and wrote a must-use plugin (wp-content/mu-plugins/class-wp-query-filter-, wp-session-handler-, class-wp-cache- or wp-core-utils- followed by six hex digits) that hides that account. The first confirmed compromise was on 6 December 2026; WordPress.org closed six of the plugins the same day, and Kubio 2.9.5.1 fixes the notice handling. Updating does not remove the files or the accounts: delete them, remove administrators nobody created, rotate administrator passwords and log out all sessions.",
+      "first_seen": "2026-12-06",
+      "published_at": "2026-12-10",
+      "sources": [
+        "https://thehackernews.com/2026/12/hackers-poison-wordpress-plugin.html",
+        "https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request[slug]=kubio"
+      ],
+      "detects": {
+        "config_rules": [
+          "wp-extendthemes-backdoor-mu-plugin"
+        ],
+        "signal_rules": [
+          "wp-extendthemes-fake-plugin-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server looks in the WordPress installs it finds (the applications it reports, /var/www and /srv/www) for the must-use plugin the attack writes and for a plugin named WP Object Cache Extension; the administrator accounts in the site's database are not read",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.60"
     }
   ]
 }
