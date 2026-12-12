@@ -71,7 +71,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
  && CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH:-amd64} go build -trimpath \
       -ldflags "-s -w -X main.version=${SYFT_VERSION}" -o /usr/local/bin/syft github.com/anchore/syft/cmd/syft
 
-FROM alpine:3.24
+FROM alpine:3.25
 # git: shallow clones for repository scanning (data only, never executed).
 # apk upgrade: take Alpine's security fixes (zlib, musl, ...) that the base
 # image snapshot does not have yet, so every build ships patched OS packages.
