@@ -310,5 +310,26 @@
       {"type": "WEB", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140097"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-149132",
+    "published": "2026-12-12T00:00:00Z",
+    "modified": "2026-12-12T00:00:00Z",
+    "aliases": ["CVE-2026-149132", "GHSA-jw7m-33xr-hmhj"],
+    "summary": "OmniRoute: OS command injection through the ACP registry's version probe (bypass of the CVE-2026-88062 fix)",
+    "details": "OmniRoute, a self-hosted AI model router, before 3.8.52 lets an attacker run commands on the server through the ACP registry's version probe. tokenizeVersionCommand folds backslash-escaped spaces into one token, so a versionCommand such as node\\ -e\\ require(...) passes the SAFE_VERSION_PROBE_ARG check and is run by execFileSync with shell: true. It bypasses the fix for the ACP command injection CVE-2026-88062. NVD (VulnCheck) scores it 9.8. Fixed in 3.8.52. No exploitation is reported. Curated by Stackurity because the advisory is published only in OmniRoute's repository, so OSV's record names a Git commit range and no npm package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "omniroute"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "3.8.52"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/cheaper-inference/OmniRoute/security/advisories/GHSA-jw7m-33xr-hmhj"},
+      {"type": "ADVISORY", "url": "https://www.vulncheck.com/advisories/omniroute-before-3.8.52-command-injection-via-tokenizer-backslash-folding"},
+      {"type": "FIX", "url": "https://github.com/cheaper-inference/OmniRoute/commit/ad6f33f66bda34eba98645d3bfdabbde294bc843"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149132"}
+    ]
   }
 ]
