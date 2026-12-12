@@ -6,6 +6,18 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.60
+
+### Security
+
+- **Vite CVE-2026-140097 is found.** The dev server flaw that lets an unauthenticated request read files and run code (CVSS 4.0 9.1, in CISA's Known Exploited Vulnerabilities catalogue since 11 Dec 2026) is matched in npm `vite` 4.0.0 to 6.4.5, 7.x before 7.3.8, 8.0 and 8.1 before 8.1.7, 8.2.x before 8.2.5 and 8.3.x before 8.3.7, and in `vite-plus` before 1.5.1, by a curated record: the advisory is only in Vite's repository, so OSV names no npm package. Only dev servers exposed to the network (`--host` or `server.host`) can be attacked; Stackurity cannot see how the dev server is started, so every affected release is reported. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **TeamCity On-Premises is identified and matched (CVE-2026-136858, known exploited).** The agent and image scans find the TeamCity server as `webapps/ROOT` of its installation, read the release from `serverVersion.properties.xml` in `WEB-INF/lib/build-version.jar`, report it as `pkg:generic/teamcity` and match it against NVD's `jetbrains:teamcity` records. CVE-2026-136858 lets anyone who can reach the server impersonate a build agent and receive its builds' secrets; CISA added it to its KEV catalogue on 10 December 2026. JetBrains' security patch plugin fixes it without changing the release, which every TeamCity row says. A threat notice (`teamcity-cve-2026-136858`) tells each organisation whether it was found. See [Java web applications](docs/compatibility.md#java-web-applications).
+- **Threat notice for Vite CVE-2026-140097 (known exploited).** The threat catalogue gains `vite-cve-2026-140097`, so each organisation is told whether an affected `vite` or `vite-plus` release was found in its repositories, servers or images. The dev server flaw lets an unauthenticated request read files and run code; CISA added it to its Known Exploited Vulnerabilities catalogue on 11 December 2026. The TeamCity CVE-2026-136858 entry now names 0.20.60 as its first release, since its check was not in 0.20.59.
+
+### Fixed
+
+- **The agent no longer uses a full CPU core when the server is unreachable at start.** If the agent's first report failed (for example after a fleet restart, before the server or DNS was up), its loop stopped sleeping between turns and spun until the next collection, up to `--interval` (6 hours by default) later, even once the server was back. It now waits for the next collection as intended. (#734)
+
 ## 0.20.59
 
 ### Security
