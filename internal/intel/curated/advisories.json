@@ -283,5 +283,32 @@
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125690"},
       {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-125690"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-140097",
+    "published": "2026-12-12T00:00:00Z",
+    "modified": "2026-12-12T00:00:00Z",
+    "aliases": ["CVE-2026-140097", "GHSA-p4f5-76q4-ffq7"],
+    "summary": "Vite dev server: unauthenticated code execution through the __vite-browser-external virtual module",
+    "details": "The Vite dev server embeds module IDs taken from the request URL into its __vite-browser-external and __vite-optional-peer-dep virtual modules without escaping them, so an unauthenticated HTTP request can inject code: it can read files outside the server.fs allow list and make the dev server evaluate the injected code. Only a dev server exposed to the network (--host or the server.host option) is affected. Stackurity sees the release in lockfiles and images, not how the dev server is started, so every affected release is reported. CISA added it to the Known Exploited Vulnerabilities catalogue on 11 Dec 2026 (due 14 Dec). Fixed in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7, and vite-plus 1.5.1. Until upgraded, do not expose the dev server beyond localhost. Curated by Stackurity because the advisory is published only in Vite's repository, not in GitHub's reviewed database, so OSV's record names no npm package.",
+    "severity": [
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "vite"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [
+         {"introduced": "4.0.0"}, {"fixed": "6.4.6"},
+         {"introduced": "7.0.0"}, {"fixed": "7.3.8"},
+         {"introduced": "8.0.0"}, {"fixed": "8.1.7"},
+         {"introduced": "8.2.0"}, {"fixed": "8.2.5"},
+         {"introduced": "8.3.0"}, {"fixed": "8.3.7"}]}]},
+      {"package": {"ecosystem": "npm", "name": "vite-plus"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.5.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7"},
+      {"type": "WEB", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140097"}
+    ]
   }
 ]

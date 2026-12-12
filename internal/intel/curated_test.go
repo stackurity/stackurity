@@ -184,6 +184,22 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.19", true, "4.4.21"},
 		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.20", true, "4.4.21"},
 		{"STACKURITY-CVE-2026-77806", "pkg:composer/spip/ecrire@4.4.21", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@7.3.7", true, "7.3.8"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@7.3.8", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@4.0.0", true, "6.4.6"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@6.4.5", true, "6.4.6"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@6.4.6", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@3.2.11", false, ""}, // before 4.0.0, not named by the advisory
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.0.0", true, "8.1.7"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.1.6", true, "8.1.7"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.1.7", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.2.4", true, "8.2.5"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.2.5", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.3.6", true, "8.3.7"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.3.7", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.4.1", false, ""},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite-plus@1.5.0", true, "1.5.1"},
+		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite-plus@1.5.1", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {
