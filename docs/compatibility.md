@@ -31,7 +31,7 @@ Release binaries: linux/amd64, linux/arm64, windows/amd64, darwin/amd64 and darw
 | Windows 10, 11, Server 2016, 2019, 2022, 2025 | Registry (installed programs, OS build) | Operating system vulnerabilities through cumulative updates: the build and update revision against Microsoft's fixed builds, one finding per missing CVE naming its update (KB); see [Windows missing updates](#windows-missing-updates). Lifecycle for the operating system (see [Windows end of life](#windows-end-of-life)). Installed programs of the curated catalogue (Chrome, Edge, Firefox, 7-Zip, Acrobat, .NET and others) are matched against their vendor's advisories or NVD; others are coverage gaps with the reason (see [Windows programs](#windows-programs)). Per-user installs, installed KBs and Store apps are unsupported coverage; hotpatched hosts, .NET Framework, Office and servicing stack updates are not evaluated | Microsoft Security Update Guide (MSRC CVRF); Mozilla's security advisories; NVD; endoflife.date `windows-server`, `windows` |
 | Windows Server 2012 R2 and older, Windows 7, 8, 8.1 | Registry | No: lifecycle only; paid Extended Security Updates are not evaluated (unsupported coverage) | endoflife.date |
 | macOS 10.15 and later (Intel and Apple silicon) | `SystemVersion.plist`; applications' `Info.plist` in `/Applications` and `~/Applications`; Homebrew kegs and casks (`/opt/homebrew`, `/usr/local`); runtimes and JDKs from files; global npm and pip packages | Operating system: no (Apple's fixes are not read; unsupported coverage), lifecycle only. Global npm and pip packages: yes. Runtimes (Homebrew's Node.js, Python, PostgreSQL and others, nvm, pyenv, rbenv, asdf, python.org, JDKs): lifecycle only, except Homebrew's nginx and Node.js, which are also matched against NVD. Applications and other Homebrew packages: inventory only (unsupported coverage). See [macOS](#macos) | endoflife.date `macos`; OSV (npm, PyPI) |
-| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's), Node.js (the official `node` images, nvm, a tarball, Homebrew's), PHP (the official `php` images, a source build, Homebrew's) and Apache Tomcat (the official `tomcat` images, tarballs in `/opt`): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager), [Node.js outside a package manager](#nodejs-outside-a-package-manager), [PHP outside a package manager](#php-outside-a-package-manager) and [Tomcat outside a package manager](#tomcat-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx, Node.js, PHP, Tomcat); endoflife.date |
+| Runtimes outside a package manager | Detected | nginx Open Source (a source build, the nginx in a container image such as an ingress controller's, Homebrew's), Node.js (the official `node` images, nvm, a tarball, Homebrew's), PHP (the official `php` images, a source build, Homebrew's), Apache Tomcat (the official `tomcat` images, tarballs in `/opt`) and Apache HTTP Server (the official `httpd` images, a source build): by the release it reports against NVD, see [nginx outside a package manager](#nginx-outside-a-package-manager), [Node.js outside a package manager](#nodejs-outside-a-package-manager), [PHP outside a package manager](#php-outside-a-package-manager), [Tomcat outside a package manager](#tomcat-outside-a-package-manager) and [Apache httpd outside a package manager](#apache-httpd-outside-a-package-manager). Others: no, lifecycle only | NVD (nginx, Node.js, PHP, Tomcat, Apache httpd); endoflife.date |
 | WordPress plugins and themes on a deployed site | `Version` header of the plugin's main `.php` file (also single-file and must-use plugins) or the theme's `style.css` | No: latest release only, from wordpress.org (`releases:wordpress.org`); vulnerabilities are not matched yet | wordpress.org plugin and theme info APIs |
 | WordPress core on a deployed site | `$wp_version` in `wp-includes/version.php` | No CVE matching: no vulnerability source Stackurity reads lists WordPress core with version ranges (OSV has no WordPress ecosystem; NVD is read only for the Windows program catalogue). Lifecycle, and a finding for a version behind its supported branch's latest release, since WordPress point releases are its security releases (WordPress only) | endoflife.date `wordpress` |
 | OpenMage (Magento 1 LTS) on a deployed site | Its release in `app/Mage.php` (`getOpenMageVersionInfo()`), or `openmage/magento-lts` in `composer.lock` or `vendor/composer/installed.json` when a project requires it | Yes: OSV's Packagist records and Stackurity's [curated records](#advisories-osv-does-not-tie-to-a-package-yet) for `openmage/magento-lts`. Magento 1 itself is not identified | |
@@ -372,6 +372,32 @@ like Ondřej Surý's and Remi's packages:
 - CVEs NVD has not analysed yet are not matched until it does (in November
   2026 the fixes of 19 November, such as CVE-2026-126714, had no NVD
   configuration yet); the line's end-of-life finding is unaffected.
+
+#### Apache httpd outside a package manager
+
+Apache ships httpd as source, so an httpd no package owns is Apache's
+release. It is reported as the runtime `apache-http-server` (lifecycle from
+endoflife.date) and matched by its release against httpd's NVD records
+(`apache:http_server`, feed `nvd:vendor-builds`):
+
+- The agent and image scans look for an `httpd` binary in the runtime
+  locations, which include `/usr/local/apache2/bin` (the official `httpd`
+  images and the default prefix of a source build) and `/opt/*/bin`. On a
+  host the agent runs `httpd -v` under the rules for running binaries; in an
+  image nothing is run and the release is read from the version string
+  compiled into the binary (`Apache/2.4.72 (Unix)`). An httpd with no
+  readable version is listed without one, never as clean.
+- A build whose platform names a vendor (`Apache/2.4.57 (Red Hat)` from Red
+  Hat JBoss Core Services) backports fixes under its own numbers: it is
+  reported with the edition `vendor-build` and stays `unsupported` with the
+  reason (lifecycle is tracked). IBM HTTP Server and Oracle HTTP Server print
+  their own names and are not read as Apache's release.
+- The distributions' `apache2` and `httpd` packages own their binaries, are
+  inventoried as packages and keep their distribution's advisories.
+- Whether the module a CVE is in (`mod_http2`, `mod_ssl`) is loaded is not
+  read, so every affected release is reported; the action plan says "Update
+  Apache HTTP Server 2.4 to 2.4.72" and how such an httpd is replaced.
+- Records NVD has not analysed yet are matched once it does.
 
 #### Tomcat outside a package manager
 

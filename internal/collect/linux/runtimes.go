@@ -48,6 +48,9 @@ var runtimeProbes = []runtimeProbe{
 	{"postgresql", []string{"postgres"}, []string{"--version"}, regexp.MustCompile(`\(PostgreSQL\) (\d+(?:\.\d+)?)`)},
 	{"mongodb", []string{"mongod"}, []string{"--version"}, regexp.MustCompile(`db version v(\d+\.\d+\.\d+)`)},
 	{"nginx", []string{"nginx"}, []string{"-v"}, regexp.MustCompile(`nginx/(\d+\.\d+\.\d+)`)},
+	// Apache httpd: the official httpd images and source builds install it
+	// in /usr/local/apache2/bin (httpd.go).
+	{"apache-http-server", []string{"httpd"}, []string{"-v"}, httpdVersionLine},
 	{"haproxy", []string{"haproxy"}, []string{"-v"}, regexp.MustCompile(`version (\d+\.\d+\.\d+)`)},
 	{"meilisearch", []string{"meilisearch"}, []string{"--version"}, regexp.MustCompile(`meilisearch (\d+\.\d+\.\d+)`)},
 }
@@ -318,6 +321,8 @@ func (c *Collector) probeRuntime(ctx context.Context, cand *runtimeCandidate) mo
 			fv, ok = c.headerVersionFromFiles(cand.probe.product, cand.resolved)
 		case "nginx":
 			fv, ok = c.nginxVersionFromBinary(cand.resolved)
+		case "apache-http-server":
+			fv, ok = c.httpdVersionFromBinary(cand.resolved)
 		}
 		if ok {
 			set(cand.probe.product, fv.version, fv.confidence, fv.how)
@@ -342,8 +347,11 @@ func (c *Collector) probeRuntime(ctx context.Context, cand *runtimeCandidate) mo
 			product = "mariadb" // older MariaDB installs ship the server as mysqld
 		}
 		set(product, string(m[1]), model.ConfidenceConfirmed, "version-output")
-		if product == "nginx" {
+		switch product {
+		case "nginx":
 			o.Evidence["edition"] = nginxEdition(out)
+		case "apache-http-server":
+			_, o.Evidence["edition"], _ = httpdFromOutput(out)
 		}
 		return o
 	}

@@ -299,3 +299,26 @@ func TestForRuntimeTomcat(t *testing.T) {
 		t.Error("a milestone CPE version must not be read")
 	}
 }
+
+func TestForRuntimeApacheHTTPServer(t *testing.T) {
+	c := Default()
+	p := c.ForRuntime("apache-http-server")
+	if p == nil || p.ID != "apache-http-server" || p.RuntimeEdition != "apache" || p.RuntimeUpdate == "" || len(p.Packages) != 0 {
+		t.Fatalf("apache-http-server runtime: %+v", p)
+	}
+	if !p.OwnsCPE("cpe:2.3:a:apache:http_server:*:*:*:*:*:*:*:*") {
+		t.Error("apache:http_server is not read for Apache httpd")
+	}
+	// No package is identified as Apache httpd: the distributions' apache2
+	// and httpd packages keep their own advisories.
+	for _, name := range []string{"apache2", "apache2-bin", "httpd", "httpd-core"} {
+		for _, typ := range []string{"deb", "rpm", "apk"} {
+			if q, _ := c.Identify(typ, name); q != nil {
+				t.Errorf("%s/%s identified as %s", typ, name, q.ID)
+			}
+		}
+	}
+	if v, ok := p.SourceVersion("2.4.71"); !ok || v != "2.4.71" || p.Line(v) != "2.4" {
+		t.Errorf("SourceVersion(2.4.71) = %q %v, line %q", v, ok, p.Line(v))
+	}
+}
