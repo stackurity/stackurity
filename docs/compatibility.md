@@ -276,6 +276,7 @@ upstream version against the upstream product's NVD records (feed
 | Docker Engine (download.docker.com) | `docker-ce`, `docker-ce-cli`, `docker-ce-rootless-extras` | `docker:engine` (29 and later), `mobyproject:moby` (up to 28), `docker:docker` (with `community`) |
 | containerd (download.docker.com) | `containerd.io` | `linuxfoundation:containerd` |
 | Puppet agent (apt.puppet.com, yum.puppet.com) | `puppet-agent` | `puppet:puppet` (Puppet Server runs this code) |
+| Plex Media Server (repo.plex.tv; also the plexinc/pms-docker and linuxserver/plex images) | `plexmediaserver` | `plex:media_server` |
 
 - A product installed as several packages at one version (`php8.3-common` and
   `php8.3-fpm`) is reported once, on its first listed package; the others'
