@@ -293,6 +293,23 @@
       ],
       "verified": "2026-11-25",
       "note": "Apache ships Tomcat as a tarball, not packages, so it is listed only as a runtime: the release the official tomcat images unpack into /usr/local/tomcat and tarballs in /opt, read from catalina.jar's ServerInfo.properties. The distributions' tomcat packages are not listed: their advisories apply. NVD names Tomcat under apache:tomcat (276 CVEs on 2026-11-25; CVE-2026-66299 is 9.0.89 up to 9.0.121, 10.1.24 up to 10.1.58 and 11.0.1 up to 11.0.25). Milestone builds (11.0.0:milestone20) are not read. Vendor builds (Red Hat JBoss Web Server, which prints a .redhat- suffix) backport fixes and are not matched. Lines (9.0, 10.1, 11.0) are updated on their own. Records NVD has not analysed yet (in November 2026 CVE-2026-133325 and the 10.1.61 fixes) are matched once it does."
+    },
+    {
+      "id": "apache-http-server",
+      "label": "Apache HTTP Server",
+      "packages": [],
+      "side_by_side": "major.minor",
+      "cpes": ["cpe:2.3:a:apache:http_server"],
+      "runtime": "apache-http-server",
+      "runtime_edition": "apache",
+      "runtime_update": "This Apache HTTP Server was not installed by a package manager: update the container image to an httpd image tag with the fixed release, or build the fixed release from httpd.apache.org into the same prefix, then restart httpd (a graceful restart keeps the old binary running).",
+      "sources": [
+        "https://nvd.nist.gov/products/cpe/search/results?keyword=cpe:2.3:a:apache:http_server",
+        "https://httpd.apache.org/security/vulnerabilities_24.html",
+        "https://github.com/docker-library/httpd/blob/master/2.4/Dockerfile"
+      ],
+      "verified": "2026-12-13",
+      "note": "Apache ships httpd as source, not packages, so it is listed only as a runtime: the httpd the official httpd images build into /usr/local/apache2 and source builds in /usr/local or /opt, read from httpd -v on hosts and from the version string compiled into bin/httpd in images. The distributions' apache2 and httpd packages are not listed: their advisories apply. NVD names httpd under apache:http_server. Builds whose platform names a vendor (\"Apache/2.4.57 (Red Hat)\" from Red Hat JBoss Core Services) backport fixes and are not matched; IBM HTTP Server and Oracle HTTP Server print their own names and are not read as httpd. Whether a vulnerable module (mod_http2, mod_ssl) is loaded is not read, so every affected release is reported. Records NVD has not analysed yet are matched once it does."
     }
   ]
 }

@@ -242,7 +242,7 @@ func (s *Store) GetStack(ctx context.Context, id int64) (*Stack, error) {
 // "runtime". Prefix matches cover versioned and split packages
 // (postgresql-16, apache2-bin, mysql-server-8.0).
 var (
-	webServerNames = []string{"nginx", "apache2", "httpd", "haproxy", "caddy", "traefik", "envoy", "lighttpd", "openresty", "tomcat", "varnish", "squid"}
+	webServerNames = []string{"nginx", "apache2", "httpd", "apache-http-server", "haproxy", "caddy", "traefik", "envoy", "lighttpd", "openresty", "tomcat", "varnish", "squid"}
 	dataStoreNames = []string{"mysql", "mariadb", "postgresql", "postgres", "redis", "valkey", "mongodb", "mongod", "memcached",
 		"meilisearch", "elasticsearch", "opensearch", "rabbitmq", "kafka", "clickhouse", "cassandra"}
 	libraryTypes = map[string]bool{"npm": true, "pypi": true, "composer": true, "golang": true, "cargo": true, "gem": true,
