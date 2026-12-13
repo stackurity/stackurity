@@ -43,6 +43,8 @@ func TestIdentify(t *testing.T) {
 		{"rpm", "containerd.io", "containerd", 1},
 		{"deb", "puppet-agent", "puppet", 0},
 		{"rpm", "puppet-agent", "puppet", 1},
+		{"deb", "plexmediaserver", "plex-media-server", 0},
+		{"rpm", "plexmediaserver", "plex-media-server", 1},
 		// Not the product's own version, or not listed.
 		{"deb", "php8.3-redis", "", 0},
 		{"deb", "php8.3-xdebug", "", 0},
@@ -56,6 +58,8 @@ func TestIdentify(t *testing.T) {
 		{"deb", "puppetserver", "", 0},
 		{"deb", "openvox-agent", "", 0},
 		{"rpm", "puppet", "", 0},
+		{"deb", "plexmediaserver-beta", "", 0},
+		{"deb", "plex-media-player", "", 0},
 	} {
 		p, rank := c.Identify(tc.typ, tc.name)
 		got := ""
@@ -90,6 +94,8 @@ func TestUpstreamVersion(t *testing.T) {
 		{"puppet", "8.10.0-1jammy", "8.10.0"},
 		{"puppet", "8.10.0-1bookworm", "8.10.0"},
 		{"puppet", "8.10.0-1.el9", "8.10.0"},
+		{"plex-media-server", "1.43.6.11212-fa660d0cd", "1.43.6.11212"},
+		{"plex-media-server", "1.43.3.10861-a2ba2a7a0", "1.43.3.10861"},
 		// Editions and pre-releases are not read.
 		{"consul", "1.20.1+ent-1", ""},
 		{"vault", "1.18.1+ent-1", ""},
@@ -109,7 +115,7 @@ func TestNamePattern(t *testing.T) {
 	re := regexp.MustCompile("(?i)" + c.NamePattern())
 	for _, n := range []string{"nginx", "nodejs", "postgresql-16", "postgresql16-server", "php8.3-common", "php83-php-fpm",
 		"libapache2-mod-php8.1", "MariaDB-server", "mysql-community-server", "vault", "terraform",
-		"docker-ce", "docker-ce-cli", "containerd.io", "puppet-agent"} {
+		"docker-ce", "docker-ce-cli", "containerd.io", "puppet-agent", "plexmediaserver"} {
 		if !re.MatchString(n) {
 			t.Errorf("NamePattern does not select %s", n)
 		}
