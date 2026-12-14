@@ -1,3 +1,0 @@
-### Added
-
-- Apache HTTP Server installed outside a package manager (the httpd the official `httpd` images build into `/usr/local/apache2`, source builds) is listed as the runtime `apache-http-server` and matched by its release against httpd's NVD records, so CVE-2026-137827 (mod_http2) and the other 2.4.72 fixes of 9 December 2026 reach it. On hosts the agent reads `httpd -v`; in images the version string compiled into the binary. Vendor builds that name their vendor (Red Hat JBoss Core Services) are not matched; distribution packages keep their own advisories. Whether the affected module is loaded is not read.
