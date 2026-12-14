@@ -203,6 +203,12 @@ func TestThirdPartyBuild(t *testing.T) {
 		{"deb", "2.77.1+ubuntu22.04.1", "22.04", false},
 		{"deb", "16.20.2-1nodesource1", "22.04", true},
 		{"deb", "16.4-1.pgdg22.04+1", "22.04", true},
+		// MariaDB's repository, for every package it builds (issue #753);
+		// Ubuntu's and Debian's own mariadb are not.
+		{"deb", "1:11.8.10+maria~ubu2404", "24.04", true},
+		{"deb", "1:10.11.11+maria~deb12", "12", true},
+		{"deb", "1:10.11.8-0ubuntu0.24.04.1", "24.04", false},
+		{"deb", "1:10.11.6-0+deb12u1", "12", false},
 		// An upstream pre-release is not a codename.
 		{"deb", "2.0~beta", "22.04", false},
 		{"deb", "1.4.0~rc1-2", "22.04", false},

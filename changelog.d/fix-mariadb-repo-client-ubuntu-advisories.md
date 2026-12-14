@@ -1,0 +1,3 @@
+### Fixed
+
+- **MariaDB's own packages are no longer matched against Ubuntu's or Debian's MariaDB advisories.** Only `mariadb-server` from MariaDB's APT repository (versions like `1:11.8.10+maria~ubu2404`) was recognised as MariaDB's build. `mariadb-client`, `mariadb-common`, `libmariadb3` and its other packages were checked against the distribution's records, which describe the distribution's own build. That raised findings with no fix listed for versions MariaDB has already fixed. These packages are now treated as MariaDB's builds and matched against MariaDB's NVD records, like `mariadb-server` (#753).
