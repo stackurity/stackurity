@@ -114,8 +114,12 @@ func GradeHistory(l *Leak) {
 
 // keptInConfig reports whether a leak is a setting in a configuration
 // file, where on a host keys belong.
-func keptInConfig(rule, path string) bool {
-	return configFile(path) || rule == "password-assignment" || rule == "database-url"
+//
+// An ASP.NET machine key belongs in the site's web.config, which IIS never
+// sends.
+func keptInConfig(rule, name string) bool {
+	return configFile(name) || rule == "password-assignment" || rule == "database-url" ||
+		rule == "aspnet-machine-key" && strings.EqualFold(path.Base(name), "web.config")
 }
 
 // AIKeptInConfig reports whether a leak is an AI provider's key kept in a
@@ -226,6 +230,14 @@ var rules = []rule{
 		re: regexp.MustCompile(`\b(npm_[A-Za-z0-9]{36})\b`)},
 	{id: "google-api-key", title: "Google API key", severity: medium, hint: "AIza", shown: 4,
 		re: regexp.MustCompile(`\b(AIza[0-9A-Za-z_-]{35})\b`)},
+	// An ASP.NET machine key (web.config's <machineKey>) signs and
+	// encrypts ViewState and forms-authentication tickets: with it anyone
+	// can forge a ViewState the site deserialises and run code there.
+	// Only hexadecimal keys: "AutoGenerate" is the server's own.
+	{id: "aspnet-machine-key", title: "ASP.NET machine key", severity: critical, hint: "machineKey", named: true,
+		re: regexp.MustCompile(`<machineKey\b[^>]*?\b(validationKey)\s*=\s*"([0-9A-Fa-f]{32,256})(?:,[A-Za-z]+)*"`)},
+	{id: "aspnet-machine-key", title: "ASP.NET machine key", severity: critical, hint: "machineKey", named: true,
+		re: regexp.MustCompile(`<machineKey\b[^>]*?\b(decryptionKey)\s*=\s*"([0-9A-Fa-f]{32,256})(?:,[A-Za-z]+)*"`)},
 	{id: "database-url", title: "Database address with password", severity: high, hint: "://",
 		re: regexp.MustCompile(`\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?)://[^:@\s/'"]+:([^@\s/'"]+)@`)},
 	{id: "password-assignment", title: "Password or key in configuration", severity: high, config: true, named: true,
@@ -426,6 +438,9 @@ func plausible(r rule, setting, value string) bool {
 	low := strings.ToLower(value)
 	if strings.Contains(low, "example") || strings.HasSuffix(strings.ToUpper(setting), "SALT") || wordpressKeys[setting] {
 		return false
+	}
+	if r.id == "aspnet-machine-key" {
+		return strings.Trim(value, value[:1]) != "" // not 0000…
 	}
 	if r.id != "password-assignment" && r.id != "database-url" && r.id != "git-remote-credential" {
 		return true

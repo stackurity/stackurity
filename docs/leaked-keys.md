@@ -28,6 +28,7 @@ The fix for a leaked key is always the same: **rotate it** (revoke it and issue 
 | `huggingface-token` | Hugging Face access tokens (`hf_`) | critical |
 | `sendgrid-key` | SendGrid API keys | critical |
 | `npm-token` | npm access tokens | critical |
+| `aspnet-machine-key` | ASP.NET machine keys: a hexadecimal `validationKey` or `decryptionKey` in `<machineKey>`, usually in `web.config`. With the key anyone can forge a ViewState or forms-authentication ticket the site accepts, and run code on it. `AutoGenerate` keys are the server's own and not reported. In a site's own `web.config` on a server it is low, like a configuration file; committed to a repository it is critical | critical |
 | `google-api-key` | Google API keys, Gemini's included (often meant to be public, restricted by referrer) | medium |
 | `database-url` | `postgres://`, `mysql://`, `mongodb://`, `redis://` and `amqp://` addresses with a password | high |
 | `git-remote-credential` | A password or token in a Git remote's address (`url = https://deploy:TOKEN@git.example.com/…`) in a checkout's `.git/config` on a server, where a clone made with a token in its address keeps it; a GitHub or GitLab token there is reported by its own rule. Read by the agent only, [below](#the-agent) | high |

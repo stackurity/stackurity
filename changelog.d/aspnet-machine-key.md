@@ -1,0 +1,3 @@
+### Added
+
+- Leaked keys: ASP.NET machine keys (a hexadecimal `validationKey` or `decryptionKey` in `<machineKey>`, usually in `web.config`) are reported as `aspnet-machine-key`, critical in a repository or its Git history (one step lower there) and low in a site's own `web.config` on a server. Anyone with the key can forge a ViewState the site deserialises and run code; attackers have been stealing these keys through the exploited IIS flaws of December 2026 (NemesIIS CVE-2026-142748, CVE-2026-105519). Rotate the key after removing it. `AutoGenerate` keys and placeholders are not reported. Connected repositories' history is read again because the rules changed.
