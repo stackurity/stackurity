@@ -435,3 +435,58 @@ func TestScanGitConfig(t *testing.T) {
 		t.Errorf("outside .git/config: %v", rulesOf(got))
 	}
 }
+
+// An ASP.NET machine key written into web.config signs and encrypts the
+// site's ViewState and forms-authentication tickets: whoever has it can
+// forge a ViewState the server deserialises, and run code (Microsoft,
+// February 2025; attackers stole them through the IIS flaws of December
+// 2026). Each key is one leak; generated keys and placeholders are not.
+func TestASPNETMachineKey(t *testing.T) {
+	validation := "5E3B8A1C9D0F4A7B2C6E8D1F3A5B7C9E0D2F4A6B8C1E3D5F7A9B0C2E4D6F8A1B3C5E7D9F0A2B4C6D8E1F3A5B7C9D0E2F4A6B8C1D3E5F7A9B0C2D4E6F8A1B3C5D"
+	decryption := "8F1A3C5E7B9D0F2A4C6E8B1D3F5A7C9E0B2D4F6A8C1E3B5D"
+	webConfig := `<?xml version="1.0"?>
+<configuration>
+  <system.web>
+    <machineKey validationKey="` + validation + `"
+                decryptionKey="` + decryption + `" validation="HMACSHA256" decryption="AES" />
+  </system.web>
+</configuration>`
+	got := Scan("site/web.config", []byte(webConfig))
+	if len(got) != 2 {
+		t.Fatalf("got %d leaks, want the validation and the decryption key: %+v", len(got), got)
+	}
+	for _, l := range got {
+		if l.Rule != "aspnet-machine-key" || l.Severity != "critical" || l.Line != 4 || l.Preview != "" {
+			t.Errorf("got %+v", l)
+		}
+	}
+	if got[0].Name != "validationKey" || got[1].Name != "decryptionKey" {
+		t.Errorf("names: %q, %q", got[0].Name, got[1].Name)
+	}
+
+	// Keys the server generates itself, placeholders and other elements'
+	// attributes are not leaks.
+	for _, s := range []string{
+		`<machineKey validationKey="AutoGenerate,IsolateApps" decryptionKey="AutoGenerate,IsolateApps" />`,
+		`<machineKey validationKey="[your validation key]" decryptionKey="[your decryption key]" />`,
+		`<machineKey validationKey="0000000000000000000000000000000000000000000000000000000000000000" />`,
+		`<add key="validationKey" value="` + validation + `" />`,
+	} {
+		if got := Scan("web.config", []byte(s)); len(got) != 0 {
+			t.Errorf("%s: got %+v", s, got)
+		}
+	}
+
+	// On the server, web.config is where the key belongs (IIS never sends
+	// it): listed, no alert. Committed to a repository it stays critical.
+	l := Leak{Rule: "aspnet-machine-key", Severity: "critical", Path: "/srv/shop/web.config"}
+	Grade(&l, "", true)
+	if l.Severity != "low" {
+		t.Errorf("web.config on a host: got %s, want low", l.Severity)
+	}
+	l = Leak{Rule: "aspnet-machine-key", Severity: "critical", Path: "web.config"}
+	Grade(&l, "", false)
+	if l.Severity != "critical" {
+		t.Errorf("web.config in a repository: got %s, want critical", l.Severity)
+	}
+}
