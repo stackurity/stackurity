@@ -1172,6 +1172,48 @@
         }
       ],
       "min_version": "0.20.60"
+    },
+    {
+      "id": "gogs-cve-2025-8110",
+      "revision": 1,
+      "name": "Gogs file overwrite through symbolic links (CVE-2025-8110)",
+      "short_name": "Gogs CVE-2025-8110",
+      "aliases": [
+        "cve-2025-8110",
+        "cve-2025-64111",
+        "ghsa-mq8m-42gh-wq7r",
+        "ghsa-gg64-xxr9-qhjp",
+        "gogs",
+        "gogs putcontents"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Any user who can create a repository on a Gogs server can commit a symbolic link and then write through it with the PutContents API (PUT /api/v1/repos/<owner>/<repo>/contents/<path>), overwriting files outside the repository such as .git/config and running commands on the server (CVE-2025-8110, a bypass of CVE-2024-55947). CVE-2025-64111 reaches the same .git/config write another way. Wiz found the flaw in July 2025 while it was exploited as a zero-day and counted over 700 compromised internet-facing instances; open registration, the default, lets anyone create the account the attack needs. CISA added CVE-2025-8110 to its Known Exploited Vulnerabilities catalogue on 12 January 2026. Every release up to 0.13.3 is affected; 0.13.4 (23 January 2026) and later fix both. Upgrade, turn off open registration (DISABLE_REGISTRATION in app.ini) unless it is needed, and look for repositories with symbolic links and recently changed .git/config files or unknown binaries in the Gogs data directory. Stackurity reads the release from the Go build record in Gogs binaries in container images (the gogs/gogs images record it); Gogs binaries installed directly on a server are not read yet, and the Go vulnerability database's records give no fixed release, so a fixed Gogs can show these CVEs marked as sources disagreeing.",
+      "first_seen": "2025-12-10",
+      "published_at": "2026-12-14",
+      "sources": [
+        "https://www.wiz.io/blog/wiz-research-gogs-cve-2025-8110-rce-exploit",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-8110",
+        "https://github.com/advisories/GHSA-mq8m-42gh-wq7r",
+        "https://github.com/gogs/gogs/security/advisories/GHSA-gg64-xxr9-qhjp",
+        "https://github.com/gogs/gogs/releases/tag/v0.13.4",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2025-8110",
+          "CVE-2025-64111"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a Gogs binary whose Go build record names gogs.io/gogs at an affected release; binaries built without a version (the release archives up to 0.13.3) are not matched",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.60"
     }
   ]
 }
