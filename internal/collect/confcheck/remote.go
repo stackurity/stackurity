@@ -7,6 +7,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -250,6 +251,57 @@ func ScriptRemoteExec(p string) (int, string) {
 		}
 	}
 	return 0, ""
+}
+
+// maxReviewLine is the longest line a script a person wrote and reviews
+// has: a longer one is minified or obfuscated code.
+const maxReviewLine = 16 << 10
+
+// ScriptOpaque says why a script a hook runs cannot be reviewed, with its
+// severity, or "" when it can be read. A script larger than MaxHookFile is
+// high: hooks are short, and the AI Hulud campaign (December 2026) planted a
+// 7 MB obfuscated loader, .github/setup.js, behind a SessionStart hook,
+// which the download patterns never got to read. A line longer than
+// maxReviewLine (minified or obfuscated code) is medium: plugins sometimes
+// ship bundled hooks.
+func ScriptOpaque(p string) (severity, why string) {
+	f, err := openRegular(p)
+	if err != nil {
+		return "", ""
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return "", ""
+	}
+	if fi.Size() > MaxHookFile {
+		return "high", "is " + sizeText(fi.Size()) + ", too large to review, so what it does cannot be checked"
+	}
+	data, err := io.ReadAll(io.LimitReader(f, MaxHookFile+1))
+	if err != nil {
+		return "", ""
+	}
+	if len(data) > MaxHookFile {
+		return "high", "is more than " + sizeText(MaxHookFile) + ", too large to review, so what it does cannot be checked"
+	}
+	longest := 0
+	for _, ln := range bytes.Split(data, []byte{'\n'}) {
+		if len(ln) > longest {
+			longest = len(ln)
+		}
+	}
+	if longest > maxReviewLine {
+		return "medium", "is minified or obfuscated (a line of " + strconv.Itoa(longest) + " characters), so what it does cannot be reviewed"
+	}
+	return "", ""
+}
+
+// sizeText is n bytes in MB with one decimal, or in KB below 1 MB.
+func sizeText(n int64) string {
+	if n >= 1<<20 {
+		return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
+	}
+	return strconv.FormatInt(n/1024, 10) + " KB"
 }
 
 // StripJSONC removes // and /* */ comments and trailing commas (VS Code's

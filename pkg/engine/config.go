@@ -30,9 +30,10 @@ type (
 
 // Config rules for agent hooks and MCP start commands.
 const (
-	RuleHookRemoteExec = confcheck.RuleHookRemoteExec
-	RuleMCPRemoteExec  = confcheck.RuleMCPRemoteExec
-	RuleHookGitTree    = confcheck.RuleHookGitTree
+	RuleHookRemoteExec   = confcheck.RuleHookRemoteExec
+	RuleMCPRemoteExec    = confcheck.RuleMCPRemoteExec
+	RuleHookGitTree      = confcheck.RuleHookGitTree
+	RuleHookOpaqueScript = confcheck.RuleHookOpaqueScript
 )
 
 // MaxHookFile bounds a hook file or a script a hook runs.

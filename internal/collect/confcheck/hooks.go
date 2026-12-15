@@ -44,7 +44,21 @@ const (
 	// RuleHookGitTree: a hook runs a script from a Git checkout of another
 	// repository, so a push there changes what runs here.
 	RuleHookGitTree = "agent-hook-git-checkout"
+	// RuleHookOpaqueScript: a hook runs a project script that cannot be
+	// reviewed: too large to read, or minified or obfuscated.
+	RuleHookOpaqueScript = "agent-hook-opaque-script"
 )
+
+// HookTitle is the title of a hook finding of rule for client.
+func HookTitle(client, rule string) string {
+	switch rule {
+	case RuleHookGitTree:
+		return client + " hook runs a script from another repository's checkout"
+	case RuleHookOpaqueScript:
+		return client + " hook runs a script that cannot be reviewed"
+	}
+	return client + " hook downloads and runs code"
+}
 
 // MaxHookFile bounds a settings file or a script a hook runs.
 const MaxHookFile = 1 << 20
