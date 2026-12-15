@@ -1214,6 +1214,54 @@
         }
       ],
       "min_version": "0.20.60"
+    },
+    {
+      "id": "sliver",
+      "revision": 1,
+      "name": "Sliver",
+      "aliases": [
+        "sliver c2",
+        "bishopfox/sliver",
+        "sliver-server",
+        "sliver-client"
+      ],
+      "kind": "attack_tool",
+      "severity": "high",
+      "summary": "Sliver is an open-source command-and-control framework published by Bishop Fox for red teams: a Go server (sliver-server) that generates implants for Windows, Linux and macOS and steers them over mTLS, WireGuard, HTTP(S) and DNS. Espionage and ransomware groups use it as a free alternative to Cobalt Strike. On 10 December 2026 Volexity reported that the China-nexus group StormBamboo sent Nepal-Tibet flood lures to more than 200 targets, delivering Sliver implants through the HEADACHE loader. It is not a vulnerability: there is nothing to patch. A Sliver server on a monitored machine means someone runs a C2 from it: an authorised red team, or an intruder. Stackurity reads the Go build record of binaries (sliver-server and sliver-client record github.com/bishopfox/sliver) and repositories' go.mod; implants are obfuscated and carry no module, so they are not detected this way. A module or image only named sliver is a medium, name-only finding.",
+      "first_seen": "2026-12-10",
+      "published_at": "2026-12-15",
+      "sources": [
+        "https://github.com/BishopFox/sliver",
+        "https://www.volexity.com/blog/2026/12/10/stormbamboo-exploits-a-disaster-in-nepal-for-targeted-spear-phishing/",
+        "https://thehackernews.com/2026/12/china-linked-hackers-use-nepal-tibet.html"
+      ],
+      "detects": {
+        "config_rules": [
+          "attack-tool-sliver"
+        ],
+        "signal_rules": [
+          "attack-tool-sliver-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server looks for a Sliver server or client binary built from github.com/bishopfox/sliver",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Sliver binaries and for images named sliver",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a copy of Sliver's source (a go.mod declaring github.com/bishopfox/sliver)",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.61"
     }
   ]
 }
