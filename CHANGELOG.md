@@ -6,6 +6,13 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.61
+
+### Added
+
+- **Risky settings: an AI agent hook that runs a script nobody can review.** A Claude Code, Gemini CLI, Cursor, Windsurf or Codex hook, or a VS Code task run when a folder opens, that runs a script larger than 1 MB is reported as `agent-hook-opaque-script` (high), and one whose script has a line longer than 16 KB, minified or obfuscated code, as medium. Before, a script over 1 MB was skipped without a finding, so the AI Hulud campaign's kit (December 2026: a 7 MB obfuscated loader, `.github/setup.js`, run by SessionStart hooks planted in `.claude/settings.json` and `.gemini/settings.json` in more than 400 repositories) went unreported. Repositories, servers and the CLI. See [Risky settings](docs/config-checks.md).
+- **Attack tools: Sliver.** Servers, container images and repositories are checked for Sliver, Bishop Fox's open-source command-and-control framework, which espionage and ransomware groups use. Volexity reported on 10 Dec 2026 that StormBamboo sent Sliver implants to more than 200 targets. A Go executable built from `github.com/bishopfox/sliver` (`sliver-server`, `sliver-client`), or a `go.mod` declaring it, is a high finding (`attack-tool-sliver`). A module or image only named `sliver` is medium (`attack-tool-sliver-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
+
 ## 0.20.60
 
 ### Security
