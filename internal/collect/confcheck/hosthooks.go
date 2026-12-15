@@ -33,6 +33,7 @@ func (h *hostFS) hostHooks(accounts []account, appDirs []string) []model.ConfigF
 		for _, hf := range UserHookFiles(a.Home) {
 			s.file(hf, a.Home, "")
 		}
+		s.cheopis(a.Home)
 		for _, p := range userMCPFiles(a.Home) {
 			s.mcp(p)
 		}
@@ -68,6 +69,7 @@ func (s *hookScan) project(dir, home string) {
 	for _, p := range projectMCPFiles(dir) {
 		s.mcp(p)
 	}
+	s.cursorRules(dir)
 }
 
 // userMCPFiles are the MCP client configurations in a user's home:
@@ -96,6 +98,7 @@ func (s *hookScan) file(hf HookFile, home, proj string) {
 		return
 	}
 	hf.Path = p
+	s.planted(p, data)
 	cmds, err := ReadHookCommands(hf, data)
 	if err != nil {
 		return // not valid JSON: the agent does not run it either
