@@ -19,6 +19,7 @@ const (
 	ruleHookRemoteExec        = "agent-hook-remote-exec"
 	ruleMCPRemoteExec         = "mcp-start-remote-exec"
 	ruleHookGitTree           = "agent-hook-git-checkout"
+	ruleHookOpaqueScript      = "agent-hook-opaque-script"
 	ruleSSHPermitRootLogin    = "ssh-permit-root-login"
 	ruleSSHRootPWLogin        = "ssh-root-password-login"
 	rulePythonStartupHook     = "python-startup-hook-exec"
@@ -100,6 +101,15 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 		}
 		return couldNot("The stored command does not show a download and run this check recognises (it may be masked, cut short " +
 			"or reached through a script).")
+	case ruleHookOpaqueScript:
+		cmd := in.Subject
+		if _, after, ok := strings.Cut(cmd, ": "); ok {
+			cmd = after
+		}
+		if commentedOut(cmd) {
+			return lfp("The command is commented out, so it never runs.")
+		}
+		return couldNot("The script the hook runs is not stored, so this check cannot read it again; the next scan of " + where + " does.")
 	case ruleHookGitTree:
 		if commentedOut(in.Subject) {
 			return lfp("The command is commented out, so it never runs.")

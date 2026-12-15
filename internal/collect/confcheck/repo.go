@@ -36,7 +36,7 @@ func Repo(ctx context.Context, dir string) *model.ConfigScan {
 		}
 		for _, c := range cmds {
 			if r, ok := HookRisk(hf.Client, display, data, c, dir); ok {
-				found = append(found, finding(r.Rule, model.ConfigAgentHook, hf.Client+" hook downloads and runs code", r.Severity,
+				found = append(found, finding(r.Rule, model.ConfigAgentHook, HookTitle(hf.Client, r.Rule), r.Severity,
 					r.File, r.Line, c.Event+": "+RedactCommand(c.Command), r.Why, r.Fix))
 			}
 		}
