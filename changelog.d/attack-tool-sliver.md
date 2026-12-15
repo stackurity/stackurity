@@ -1,3 +1,0 @@
-### Added
-
-- **Attack tools: Sliver.** Servers, container images and repositories are checked for Sliver, Bishop Fox's open-source command-and-control framework, which espionage and ransomware groups use. Volexity reported on 10 Dec 2026 that StormBamboo sent Sliver implants to more than 200 targets. A Go executable built from `github.com/bishopfox/sliver` (`sliver-server`, `sliver-client`), or a `go.mod` declaring it, is a high finding (`attack-tool-sliver`). A module or image only named `sliver` is medium (`attack-tool-sliver-name`). The threat catalogue lists it, so `threat_check` and threat notices cover it. See [Config checks](docs/config-checks.md#attack-tools).
