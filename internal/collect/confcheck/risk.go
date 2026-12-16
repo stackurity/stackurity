@@ -50,7 +50,31 @@ func HookRisk(client, display string, data []byte, c HookCommand, root string) (
 				Fix: "Remove it, or pin and review what it downloads."}, true
 		}
 	}
+	for _, s := range scriptsIn(c.Command, root) {
+		if r, ok := OpaqueScriptRisk(client, c, display, s.rel, s.real, root != ""); ok {
+			return r, true
+		}
+	}
 	return Risk{}, false
+}
+
+// OpaqueScriptRisk grades a script a hook runs that cannot be reviewed
+// (ScriptOpaque). rel names the script as the finding shows it, real is
+// where it is read; project says it sits in a project others can open.
+func OpaqueScriptRisk(client string, c HookCommand, display, rel, real string, project bool) (Risk, bool) {
+	sev, why := ScriptOpaque(real)
+	if why == "" {
+		return Risk{}, false
+	}
+	whose := "this machine"
+	if project {
+		whose = "every machine that opens this project"
+	}
+	return Risk{Severity: sev, Rule: RuleHookOpaqueScript, File: rel,
+		Why: c.Noun + " in " + display + " runs " + rel + ", which " + why + ". " + client + " runs it without asking on " + whose +
+			"; the AI Hulud campaign (December 2026) hid a 7 MB credential stealer this way.",
+		Fix: "Check where the script came from in the Git history. If nobody on the team added it, remove the hook and the script, " +
+			"then rotate the credentials of every machine that opened the project. Otherwise check in the readable source and run that."}, true
 }
 
 // MCPRisk grades an MCP server's start command: high when it downloads

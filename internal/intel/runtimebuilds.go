@@ -11,7 +11,7 @@ import (
 
 // Runtimes the agent finds outside a package manager (pkg:generic/<name>,
 // evidence kind "runtime") are, for the products the vendor build catalogue
-// lists with a runtime name (nginx, PHP, Tomcat), the upstream release they
+// lists with a runtime name (nginx, PHP, Tomcat, Apache httpd), the upstream release they
 // print: a source build in /usr/local/nginx, the nginx an ingress
 // controller's image compiles in, the PHP the official php images build into
 // /usr/local, the Tomcat the official tomcat images unpack into
@@ -32,8 +32,9 @@ var editionLabels = map[string]string{
 	"tengine":    "Tengine",
 	"angie":      "Angie",
 	// Tomcat whose version carries a vendor's suffix (Red Hat JBoss Web
-	// Server prints "Apache Tomcat/9.0.62.redhat-00010").
-	"vendor-build": "a vendor's build (such as Red Hat JBoss Web Server)",
+	// Server prints "Apache Tomcat/9.0.62.redhat-00010"), and httpd whose
+	// platform names a vendor (JBoss Core Services prints "(Red Hat)").
+	"vendor-build": "a vendor's build (such as Red Hat JBoss Web Server or JBoss Core Services)",
 }
 
 // runtimePlan returns the plan for a generic runtime row the catalogue

@@ -103,11 +103,7 @@ func (s *hookScan) file(hf HookFile, home, proj string) {
 	for _, c := range cmds {
 		subject := c.Event + ": " + RedactCommand(c.Command)
 		if r, ok := s.risk(hf, data, c, home, proj); ok {
-			title := hf.Client + " hook downloads and runs code"
-			if r.Rule == RuleHookGitTree {
-				title = hf.Client + " hook runs a script from another repository's checkout"
-			}
-			s.out = append(s.out, finding(r.Rule, model.ConfigAgentHook, title, r.Severity, r.File, r.Line, subject, r.Why, r.Fix))
+			s.out = append(s.out, finding(r.Rule, model.ConfigAgentHook, HookTitle(hf.Client, r.Rule), r.Severity, r.File, r.Line, subject, r.Why, r.Fix))
 		}
 	}
 }
@@ -136,6 +132,16 @@ func (s *hookScan) risk(hf HookFile, data []byte, c HookCommand, home, proj stri
 			return Risk{Severity: "high", Rule: RuleHookRemoteExec, File: sp, Line: line,
 				Why: c.Noun + " in " + hf.Path + " runs " + sp + ", which " + why + ". " + consequence,
 				Fix: "Remove it, or pin and review what it downloads."}, true
+		}
+	}
+	for _, sp := range scripts {
+		if !s.h.isScript(sp) {
+			continue
+		}
+		if real, err := s.h.resolve(sp); err == nil {
+			if r, ok := OpaqueScriptRisk(hf.Client, c, hf.Path, sp, real, false); ok {
+				return r, true
+			}
 		}
 	}
 	own := s.h.gitTree(hf.Path)
