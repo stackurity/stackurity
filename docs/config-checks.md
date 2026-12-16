@@ -94,6 +94,8 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 | medium | `attack-tool-hexstrike-name` | A container image only named `hexstrike-ai` or `hexstrike` (for example `acme/hexstrike-ai`). The project publishes no image of its own. |
 | high | `attack-tool-adaptixc2` | A Go executable whose build record names an AdaptixC2 module: the team server's `AdaptixServer` (its binary is `adaptixserver`) or an extender's `adaptix_agent_beacon`, `adaptix_agent_gopher`, `adaptix_listener_beacon_http`, `adaptix_listener_beacon_smb`, `adaptix_listener_beacon_tcp` or `adaptix_listener_gopher_tcp`. Also a `go.mod` declaring one, meaning a copy of its source (in a repository, at the root or in `AdaptixServer/`). The record is read; the binary is never run. The Go implant's own module is named `gopher`, which other projects share, so it is not used. |
 | medium | `attack-tool-adaptixc2-name` | A Go module only named `adaptixc2`, or a container image named `adaptixc2` or `adaptixserver`. The project publishes no image of its own. |
+| high | `attack-tool-sliver` | A Go executable whose build record names Sliver's module, `github.com/bishopfox/sliver` (the `sliver-server` and `sliver-client` binaries), or a `go.mod` declaring it, meaning a copy of its source. A project that only depends on Sliver's packages is not reported. Implants the server generates are obfuscated and carry no module to read. |
+| medium | `attack-tool-sliver-name` | A Go module only named `sliver` or `sliver-server`, or a container image of that name. "Sliver" is also an ordinary word, and the project publishes no image of its own. |
 
 **On a server**, the agent looks in:
 
