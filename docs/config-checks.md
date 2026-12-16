@@ -32,6 +32,7 @@ On a server the agent reads these in the home directory of root and of every use
 |---|---|---|
 | high | `agent-hook-remote-exec` | A hook, or a script it runs, downloads code and runs it (`curl … \| sh`, `bash -c "$(curl …)"`, `iwr … \| iex`, download then `chmod +x`, base64-decoded content run). |
 | high | `mcp-start-remote-exec` | An MCP server's start command does the same. |
+| high or medium | `agent-hook-opaque-script` | A hook, or a VS Code task run when a folder opens, runs a script in the project or on the server that cannot be reviewed: high when it is larger than 1 MB, medium when it has a line longer than 16 KB (minified or obfuscated code). The AI Hulud campaign (December 2026) planted a 7 MB obfuscated loader, `.github/setup.js`, behind SessionStart hooks in `.claude/settings.json` and `.gemini/settings.json`. Hooks that run the same command on the same script are reported once. The second check cannot re-read the script, so it waits for the next scan. |
 | medium | `agent-hook-git-checkout` | A hook runs a script that sits in a Git checkout of another repository. Whoever can push to that repository changes what runs here the next time the checkout is updated. Scripts in the project's own repository are not reported. |
 
 Hooks that format, lint or send a notification are what hooks are for, and are not reported.
@@ -91,6 +92,8 @@ A **high** finding rests on evidence that only the tool leaves: the Go module it
 | medium | `attack-tool-hexstrike-name` | A container image only named `hexstrike-ai` or `hexstrike` (for example `acme/hexstrike-ai`). The project publishes no image of its own. |
 | high | `attack-tool-adaptixc2` | A Go executable whose build record names an AdaptixC2 module: the team server's `AdaptixServer` (its binary is `adaptixserver`) or an extender's `adaptix_agent_beacon`, `adaptix_agent_gopher`, `adaptix_listener_beacon_http`, `adaptix_listener_beacon_smb`, `adaptix_listener_beacon_tcp` or `adaptix_listener_gopher_tcp`. Also a `go.mod` declaring one, meaning a copy of its source (in a repository, at the root or in `AdaptixServer/`). The record is read; the binary is never run. The Go implant's own module is named `gopher`, which other projects share, so it is not used. |
 | medium | `attack-tool-adaptixc2-name` | A Go module only named `adaptixc2`, or a container image named `adaptixc2` or `adaptixserver`. The project publishes no image of its own. |
+| high | `attack-tool-sliver` | A Go executable whose build record names Sliver's module, `github.com/bishopfox/sliver` (the `sliver-server` and `sliver-client` binaries), or a `go.mod` declaring it, meaning a copy of its source. A project that only depends on Sliver's packages is not reported. Implants the server generates are obfuscated and carry no module to read. |
+| medium | `attack-tool-sliver-name` | A Go module only named `sliver` or `sliver-server`, or a container image of that name. "Sliver" is also an ordinary word, and the project publishes no image of its own. |
 
 **On a server**, the agent looks in:
 

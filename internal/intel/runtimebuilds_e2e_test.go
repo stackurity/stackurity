@@ -414,3 +414,94 @@ func TestRuntimeBuildsTomcat(t *testing.T) {
 		t.Errorf("runtime Tomcat group %+v", g)
 	}
 }
+
+// Apache httpd found outside a package manager (the official httpd images
+// build it into /usr/local/apache2, source builds) is matched by the release
+// it reports against httpd's NVD records; a vendor's build is not, and
+// neither is a distribution's apache2 package, whose own advisories apply.
+// The record has the shape of CVE-2026-137827's (mod_http2, 2.4.17 up to
+// 2.4.72, fixed in 2.4.72 on 9 December 2026).
+func TestRuntimeBuildsApacheHTTPServer(t *testing.T) {
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	st, sy, ev, _, nvd := setupPrograms(t)
+
+	httpd := func(version, bin, edition string) model.Observation {
+		e := map[string]string{"kind": "runtime", "install": "unmanaged", "binary": bin, "detected_by": "binary-strings"}
+		if edition != "" {
+			e["edition"] = edition
+		}
+		return model.Observation{Purl: "pkg:generic/apache-http-server@" + version, Version: version, Location: bin, Scope: "runtime",
+			Confidence: model.ConfidenceConfirmed, Evidence: e}
+	}
+	hosts := map[string]int64{}
+	for name, o := range map[string]model.Observation{
+		"image-2.4.71":  httpd("2.4.71", "/usr/local/apache2/bin/httpd", "apache"),
+		"image-2.4.72":  httpd("2.4.72", "/usr/local/apache2/bin/httpd", "apache"),
+		"source-2.4.16": httpd("2.4.16", "/opt/httpd/bin/httpd", "apache"),
+		"jbcs-2.4.57":   httpd("2.4.57", "/opt/jbcs-httpd24-2.4/httpd/sbin/httpd", "vendor-build"),
+		"old-agent":     httpd("2.4.60", "/usr/local/apache2/bin/httpd", ""),
+	} {
+		hosts[name] = ingest(t, st, model.AssetHost, name, true, osRow("debian", "12"), o)
+	}
+	distro := ingest(t, st, model.AssetHost, "distro", true, osRow("debian", "12"),
+		confirmed("pkg:deb/debian/apache2@2.4.62-1~deb12u2?distro=debian-12", nil))
+	if err := EnsureFeeds(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := st.GetFeed(ctx, FeedVendorBuilds); err != nil || f.Kind != "vulnerability" {
+		t.Fatalf("an httpd runtime must create the %s feed: %+v %v", FeedVendorBuilds, f, err)
+	}
+	nvd.extra["cpe:2.3:a:apache:http_server"] = []nvdWrapped{nvdCVEWith("CVE-2026-137827", nvdConfig{Nodes: []nvdNode{{Operator: "OR",
+		CPEMatch: []nvdCPEMatch{{Vulnerable: true, Criteria: "cpe:2.3:a:apache:http_server:*:*:*:*:*:*:*:*",
+			VersionStartIncluding: "2.4.17", VersionEndExcluding: "2.4.72"}}}}})}
+	if res, err := sy.Sync(ctx, FeedVendorBuilds); err != nil || res.Warning != "" {
+		t.Fatalf("sync: %+v %v", res, err)
+	}
+	if _, err := ev.Evaluate(ctx, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	findings := func(asset int64) string {
+		var out []string
+		for _, f := range allFindings(t, st, ctx, asset) {
+			if f.Kind == "vulnerability" {
+				out = append(out, f.Key+"@"+f.FixedVersion)
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	for name, want := range map[string]struct{ finding, state, words string }{
+		"image-2.4.71":  {"CVE-2026-137827@2.4.72", store.CoverageEvaluated, "matched as Apache HTTP Server 2.4.71"},
+		"image-2.4.72":  {"", store.CoverageEvaluated, "matched as Apache HTTP Server 2.4.72"},
+		"source-2.4.16": {"", store.CoverageEvaluated, "matched as Apache HTTP Server 2.4.16"},
+		"jbcs-2.4.57":   {"", store.CoverageUnsupported, "Apache HTTP Server is a vendor's build"},
+		"old-agent":     {"", store.CoverageUnsupported, "upgrade the agent"},
+	} {
+		if got := findings(hosts[name]); got != want.finding {
+			t.Errorf("%s: findings %q, want %q", name, got, want.finding)
+		}
+		var row store.InventoryRow
+		for purl, r := range rowCoverage(t, ctx, st, hosts[name]) {
+			if strings.HasPrefix(purl, "pkg:generic/apache-http-server") {
+				row = r
+			}
+		}
+		if row.Coverage != want.state || !strings.Contains(row.CoverageReason, want.words) {
+			t.Errorf("%s: coverage %s %q, want %s with %q", name, row.Coverage, row.CoverageReason, want.state, want.words)
+		}
+	}
+	if got := findings(distro); got != "" {
+		t.Errorf("Debian's apache2 package matched against Apache's records: %q", got)
+	}
+	if _, err := planner.Rebuild(ctx, st, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, err := st.ListFixGroups(ctx, store.FixGroupFilter{AssetID: hosts["image-2.4.71"], Kind: fixplan.ProgramUpdate})
+	if err != nil || len(raw) != 1 {
+		t.Fatalf("fix groups %d %v", len(raw), err)
+	}
+	var g fixplan.Group
+	_ = json.Unmarshal(raw[0], &g)
+	if g.Title != "Update Apache HTTP Server 2.4 to 2.4.72" || !strings.Contains(g.Action, "not installed by a package manager") {
+		t.Errorf("runtime httpd group %+v", g)
+	}
+}
