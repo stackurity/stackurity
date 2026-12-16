@@ -20,6 +20,8 @@ const (
 	ruleMCPRemoteExec         = "mcp-start-remote-exec"
 	ruleHookGitTree           = "agent-hook-git-checkout"
 	ruleHookOpaqueScript      = "agent-hook-opaque-script"
+	ruleAIHuludFile           = "ai-hulud-planted-file"
+	ruleAgentRuleOpaqueScript = "agent-rule-opaque-script"
 	ruleSSHPermitRootLogin    = "ssh-permit-root-login"
 	ruleSSHRootPWLogin        = "ssh-root-password-login"
 	rulePythonStartupHook     = "python-startup-hook-exec"
@@ -110,6 +112,13 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return lfp("The command is commented out, so it never runs.")
 		}
 		return couldNot("The script the hook runs is not stored, so this check cannot read it again; the next scan of " + where + " does.")
+	case ruleAIHuludFile:
+		if !strings.HasPrefix(in.Subject, "git blob ") && in.Subject != "directory .cheopis" {
+			return couldNot("Nothing was stored to say what matched.")
+		}
+		return confirmed(in.Path + " still matched the AI Hulud worm's published indicator (" + in.Subject + ") at the last scan.")
+	case ruleAgentRuleOpaqueScript:
+		return couldNot("The script the rule runs is not stored, so this check cannot read it again; the next scan of " + where + " does.")
 	case ruleHookGitTree:
 		if commentedOut(in.Subject) {
 			return lfp("The command is commented out, so it never runs.")
