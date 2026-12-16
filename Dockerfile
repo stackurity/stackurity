@@ -62,7 +62,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS syft
 # go.mod has it. Modules come from the Go proxy and are verified against the
 # checksum database. The image scan in CI fails on anything fixable left.
 ARG SYFT_VERSION=1.57.2
-ARG SYFT_DEPS="golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2"
+ARG SYFT_DEPS="golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0"
 ARG TARGETARCH
 WORKDIR /syft
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
