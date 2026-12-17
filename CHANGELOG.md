@@ -6,6 +6,19 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.63
+
+### Security
+
+- **OmniRoute CVE-2026-149132 is found.** The command injection in the ACP registry's version probe of OmniRoute, a self-hosted AI model router, lets an attacker run commands on the server (NVD 9.8). It bypasses the fix for CVE-2026-88062. It is matched in npm `omniroute` before 3.8.52 by a curated record: the advisory is only in OmniRoute's repository, so OSV names no npm package. A threat notice (`omniroute-cve-2026-149132`) tells each organisation whether it was found. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **Grafana from Grafana's repository is matched against NVD (CVE-2025-4123, known exploited).** Grafana Labs ships Grafana as its own `grafana` and `grafana-enterprise` packages (apt.grafana.com, rpm.grafana.com), which no Debian or Ubuntu release carries, so no source read them: a vulnerable Grafana on a Linux server was never reported. Both packages are now in the vendor build catalogue, matched against NVD's `grafana:grafana` records (89 of its 104 CVEs; the 15 Enterprise-only records are not matched). CVE-2025-4123 (open redirect to cross-site scripting, and full-read SSRF with the Image Renderer plugin; in CISA's Known Exploited Vulnerabilities catalogue since 16 Dec 2026) is therefore reported on releases before 10.4.18, 11.2.0 to 11.2.9, 11.3.0 to 11.3.6, 11.4.0 to 11.4.4, 11.5.0 to 11.5.4, 11.6.0 to 11.6.1, and on 12.0.0. Grafana's `+security-01` builds (deb `12.0.0-01`, rpm `12.0.0^security_01-1`) fix CVEs that NVD records against the plain release, so they are not read and stay `unsupported`. Grafana unpacked from the tarball, as in the `grafana/grafana` image, is not read yet. See [Vendor builds](docs/compatibility.md#vendor-builds).
+- **ONLYOFFICE Workspace is matched against NVD (CVE-2026-142119, known exploited).** ONLYOFFICE ships Workspace's Community Server as its own `onlyoffice-communityserver` package (download.onlyoffice.com), in no distribution, so no source read it: a vulnerable Workspace on a Linux server or in an `onlyoffice/communityserver` image was never reported. It is now in the vendor build catalogue, matched against NVD's `onlyoffice:onlyoffice` records for the `community_server` edition, so CVE-2026-142119 (ViewState not validated on an authentication page, unauthenticated code execution on Workspace on Mono, CVSS 9.8; in CISA's Known Exploited Vulnerabilities catalogue since 15 Dec 2026) is reported on releases before 12.9.0. Document Server, Desktop Editors and DocSpace are separate packages and are not matched by this entry.
+
+### Added
+
+- **Threat notice for Grafana CVE-2025-4123 (known exploited).** The threat catalogue gains `grafana-cve-2025-4123`. In Grafana, a client path traversal combined with an open redirect lets a crafted link run an attacker's frontend plugin in a user's session, with no editor rights needed (CVSS 7.6). With the Image Renderer plugin installed it also gives a full-read SSRF. CISA added it to the Known Exploited Vulnerabilities catalogue on 16 Dec 2026. Organisations now get a threat notice, and `threat_check` answers for it, using the Grafana package matching above.
+- **Threat notice for ONLYOFFICE Workspace CVE-2026-142119 (known exploited).** The threat catalogue gains `onlyoffice-workspace-cve-2026-142119`. On Mono, Workspace 12.8 and earlier do not validate ViewState on an authentication page, so an unauthenticated attacker can run commands (CVSS 9.8). CISA added it to the Known Exploited Vulnerabilities catalogue on 15 Dec 2026, and it is fixed in 12.9.0. Organisations now get a threat notice, and `threat_check` answers for it, using the onlyoffice-communityserver matching above.
+
 ## 0.20.62
 
 ### Security
