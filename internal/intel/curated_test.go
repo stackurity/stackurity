@@ -200,6 +200,11 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite@8.4.1", false, ""},
 		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite-plus@1.5.0", true, "1.5.1"},
 		{"STACKURITY-CVE-2026-140097", "pkg:npm/vite-plus@1.5.1", false, ""},
+		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.51", true, "3.8.52"},
+		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.49", true, "3.8.52"}, // the CVE-2026-88062 fix, which this bypasses
+		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@1.0.0", true, "3.8.52"},
+		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.52", false, ""},
+		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.55", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {
