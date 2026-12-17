@@ -1,3 +1,0 @@
-### Security
-
-- **Image: Syft is built with golang.org/x/net 0.64.0.** The bundled Syft (`/usr/local/bin/syft`, used for container image SBOMs) carried golang.org/x/net 0.62.0, which has two high-severity flaws: CVE-2026-97047 (a backend sending very many trailers makes ReverseProxy use excessive resources) and CVE-2026-97044 (unbounded IDNA label length costs excessive CPU). The image scan in CI failed on them. Syft's `SYFT_DEPS` now raises x/net to 0.64.0 and x/crypto to v0.60.0, which x/net 0.64.0 requires and which the server and agent already use. The stackurity binary already had x/net 0.64.0.
