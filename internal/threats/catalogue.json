@@ -1349,6 +1349,48 @@
         }
       ],
       "min_version": "0.20.63"
+    },
+    {
+      "id": "grafana-cve-2025-4123",
+      "revision": 1,
+      "name": "Grafana open redirect to cross-site scripting (CVE-2025-4123)",
+      "short_name": "Grafana CVE-2025-4123",
+      "aliases": [
+        "cve-2025-4123",
+        "grafana",
+        "grafana open redirect",
+        "grafana xss",
+        "grafana-enterprise"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "high",
+      "summary": "In Grafana, a client path traversal combined with an open redirect sends a user who opens a crafted link to a page that loads a frontend plugin from the attacker's site and runs its JavaScript in the user's Grafana session (CVE-2025-4123, CVSS 7.6). No editor rights are needed, and with anonymous access enabled no login is needed either. With the Grafana Image Renderer plugin installed, the same redirect gives a full-read server-side request forgery. Grafana's default Content-Security-Policy blocks the script through its connect-src directive. Grafana Labs fixed it in May 2025, and CISA added it to its Known Exploited Vulnerabilities catalogue on 16 December 2026. Affected: releases before 10.4.18, 11.2.0 to 11.2.9, 11.3.0 to 11.3.6, 11.4.0 to 11.4.4, 11.5.0 to 11.5.4, 11.6.0 to 11.6.1, and 12.0.0. Fixed in the +security-01 builds of those releases and in every later release. Update the grafana or grafana-enterprise package from Grafana's repository, or pull a current grafana/grafana image. Stackurity reads the grafana and grafana-enterprise deb and rpm packages from Grafana's repository and matches their release against NVD. Grafana unpacked from the tarball, including the grafana/grafana image, is not read yet. Security builds are not read either, so they show as not assessed rather than clean.",
+      "first_seen": "2025-05-22",
+      "published_at": "2026-12-17",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-4123",
+        "https://grafana.com/security/security-advisories/cve-2025-4123/"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2025-4123"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server reads the installed grafana or grafana-enterprise package (deb or rpm from Grafana's repository) and matches its release against NVD's records for Grafana; Grafana's +security-01 builds and Grafana unpacked from the tarball are not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a grafana or grafana-enterprise package at an affected release; the official grafana/grafana image unpacks Grafana's tarball and is not read by this check",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.63"
     }
   ]
 }

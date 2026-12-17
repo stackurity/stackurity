@@ -278,6 +278,7 @@ upstream version against the upstream product's NVD records (feed
 | Puppet agent (apt.puppet.com, yum.puppet.com) | `puppet-agent` | `puppet:puppet` (Puppet Server runs this code) |
 | Plex Media Server (repo.plex.tv; also the plexinc/pms-docker and linuxserver/plex images) | `plexmediaserver` | `plex:media_server` |
 | ONLYOFFICE Workspace, Community Server (download.onlyoffice.com; also the onlyoffice/communityserver image) | `onlyoffice-communityserver` | `onlyoffice:onlyoffice` (sw_edition `community_server`) |
+| Grafana (apt.grafana.com, rpm.grafana.com) | `grafana`, `grafana-enterprise` | `grafana:grafana` (not the `enterprise` sw_edition); security builds (`12.0.0-01`, upstream `12.0.0+security-01`) stay `unsupported` |
 
 - A product installed as several packages at one version (`php8.3-common` and
   `php8.3-fpm`) is reported once, on its first listed package; the others'
@@ -429,9 +430,9 @@ endoflife.date) and matched by its release against Tomcat's NVD records
 
 Not matched: vendor builds the catalogue does not list (Docker Compose and
 Buildx, whose NVD records name no product or versions, the runc bundled in
-`containerd.io`, Grafana, Kibana, Logstash, OpenSearch, InfluxDB, Telegraf,
-GitLab, Jenkins, Kubernetes, SQL Server, Temurin, Corretto; Grafana's
-releases are spread over several NVD products), packages with versions of their own
+`containerd.io`, Kibana, Logstash, OpenSearch, InfluxDB, Telegraf,
+GitLab, Jenkins, Kubernetes, SQL Server, Temurin, Corretto; Grafana unpacked
+from Grafana's tarball, as in the grafana/grafana image), packages with versions of their own
 built alongside a product (PECL extensions such as `php8.3-redis`, PGDG's
 `libpq5`), and CVEs NVD has not analysed yet (NVD's backlog), as for Windows
 programs. Ondřej Surý's and Remi's builds of PHP lines past end of life may
