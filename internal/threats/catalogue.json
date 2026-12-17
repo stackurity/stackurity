@@ -1306,6 +1306,49 @@
         }
       ],
       "min_version": "0.20.62"
+    },
+    {
+      "id": "onlyoffice-workspace-cve-2026-142119",
+      "revision": 1,
+      "name": "ONLYOFFICE Workspace ViewState code execution (CVE-2026-142119)",
+      "short_name": "ONLYOFFICE CVE-2026-142119",
+      "aliases": [
+        "cve-2026-142119",
+        "onlyoffice",
+        "onlyoffice workspace",
+        "onlyoffice community server",
+        "onlyoffice-communityserver",
+        "onlyoffice/communityserver"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "ONLYOFFICE Workspace 12.8 and earlier, running on Mono (the Linux install and the onlyoffice/communityserver image), does not check the integrity of ViewState data on an authentication page. An unauthenticated attacker can send tampered ViewState and run commands as the ONLYOFFICE service account (CVE-2026-142119, CVSS 9.8). CISA added it to its Known Exploited Vulnerabilities catalogue on 15 December 2026. Workspace 12.9.0 (18 November 2026) turns on ViewState MAC validation with a key generated when the portal first starts. Upgrade the onlyoffice-communityserver package to 12.9.0 or later (sudo apt-get install --only-upgrade onlyoffice-communityserver, or yum update), or pull a newer onlyoffice/communityserver image and recreate the container with its data volumes. Stackurity identifies the onlyoffice-communityserver deb or rpm and matches its release against NVD; ONLYOFFICE Docs (Document Server), DocSpace, Desktop Editors and Workspace on Windows are not matched by this check.",
+      "first_seen": "2026-12-07",
+      "published_at": "2026-12-16",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/15/cisa-adds-two-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-142119",
+        "https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-142119"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server reads the installed onlyoffice-communityserver package (deb or rpm from ONLYOFFICE's repository) and matches its release against NVD's records for ONLYOFFICE Workspace (Community Server)",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) such as onlyoffice/communityserver are checked for an onlyoffice-communityserver package at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.63"
     }
   ]
 }

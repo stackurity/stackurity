@@ -277,6 +277,7 @@ upstream version against the upstream product's NVD records (feed
 | containerd (download.docker.com) | `containerd.io` | `linuxfoundation:containerd` |
 | Puppet agent (apt.puppet.com, yum.puppet.com) | `puppet-agent` | `puppet:puppet` (Puppet Server runs this code) |
 | Plex Media Server (repo.plex.tv; also the plexinc/pms-docker and linuxserver/plex images) | `plexmediaserver` | `plex:media_server` |
+| ONLYOFFICE Workspace, Community Server (download.onlyoffice.com; also the onlyoffice/communityserver image) | `onlyoffice-communityserver` | `onlyoffice:onlyoffice` (sw_edition `community_server`) |
 
 - A product installed as several packages at one version (`php8.3-common` and
   `php8.3-fpm`) is reported once, on its first listed package; the others'
