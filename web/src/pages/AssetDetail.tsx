@@ -77,6 +77,7 @@ import { AssetAskAI } from "../components/AskAI";
 import { GroupCrumb } from "../components/nav";
 import { ProcessAccessFact } from "../components/Reachability";
 import { processAccessCommand } from "../installCommand";
+import { agentVersion } from "../agentVersion";
 
 type Tab = "action-plan" | "stack" | "findings" | "leaks" | "config" | "code" | "inventory" | "coverage" | "collections" | "relations" | "drift" | "remediation";
 const TABS: Tab[] = ["action-plan", "stack", "findings", "leaks", "config", "code", "inventory", "coverage", "collections", "relations", "drift", "remediation"];
@@ -97,7 +98,7 @@ const APP_ATTRS: [string, string][] = [
 export function AssetDetailPage() {
   const { id } = useParams();
   const assetId = Number(id);
-  const { can, canAct, me } = useAuth();
+  const { can, canAct, me, meta } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab") as Tab | null;
@@ -112,6 +113,8 @@ export function AssetDetailPage() {
   const relations = useLoad(() => api.get<List<Relation>>(`/assets/${assetId}/relations`), [assetId]);
   // Coverage says how far the findings can be trusted; shown wherever findings are.
   const coverage = useLoad(() => api.get<CoverageSummary>(`/assets/${assetId}/coverage-summary`), [assetId]);
+  // The agent's version, from its latest report (#740).
+  const collections = useLoad(() => api.get<List<Collection>>(`/assets/${assetId}/collections`), [assetId]);
   // What was not checked on it, by who acts.
   const unchecked = useUnchecked(assetId);
   const primaries = (relations.data?.items ?? []).filter((r) => r.kind === "replica_of" && r.from_asset === assetId);
@@ -153,6 +156,7 @@ export function AssetDetailPage() {
   };
 
   const at = a.attributes ?? {};
+  const agent = agentVersion(collections.data?.items ?? [], meta?.version);
   const isApp = a.kind === "application";
   const isWorkload = a.kind === "workload";
   const attrs = Object.entries(at)
@@ -228,6 +232,20 @@ export function AssetDetailPage() {
               <span>
                 last checked <RelativeTime iso={a.last_seen} /> · first seen <RelativeTime iso={a.first_seen} />
               </span>
+              {agent && (
+                <span>
+                  agent {agent.version}
+                  {agent.outdated && (
+                    <>
+                      {" "}
+                      <span className="badge badge-warn" title={`This server runs ${meta?.version.replace(/^v/, "")}. Run the install command again, without the code, to update the agent.`}>
+                        update available
+                      </span>{" "}
+                      <Link to="/help/add-server">How to update</Link>
+                    </>
+                  )}
+                </span>
+              )}
             </span>
             <AssetPlatformLine asset={a} />
             {(a.projects?.length ?? 0) > 0 && (
