@@ -78,8 +78,33 @@ jobs:
           trivyignores: .trivyignore.yaml
       # Docker Scout needs a Docker Hub login; pull requests from forks get
       # no secrets, so it is skipped there and Trivy alone gates them.
+      # The action downloads its 187 MB binary from a GitHub release, which
+      # sometimes answers 403 before anything is scanned (v0.20.60, v0.20.62).
+      # Try once more after a pause when the first try failed. A real finding
+      # fails the second try too, so the gate still holds.
       - name: Scan the image with Docker Scout (fixable HIGH and CRITICAL fail)
+        id: scout1
         if: ${{ env.SCOUT_LOGIN != '' }}
+        continue-on-error: true
+        uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
+        with:
+          command: cves
+          image: local://stackurity:gate
+          only-fixed: true
+          only-severities: critical,high
+          ignore-base: true
+          ignore-suppressed: true
+          vex-location: .vex
+          exit-code: true
+          summary: true
+          write-comment: false
+          dockerhub-user: stackurity
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Wait before trying Docker Scout again
+        if: ${{ env.SCOUT_LOGIN != '' && steps.scout1.outcome == 'failure' }}
+        run: sleep 60
+      - name: Scan the image with Docker Scout (fixable HIGH and CRITICAL fail) (second try)
+        if: ${{ env.SCOUT_LOGIN != '' && steps.scout1.outcome == 'failure' }}
         uses: docker/scout-action@b265cd48f8a1451d2680815b3e8dc4ed65ee16e7 # v1.30.0
         with:
           command: cves

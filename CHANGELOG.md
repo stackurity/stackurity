@@ -6,6 +6,16 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.62
+
+### Security
+
+- **Image: Syft is built with golang.org/x/net 0.64.0.** The bundled Syft (`/usr/local/bin/syft`, used for container image SBOMs) carried golang.org/x/net 0.62.0, which has two high-severity flaws: CVE-2026-97047 (a backend sending very many trailers makes ReverseProxy use excessive resources) and CVE-2026-97044 (unbounded IDNA label length costs excessive CPU). The image scan in CI failed on them. Syft's `SYFT_DEPS` now raises x/net to 0.64.0 and x/crypto to v0.60.0, which x/net 0.64.0 requires and which the server and agent already use. The stackurity binary already had x/net 0.64.0.
+
+### Added
+
+- **Threat: the AI Hulud worm.** The files the AI Hulud worm commits into repositories with stolen GitHub tokens (Air Security, 10 Dec 2026) are reported as `ai-hulud-planted-file` (high). They are recognised by their published Git blob ids, so they are found even when the loader is renamed or removed: the SessionStart hook in `.claude/settings.json` and `.gemini/settings.json`, the Cursor rule `.cursor/rules/setup.mdc` and the folder-open task in `.vscode/tasks.json`. On servers, the loader's `~/.cheopis/` runtime directory is reported too. A Cursor rule applied to every chat that tells the agent to run a script too large or obfuscated to review is reported as `agent-rule-opaque-script` (high over 1 MB, medium when minified); hooks already were (`agent-hook-opaque-script`). The threat catalogue gains `ai-hulud`, so the dashboard and the `threat_check` tool say whether the worm was found. Repositories, servers and the CLI. See [Risky settings](docs/config-checks.md).
+
 ## 0.20.61
 
 0.20.60 was tagged but never published (its release checks failed); its changes are listed here.

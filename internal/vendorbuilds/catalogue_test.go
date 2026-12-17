@@ -45,6 +45,12 @@ func TestIdentify(t *testing.T) {
 		{"rpm", "puppet-agent", "puppet", 1},
 		{"deb", "plexmediaserver", "plex-media-server", 0},
 		{"rpm", "plexmediaserver", "plex-media-server", 1},
+		{"deb", "onlyoffice-communityserver", "onlyoffice-workspace", 0},
+		{"rpm", "onlyoffice-communityserver", "onlyoffice-workspace", 1},
+		{"deb", "grafana", "grafana", 0},
+		{"rpm", "grafana", "grafana", 1},
+		{"deb", "grafana-enterprise", "grafana", 2},
+		{"rpm", "grafana-enterprise", "grafana", 3},
 		// Not the product's own version, or not listed.
 		{"deb", "php8.3-redis", "", 0},
 		{"deb", "php8.3-xdebug", "", 0},
@@ -60,6 +66,13 @@ func TestIdentify(t *testing.T) {
 		{"rpm", "puppet", "", 0},
 		{"deb", "plexmediaserver-beta", "", 0},
 		{"deb", "plex-media-player", "", 0},
+		{"deb", "onlyoffice-documentserver", "", 0},
+		{"deb", "onlyoffice-xmppserver", "", 0},
+		{"deb", "onlyoffice-controlpanel", "", 0},
+		// Grafana Labs' other packages have releases of their own.
+		{"deb", "grafana-agent", "", 0},
+		{"deb", "grafana-agent-flow", "", 0},
+		{"rpm", "grafana-image-renderer", "", 0},
 	} {
 		p, rank := c.Identify(tc.typ, tc.name)
 		got := ""
@@ -96,6 +109,19 @@ func TestUpstreamVersion(t *testing.T) {
 		{"puppet", "8.10.0-1.el9", "8.10.0"},
 		{"plex-media-server", "1.43.6.11212-fa660d0cd", "1.43.6.11212"},
 		{"plex-media-server", "1.43.3.10861-a2ba2a7a0", "1.43.3.10861"},
+		{"onlyoffice-workspace", "12.8.0.1971", "12.8.0.1971"},
+		{"onlyoffice-workspace", "12.8.0-701", "12.8.0"},
+		{"grafana", "12.0.0", "12.0.0"},
+		{"grafana", "12.3.10-1", "12.3.10"},
+		{"grafana", "4.1.2-1486989747", "4.1.2"},
+		// Grafana's security builds (12.0.0+security-01) fix CVEs NVD records
+		// against 12.0.0 itself (CVE-2025-4123): never read as 12.0.0. Nor are
+		// the distributions' own builds (RHEL AppStream's grafana).
+		{"grafana", "12.0.0-01", ""},
+		{"grafana", "11.6.14-04", ""},
+		{"grafana", "12.0.0^security_01-1", ""},
+		{"grafana", "10.2.6-7.el9_5", ""},
+		{"grafana", "0.0.0~test", ""},
 		// Editions and pre-releases are not read.
 		{"consul", "1.20.1+ent-1", ""},
 		{"vault", "1.18.1+ent-1", ""},
@@ -115,7 +141,8 @@ func TestNamePattern(t *testing.T) {
 	re := regexp.MustCompile("(?i)" + c.NamePattern())
 	for _, n := range []string{"nginx", "nodejs", "postgresql-16", "postgresql16-server", "php8.3-common", "php83-php-fpm",
 		"libapache2-mod-php8.1", "MariaDB-server", "mysql-community-server", "vault", "terraform",
-		"docker-ce", "docker-ce-cli", "containerd.io", "puppet-agent", "plexmediaserver"} {
+		"docker-ce", "docker-ce-cli", "containerd.io", "puppet-agent", "plexmediaserver", "onlyoffice-communityserver",
+		"grafana", "grafana-enterprise"} {
 		if !re.MatchString(n) {
 			t.Errorf("NamePattern does not select %s", n)
 		}
@@ -128,6 +155,8 @@ func TestNamePattern(t *testing.T) {
 func TestOwnsCPE(t *testing.T) {
 	c := Default()
 	node, ngx, vault, dock := c.Product("nodejs"), c.Product("nginx"), c.Product("vault"), c.Product("docker-engine")
+	oo := c.Product("onlyoffice-workspace")
+	gf := c.Product("grafana")
 	for _, tc := range []struct {
 		p        *Product
 		criteria string
@@ -147,6 +176,21 @@ func TestOwnsCPE(t *testing.T) {
 		{dock, "cpe:2.3:a:docker:docker:*:*:*:*:enterprise:*:*:*", false},
 		{dock, "cpe:2.3:a:docker:docker:*:*:*:*:community:windows:*:*", false},
 		{dock, "cpe:2.3:a:mobyproject:moby\\/v2:2.0.0:beta0:*:*:*:*:*:*", false},
+		// CVE-2026-142119 (KEV 15 Dec 2026): Workspace is the community_server
+		// edition; Document Server and Desktop Editors are not this package.
+		{oo, "cpe:2.3:a:onlyoffice:onlyoffice:*:*:*:*:community_server:*:*:*", true},
+		{oo, "cpe:2.3:a:onlyoffice:onlyoffice:*:*:*:*:document_server:*:*:*", false},
+		{oo, "cpe:2.3:a:onlyoffice:onlyoffice:*:*:*:*:*:*:*:*", false},
+		{oo, "cpe:2.3:a:onlyoffice:document_server:*:*:*:*:*:*:*:*", false},
+		// CVE-2025-4123 (KEV 16 Dec 2026) names grafana:grafana with no
+		// edition; Enterprise-only records and other Grafana Labs products
+		// are not these packages' code.
+		{gf, "cpe:2.3:a:grafana:grafana:*:*:*:*:*:*:*:*", true},
+		{gf, "cpe:2.3:a:grafana:grafana:12.0.0:-:*:*:*:*:*:*", true},
+		{gf, "cpe:2.3:a:grafana:grafana:*:*:*:*:-:*:*:*", true},
+		{gf, "cpe:2.3:a:grafana:grafana:*:*:*:*:enterprise:*:*:*", false},
+		{gf, "cpe:2.3:a:grafana:grafana-image-renderer:*:*:*:*:*:*:*:*", false},
+		{gf, "cpe:2.3:a:grafana:agent:*:*:*:*:*:*:*:*", false},
 	} {
 		if got := tc.p.OwnsCPE(tc.criteria); got != tc.want {
 			t.Errorf("%s OwnsCPE(%s) = %v", tc.p.ID, tc.criteria, got)

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026-12-13.1",
+  "version": "2026-12-17.1",
   "description": "Stackurity's curated catalogue of vendor builds of Linux packages matched against the upstream product's NVD records. Each product's CPEs were checked against NVD's CVE API (virtualMatchString) on the verified date: CVE counts, editions (sw_edition) and platforms named. Package names and version forms were checked against the vendors' repository indexes. Vendor builds not listed stay coverage gaps, never clean.",
   "products": [
     {
@@ -291,6 +291,42 @@
       ],
       "verified": "2026-12-13",
       "note": "Plex ships Plex Media Server as its own packages (repo.plex.tv), not in any distribution, so no distribution's advisories describe it. The packages carry the four-part release and a build hash (1.43.6.11212-fa660d0cd is 1.43.6.11212); the official plexinc/pms-docker and linuxserver/plex images install the same package. NVD names it plex:media_server (19 CVEs on 2026-12-13). CVE-2026-96652, -96654, -96655 and -96656 (CISA KEV since 20 October 2026) affect releases before 1.43.3.10861; NVD's configuration for CVE-2026-96651 ends at 1.43.0.10861 although its description and CISA's advisory say 1.43.3.10861, so releases from 1.43.0.10861 up to 1.43.3.10860 get only the other four (2026-12-13)."
+    },
+    {
+      "id": "onlyoffice-workspace",
+      "label": "ONLYOFFICE Workspace (Community Server)",
+      "packages": ["^deb/onlyoffice-communityserver$", "^rpm/onlyoffice-communityserver$"],
+      "cpes": ["cpe:2.3:a:onlyoffice:onlyoffice:*:*:*:*:community_server"],
+      "update": "Update it from ONLYOFFICE's repository: sudo apt-get install --only-upgrade onlyoffice-communityserver (or sudo yum update onlyoffice-communityserver). In a container built from onlyoffice/communityserver, pull a newer image and recreate the container, keeping its data volumes.",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-142119",
+        "https://www.cisa.gov/news-events/alerts/2026/12/15/cisa-adds-two-known-exploited-vulnerabilities-catalog",
+        "https://www.onlyoffice.com/blog/2026/11/onlyoffice-workspace-12-9",
+        "https://download.onlyoffice.com/repo/debian/dists/squeeze/main/binary-amd64/Packages.gz",
+        "https://download.onlyoffice.com/repo/centos/main/noarch/repodata/repomd.xml",
+        "https://github.com/ONLYOFFICE/Docker-CommunityServer/blob/master/Dockerfile"
+      ],
+      "verified": "2026-12-16",
+      "note": "ONLYOFFICE ships Workspace's Community Server as its own packages (download.onlyoffice.com), in no distribution, so no distribution's advisories describe it; the official onlyoffice/communityserver image installs the same deb. Versions carry the four-part release (deb 12.8.0.1971) or the release and a build number (rpm 12.8.0-701), both read as the release. NVD names it onlyoffice:onlyoffice with sw_edition community_server (2 CVEs on 2026-12-16); Document Server, Desktop Editors and DocSpace are other editions and other packages, not read here. CVE-2026-142119 (ViewState not validated on an authentication page of Workspace on Mono, unauthenticated code execution, CVSS 9.8; CISA KEV since 15 December 2026, due 18 December) affects releases before 12.9.0."
+    },
+    {
+      "id": "grafana",
+      "label": "Grafana",
+      "packages": ["^deb/grafana$", "^rpm/grafana$", "^deb/grafana-enterprise$", "^rpm/grafana-enterprise$"],
+      "version": "^(?:\\d+:)?(\\d+\\.\\d+\\.\\d+)(?:-(?:1|\\d{10}))?$",
+      "cpes": ["cpe:2.3:a:grafana:grafana"],
+      "coverage_note": "Grafana's security builds (deb 12.0.0-01, rpm 12.0.0^security_01-1, upstream 12.0.0+security-01) fix CVEs that NVD records against the plain release, so they are not read and stay unsupported rather than being reported as the release they patch. NVD records with sw_edition enterprise (Grafana Enterprise features only) are not matched, and Grafana unpacked from Grafana's tarball (the grafana/grafana image) is not read",
+      "update": "Update it from Grafana's repository: sudo apt-get install --only-upgrade grafana (or grafana-enterprise; sudo dnf upgrade grafana on RPM systems), then restart grafana-server.",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-4123",
+        "https://grafana.com/security/security-advisories/cve-2025-4123/",
+        "https://www.cisa.gov/news-events/alerts/2026/12/16/cisa-adds-22-known-exploited-vulnerabilities-catalog",
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:grafana:grafana",
+        "https://apt.grafana.com/dists/stable/main/binary-amd64/Packages",
+        "https://rpm.grafana.com/repodata/repomd.xml"
+      ],
+      "verified": "2026-12-17",
+      "note": "Grafana Labs ships Grafana as its own grafana and grafana-enterprise packages (apt.grafana.com, rpm.grafana.com); Debian and Ubuntu have none, so no distribution's advisories describe them (the overlay already names them vendor-only). Both packages carry the open-source code, so both are matched against NVD's grafana:grafana records with sw_edition * or - (89 of 104 CVEs on 2026-12-17; 15 are Enterprise-only). Plain releases are 12.0.0 (deb) and 12.0.0-1 (rpm); 2016-2017 debs carry a build timestamp (4.1.2-1486989747). CVE-2025-4123 (client path traversal and open redirect to cross-site scripting, full-read SSRF with the Image Renderer plugin; CISA KEV since 16 December 2026) affects releases before 10.4.18, 11.2.0 to 11.2.9, 11.3.0 to 11.3.6, 11.4.0 to 11.4.4, 11.5.0 to 11.5.4, 11.6.0 to 11.6.1 and 12.0.0 itself; the fixes are the +security-01 builds of those releases and every later release."
     },
     {
       "id": "tomcat",
