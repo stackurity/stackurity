@@ -445,7 +445,7 @@ func TestAssistantOAuth(t *testing.T) {
 	// even if a tool were reached; it can be turned on in Settings.
 	ro := &oauthFx{e: e, clientID: o.clientID, readOnly: true}
 	roToken := ro.connect(t, admin, auth.RoleAdmin, 0)
-	if _, out, _ := mcpPost(e, roToken, map[string]any{"id": 1, "method": "tools/list"}); len(out["result"].(map[string]any)["tools"].([]any)) != 25 {
+	if _, out, _ := mcpPost(e, roToken, map[string]any{"id": 1, "method": "tools/list"}); len(out["result"].(map[string]any)["tools"].([]any)) != 26 {
 		t.Errorf("read-only connection lists %v", out)
 	}
 	if code, out, _ := mcpPost(e, roToken, map[string]any{"id": 1, "method": "tools/call", "params": map[string]any{"name": "create_project",
