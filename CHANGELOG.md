@@ -6,6 +6,16 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.64
+
+### Security
+
+- **Keycloak CVE-2026-127227 is found.** In Keycloak before 26.8.3, a user with any account from a connected identity provider can take over any local account, realm administrators included, with no password or MFA (Red Hat CVSS 9.6; fixed in 26.8.3 on 15 Dec 2026, no workaround). It is matched in Maven `org.keycloak:keycloak-services` by a curated record, so Keycloak container images (the jar in `/opt/keycloak/lib/lib/main`) and projects that depend on it are reported: OSV's record names only Keycloak's repository and GitHub's advisory is unreviewed, so no Maven package was matched. Only realms that use identity brokering are at risk, which Stackurity cannot see, so every affected release is reported. A fixed Red Hat build of Keycloak or Red Hat SSO is reported too. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Threat catalogue: Drupal core CVE-2026-154269 (SA-CORE-2026-020).** Drupal's 16 December 2026 JSON:API information disclosure, exploited in the wild and added to CISA's Known Exploited Vulnerabilities catalogue on 17 December, is in the threat catalogue, so `threat_check` and threat notices cover it. Sites with the JSON:API module need 10.6.24, 11.4.15, 11.5.1 or 12.0.1. Stackurity already matched it from OSV's `drupal/core` record: the release is read from `composer.lock` or `vendor/composer/installed.json` on servers, in images and in repositories. Whether JSON:API is installed is not read, so every affected release is reported. See [Threat notices](docs/threat-notices.md).
+
 ## 0.20.63
 
 ### Security
