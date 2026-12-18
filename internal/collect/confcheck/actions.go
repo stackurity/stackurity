@@ -66,6 +66,8 @@ func RuleDoc(rule string) string {
 		return ShirudoDoc
 	case RulePythonStartupHook:
 		return PythonStartupDoc
+	case RuleWPFeedBackdoorMuPlugin, RuleWPFeedBackdoorFakePluginName:
+		return WPFeedBackdoorDoc
 	}
 	return ""
 }
