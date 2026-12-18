@@ -253,6 +253,52 @@
       "min_version": "0.20.37"
     },
     {
+      "id": "drupal-cve-2026-154269",
+      "revision": 1,
+      "name": "Drupal core JSON:API information disclosure (CVE-2026-154269)",
+      "short_name": "Drupal CVE-2026-154269",
+      "aliases": [
+        "cve-2026-154269",
+        "sa-core-2026-020",
+        "drupal-core-2026-020",
+        "drupal json:api access bypass"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "high",
+      "summary": "Drupal core's JSON:API module does not check access to restricted data and values well enough, so an unauthenticated attacker can read data they should not see (SA-CORE-2026-020, CVE-2026-154269, rated Critical by Drupal, published 16 December 2026). Drupal says it is being exploited in the wild, and CISA added it to its Known Exploited Vulnerabilities catalogue on 17 December 2026. Only sites with the JSON:API module installed are affected. Affected: every Drupal core release before 10.6.24, 11.0.0 to 11.4.14, 11.5.0 and 12.0.0. Upgrade to 10.6.24, 11.4.15, 11.5.1 or 12.0.1; Drupal 10 is end of life, so move to a supported line. Until you can upgrade, uninstall the JSON:API module, and update other web services modules such as GraphQL too.",
+      "first_seen": "2026-12-16",
+      "published_at": "2026-12-18",
+      "sources": [
+        "https://www.drupal.org/sa-core-2026-020",
+        "https://osv.dev/vulnerability/DRUPAL-CORE-2026-020",
+        "https://www.cisa.gov/news-events/alerts/2026/12/17/cisa-adds-three-known-exploited-vulnerabilities-catalog"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-154269"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server finds Drupal sites and reads the drupal/core release from their composer.lock or vendor/composer/installed.json (Drupal's release archives ship both), then matches it against this vulnerability; whether the JSON:API module is installed is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for Drupal sites with an affected drupal/core release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a composer.lock that installs an affected drupal/core release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.64"
+    },
+    {
       "id": "nginx2root",
       "revision": 3,
       "name": "nginx2root (nginx memory-corruption bugs fixed in 1.31.9 and 1.30.7)",
