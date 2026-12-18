@@ -3,7 +3,7 @@ import { useAuth } from "../auth";
 import { useProject } from "../project";
 import { ProNotice } from "../components/ProNotice";
 import { Link, useSearchParams } from "react-router";
-import { api, closuresExportURL, ASSET_STATUSES, EVIDENCE_STATE_LABEL, PRIORITIES, SEVERITIES, type EvidenceReport, type ReportDrift, type ReportException } from "../api";
+import { agentVersionsExportURL, api, closuresExportURL, ASSET_STATUSES, EVIDENCE_STATE_LABEL, PRIORITIES, SEVERITIES, type EvidenceReport, type ReportDrift, type ReportException } from "../api";
 import { ProjectFilter } from "../components/AssetPicker";
 import { useLoad } from "../hooks";
 import { absTime, assetKindLabel, durationDays, humanize, percent, plural, utcDay } from "../format";
@@ -66,7 +66,7 @@ export function ReportsPage() {
         <ProNotice feature="evidence_report">
           It turns coverage, findings, time to fix and exceptions into a report for audits and security questionnaires, an audit
           evidence pack (PDF and ZIP) mapped to SOC 2 and ISO 27001 controls, and the proof behind every closed finding (closure
-          proofs, as CSV).{" "}
+          proofs, as CSV), and the agent version on every server, with the ones to update.{" "}
         </ProNotice>
       </>
     );
@@ -93,6 +93,22 @@ export function ClosureProofsLink({ from, to }: { from: string; to: string }) {
       title="Every finding closed in this period: whether a check saw the fix, versions before and after, who fixed it and time to fix against your SLA"
     >
       Download closure proofs (CSV)
+    </a>
+  );
+}
+
+/** Every server's agent version and which are older than this server (licensed, with automatic fixing). */
+function AgentVersions() {
+  const { has } = useAuth();
+  if (!has("remediation")) return null;
+  return (
+    <a
+      className="btn"
+      href={agentVersionsExportURL()}
+      download
+      title="The agent version on every server and which are older than this Stackurity server: the servers to update after an upgrade"
+    >
+      Download agent versions (CSV)
     </a>
   );
 }
@@ -145,6 +161,7 @@ function EvidenceReportPage() {
               Print
             </button>
             <ClosureProofs from={from} to={to} />
+            <AgentVersions />
           </>
         }
       />

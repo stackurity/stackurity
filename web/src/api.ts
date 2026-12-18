@@ -2557,6 +2557,13 @@ export function closuresExportURL(format: "csv" | "json", from: string, to: stri
   return `/api/v1/reports/closures?${params}`;
 }
 
+/** The download link for the agent versions report (licensed); project scoping follows the switcher. */
+export function agentVersionsExportURL(): string {
+  const params = new URLSearchParams({ format: "csv" });
+  if (activeProject > 0) params.set("project_id", String(activeProject));
+  return `/api/v1/reports/agent-versions?${params}`;
+}
+
 /** The download link for a VEX export; project scoping follows the switcher. */
 export function vexExportURL(format: "openvex" | "cyclonedx", assetID?: number, notes?: boolean): string {
   const params = new URLSearchParams({ format });

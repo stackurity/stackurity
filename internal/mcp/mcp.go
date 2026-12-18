@@ -949,7 +949,7 @@ type findingVEX struct {
 // readTools and writeTools are listed in this order (a stable order lets
 // clients cache the list).
 var readTools = []string{"search", "list_assets", "action_plan", "asset_stack", "list_findings", "list_leaks", "list_risky_settings", "list_code_findings", "threat_check", "list_threat_notices", "list_website_checks", "website_check_report", "get_finding", "find_component",
-	"explain_finding", "upgrade_recommendation", "remediation_plan", "verify_since", "updates_available",
+	"explain_finding", "upgrade_recommendation", "remediation_plan", "verify_since", "updates_available", "agent_versions",
 	"account_overview", "integrations_status", "notification_settings", "evidence_pack", "plan_options", "read_help"}
 
 // readTitles are the read tools' short human titles (directories show them).

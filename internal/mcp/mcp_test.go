@@ -80,7 +80,7 @@ func TestProtocol(t *testing.T) {
 		t.Errorf("initialize = %v", init)
 	}
 	tl := res[1]["result"].(map[string]any)["tools"].([]any)
-	if len(tl) != len(readTools)+len(writeTools) || len(readTools) != 25 || len(writeTools) != 12 {
+	if len(tl) != len(readTools)+len(writeTools) || len(readTools) != 26 || len(writeTools) != 12 {
 		t.Errorf("tools = %d", len(tl))
 	}
 	for i, x := range tl {

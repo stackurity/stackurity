@@ -2873,6 +2873,12 @@ The audit evidence pack for a period (`from`, `to`: dates, `to` inclusive; defau
 
 The proof export: the [verified-closure](#verified-closure) record of every finding closed in a period, as [`GET /findings/{id}/closure`](#get-findingsidclosure) returns each, with `policy_days` from the risk policy. `from` and `to` are dates (`to` inclusive; default the last 30 days, at most a year). `format=json` (default) returns `from`, `to` and `closures`; `format=csv` downloads one row per closure (cells that would start a spreadsheet formula are prefixed with `'`).
 
+### `GET /reports/agent-versions`
+
+**Who:** viewer · licensed build (automatic fixing, `remediation`; 402 otherwise)
+
+The version of the Stackurity agent on every asset it reports from (the newest report from `linux-agent`, `macos-agent` or `windows-agent` that names a version), by asset name, and whether this server runs a newer release: the servers to update after an upgrade. Development builds (`dev`, `0.20.58-3-gabc1234`) are listed but never counted as outdated. `outdated=true` lists only the outdated ones. `limit`: 1 to 10000 rows (default 1000). `format=json` (default) returns `server_version`, `comparable` (false when this server is a development build, so nothing is compared), `outdated` (the count among the rows read), `truncated` (more assets than `limit`) and `agents` (`asset_id`, `asset_name`, `collection_status`, `collector_id`, `version`, `reported_at`, `outdated`); `format=csv` downloads one row per asset (cells that would start a spreadsheet formula are prefixed with `'`), with `X-Stackurity-Truncated: true` when rows were left out. A member limited to some projects sees only their assets.
+
 ### `GET /reports/outcomes`
 
 **Who:** viewer

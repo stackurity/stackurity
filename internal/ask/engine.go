@@ -685,6 +685,8 @@ func toolLabel(u ToolUse) string {
 		return "Checking what changed"
 	case "updates_available":
 		return "Checking available updates"
+	case "agent_versions":
+		return "Checking agent versions"
 	case "account_overview":
 		return "Reading your account"
 	case "integrations_status":
