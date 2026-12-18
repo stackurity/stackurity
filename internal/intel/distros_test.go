@@ -286,6 +286,44 @@ func TestUbuntuUSNFixOverridesStaleCVERecord(t *testing.T) {
 	}
 }
 
+// MariaDB's APT repository builds every package of the server
+// (mariadb-client, mariadb-common, libmariadb3), versioned
+// "1:<version>+maria~<release>". Ubuntu's records for its own mariadb do not
+// describe them (issue #753: UBUNTU-CVE-2026-49261, no fix, reported on
+// mariadb-client 1:11.8.10+maria~ubu2404 though MariaDB fixed it in 11.8.8).
+// Ubuntu's own mariadb-client still gets Ubuntu's record.
+func TestUbuntuAdvisoriesSkipMariaDBRepositoryBuilds(t *testing.T) {
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	st, sy, ev, up := setup(t)
+	deb := func(name, ver string) model.Observation {
+		return confirmed("pkg:deb/ubuntu/"+name+"@"+ver+"?arch=amd64&distro=ubuntu-24.04&upstream=mariadb", nil)
+	}
+	vendorHost := ingest(t, st, model.AssetHost, "maria-repo", true,
+		deb("mariadb-client", "1:11.8.10+maria~ubu2404"), deb("mariadb-common", "1:11.8.10+maria~ubu2404"),
+		deb("libmariadb3", "1:11.8.10+maria~ubu2404"))
+	ubuntuHost := ingest(t, st, model.AssetHost, "ubuntu-own", true, deb("mariadb-client", "1:10.11.8-0ubuntu0.24.04.1"))
+	if err := EnsureFeeds(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	up.set("/osv/Ubuntu/all.zip", zipOf(t, map[string]string{
+		"UBUNTU-CVE-2026-49261.json": `{"id":"UBUNTU-CVE-2026-49261","modified":"2026-12-01T00:00:00Z","upstream":["CVE-2026-49261"],"affected":[
+		 {"package":{"ecosystem":"Ubuntu:24.04:LTS","name":"mariadb"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}]}]}`,
+	}))
+	if _, err := sy.Sync(ctx, "osv:Ubuntu"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ev.Evaluate(ctx, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	if fs, _, err := st.ListFindings(ctx, store.FindingFilter{AssetID: vendorHost}); err != nil || len(fs) != 0 {
+		t.Errorf("MariaDB's own builds matched Ubuntu's mariadb record: %+v %v", fs, err)
+	}
+	fs, _, err := st.ListFindings(ctx, store.FindingFilter{AssetID: ubuntuHost})
+	if err != nil || len(fs) != 1 || fs[0].Key != "CVE-2026-49261" {
+		t.Errorf("Ubuntu's own mariadb-client must keep Ubuntu's record: %+v %v", fs, err)
+	}
+}
+
 // USN-9182-1 was on ubuntu.com but not in OSV: the notices feed gives its
 // fix to the stale UBUNTU-CVE-2026-125283 record, and when OSV delivers the
 // same notice later the CVE stays one finding.

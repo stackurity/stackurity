@@ -688,6 +688,73 @@ func emailExtras(to []string, m Message) ([]string, error) {
 	return cc, nil
 }
 
+// smtpAuth picks the SMTP AUTH mechanism from those the server advertises:
+// PLAIN when offered (and when the server lists none, so net/smtp reports
+// that), else LOGIN. Exchange Online High Volume Email offers only LOGIN and
+// XOAUTH2 and answers AUTH PLAIN with "504 5.7.4 Unrecognized
+// authentication type".
+func smtpAuth(cl *smtp.Client, host, username, password string) (smtp.Auth, error) {
+	ok, offered := cl.Extension("AUTH")
+	if !ok {
+		return smtp.PlainAuth("", username, password, host), nil
+	}
+	mechs := map[string]bool{}
+	for _, m := range strings.Fields(offered) {
+		mechs[strings.ToUpper(m)] = true
+	}
+	switch {
+	case mechs["PLAIN"]:
+		return smtp.PlainAuth("", username, password, host), nil
+	case mechs["LOGIN"]:
+		return &loginAuth{username: username, password: password, host: host}, nil
+	}
+	return nil, fmt.Errorf("SMTP server offers AUTH %s; Stackurity supports PLAIN and LOGIN", offered)
+}
+
+// loginAuth is the SMTP AUTH LOGIN mechanism, which net/smtp does not
+// have. Like smtp.PlainAuth it sends the credentials only over TLS or to
+// localhost.
+type loginAuth struct {
+	username, password, host string
+	step                     int
+}
+
+func (a *loginAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
+	if !server.TLS && !isLocalhost(server.Name) {
+		return "", nil, errors.New("unencrypted connection")
+	}
+	if server.Name != a.host {
+		return "", nil, errors.New("wrong host name")
+	}
+	a.step = 0
+	return "LOGIN", nil, nil
+}
+
+func (a *loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
+	if !more {
+		return nil, nil
+	}
+	// The challenges are "Username:" and "Password:"; go by the prompt
+	// and fall back to their order for servers that word them otherwise.
+	prompt := strings.ToLower(string(fromServer))
+	a.step++
+	switch {
+	case strings.Contains(prompt, "user"):
+		return []byte(a.username), nil
+	case strings.Contains(prompt, "pass"):
+		return []byte(a.password), nil
+	case a.step == 1:
+		return []byte(a.username), nil
+	case a.step == 2:
+		return []byte(a.password), nil
+	}
+	return nil, fmt.Errorf("unexpected AUTH LOGIN challenge %q", fromServer)
+}
+
+func isLocalhost(name string) bool {
+	return name == "localhost" || name == "127.0.0.1" || name == "::1"
+}
+
 func (s *Sender) sendEmail(ctx context.Context, c ChannelConfig, password string, m Message) error {
 	cc, err := emailExtras(c.To, m)
 	if err != nil {
@@ -726,7 +793,11 @@ func (s *Sender) sendEmail(ctx context.Context, c ChannelConfig, password string
 		}
 	}
 	if c.Username != "" {
-		if err := cl.Auth(smtp.PlainAuth("", c.Username, password, c.Host)); err != nil {
+		auth, err := smtpAuth(cl, c.Host, c.Username, password)
+		if err != nil {
+			return err
+		}
+		if err := cl.Auth(auth); err != nil {
 			return err
 		}
 	}

@@ -6,6 +6,34 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.64
+
+### Security
+
+- **Keycloak CVE-2026-127227 is found.** In Keycloak before 26.8.3, a user with any account from a connected identity provider can take over any local account, realm administrators included, with no password or MFA (Red Hat CVSS 9.6; fixed in 26.8.3 on 15 Dec 2026, no workaround). It is matched in Maven `org.keycloak:keycloak-services` by a curated record, so Keycloak container images (the jar in `/opt/keycloak/lib/lib/main`) and projects that depend on it are reported: OSV's record names only Keycloak's repository and GitHub's advisory is unreviewed, so no Maven package was matched. Only realms that use identity brokering are at risk, which Stackurity cannot see, so every affected release is reported. A fixed Red Hat build of Keycloak or Red Hat SSO is reported too. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Threat catalogue: Drupal core CVE-2026-154269 (SA-CORE-2026-020).** Drupal's 16 December 2026 JSON:API information disclosure, exploited in the wild and added to CISA's Known Exploited Vulnerabilities catalogue on 17 December, is in the threat catalogue, so `threat_check` and threat notices cover it. Sites with the JSON:API module need 10.6.24, 11.4.15, 11.5.1 or 12.0.1. Stackurity already matched it from OSV's `drupal/core` record: the release is read from `composer.lock` or `vendor/composer/installed.json` on servers, in images and in repositories. Whether JSON:API is installed is not read, so every affected release is reported. See [Threat notices](docs/threat-notices.md).
+
+## 0.20.63
+
+### Security
+
+- **OmniRoute CVE-2026-149132 is found.** The command injection in the ACP registry's version probe of OmniRoute, a self-hosted AI model router, lets an attacker run commands on the server (NVD 9.8). It bypasses the fix for CVE-2026-88062. It is matched in npm `omniroute` before 3.8.52 by a curated record: the advisory is only in OmniRoute's repository, so OSV names no npm package. A threat notice (`omniroute-cve-2026-149132`) tells each organisation whether it was found. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **Grafana from Grafana's repository is matched against NVD (CVE-2025-4123, known exploited).** Grafana Labs ships Grafana as its own `grafana` and `grafana-enterprise` packages (apt.grafana.com, rpm.grafana.com), which no Debian or Ubuntu release carries, so no source read them: a vulnerable Grafana on a Linux server was never reported. Both packages are now in the vendor build catalogue, matched against NVD's `grafana:grafana` records (89 of its 104 CVEs; the 15 Enterprise-only records are not matched). CVE-2025-4123 (open redirect to cross-site scripting, and full-read SSRF with the Image Renderer plugin; in CISA's Known Exploited Vulnerabilities catalogue since 16 Dec 2026) is therefore reported on releases before 10.4.18, 11.2.0 to 11.2.9, 11.3.0 to 11.3.6, 11.4.0 to 11.4.4, 11.5.0 to 11.5.4, 11.6.0 to 11.6.1, and on 12.0.0. Grafana's `+security-01` builds (deb `12.0.0-01`, rpm `12.0.0^security_01-1`) fix CVEs that NVD records against the plain release, so they are not read and stay `unsupported`. Grafana unpacked from the tarball, as in the `grafana/grafana` image, is not read yet. See [Vendor builds](docs/compatibility.md#vendor-builds).
+- **ONLYOFFICE Workspace is matched against NVD (CVE-2026-142119, known exploited).** ONLYOFFICE ships Workspace's Community Server as its own `onlyoffice-communityserver` package (download.onlyoffice.com), in no distribution, so no source read it: a vulnerable Workspace on a Linux server or in an `onlyoffice/communityserver` image was never reported. It is now in the vendor build catalogue, matched against NVD's `onlyoffice:onlyoffice` records for the `community_server` edition, so CVE-2026-142119 (ViewState not validated on an authentication page, unauthenticated code execution on Workspace on Mono, CVSS 9.8; in CISA's Known Exploited Vulnerabilities catalogue since 15 Dec 2026) is reported on releases before 12.9.0. Document Server, Desktop Editors and DocSpace are separate packages and are not matched by this entry.
+
+### Added
+
+- **The asset page shows the agent's version, and says when an update is available.** A server's header now reads, for example, "agent 0.20.58", from the agent's latest report. When the Stackurity server runs a newer release, an **update available** badge and a **How to update** link appear: run the install command again, without the code. Development builds are shown but not compared (#740).
+- **Threat notice for Grafana CVE-2025-4123 (known exploited).** The threat catalogue gains `grafana-cve-2025-4123`. In Grafana, a client path traversal combined with an open redirect lets a crafted link run an attacker's frontend plugin in a user's session, with no editor rights needed (CVSS 7.6). With the Image Renderer plugin installed it also gives a full-read SSRF. CISA added it to the Known Exploited Vulnerabilities catalogue on 16 Dec 2026. Organisations now get a threat notice, and `threat_check` answers for it, using the Grafana package matching above.
+- **Threat notice for ONLYOFFICE Workspace CVE-2026-142119 (known exploited).** The threat catalogue gains `onlyoffice-workspace-cve-2026-142119`. On Mono, Workspace 12.8 and earlier do not validate ViewState on an authentication page, so an unauthenticated attacker can run commands (CVSS 9.8). CISA added it to the Known Exploited Vulnerabilities catalogue on 15 Dec 2026, and it is fixed in 12.9.0. Organisations now get a threat notice, and `threat_check` answers for it, using the onlyoffice-communityserver matching above.
+
+### Fixed
+
+- **MariaDB's own packages are no longer matched against Ubuntu's or Debian's MariaDB advisories.** Only `mariadb-server` from MariaDB's APT repository (versions like `1:11.8.10+maria~ubu2404`) was recognised as MariaDB's build. `mariadb-client`, `mariadb-common`, `libmariadb3` and its other packages were checked against the distribution's records, which describe the distribution's own build. That raised findings with no fix listed for versions MariaDB has already fixed. These packages are now treated as MariaDB's builds and matched against MariaDB's NVD records, like `mariadb-server` (#753).
+
 ## 0.20.62
 
 ### Security

@@ -211,7 +211,10 @@ func thirdPartyBuild(purlType, v, release string) bool {
 	v = strings.ToLower(v)
 	switch purlType {
 	case "deb":
-		for _, m := range []string{"deb.sury.org", "nodesource", "pgdg"} {
+		// MariaDB's repository versions every package it builds
+		// "1:<version>+maria~<release>" (mariadb-client, libmariadb3), not
+		// only the mariadb-server the overlay names.
+		for _, m := range []string{"deb.sury.org", "nodesource", "pgdg", "+maria~"} {
 			if strings.Contains(v, m) {
 				return true
 			}

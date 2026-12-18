@@ -310,5 +310,46 @@
       {"type": "WEB", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140097"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-149132",
+    "published": "2026-12-12T00:00:00Z",
+    "modified": "2026-12-12T00:00:00Z",
+    "aliases": ["CVE-2026-149132", "GHSA-jw7m-33xr-hmhj"],
+    "summary": "OmniRoute: OS command injection through the ACP registry's version probe (bypass of the CVE-2026-88062 fix)",
+    "details": "OmniRoute, a self-hosted AI model router, before 3.8.52 lets an attacker run commands on the server through the ACP registry's version probe. tokenizeVersionCommand folds backslash-escaped spaces into one token, so a versionCommand such as node\\ -e\\ require(...) passes the SAFE_VERSION_PROBE_ARG check and is run by execFileSync with shell: true. It bypasses the fix for the ACP command injection CVE-2026-88062. NVD (VulnCheck) scores it 9.8. Fixed in 3.8.52. No exploitation is reported. Curated by Stackurity because the advisory is published only in OmniRoute's repository, so OSV's record names a Git commit range and no npm package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "omniroute"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "3.8.52"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/cheaper-inference/OmniRoute/security/advisories/GHSA-jw7m-33xr-hmhj"},
+      {"type": "ADVISORY", "url": "https://www.vulncheck.com/advisories/omniroute-before-3.8.52-command-injection-via-tokenizer-backslash-folding"},
+      {"type": "FIX", "url": "https://github.com/cheaper-inference/OmniRoute/commit/ad6f33f66bda34eba98645d3bfdabbde294bc843"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149132"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-127227",
+    "published": "2026-12-18T00:00:00Z",
+    "modified": "2026-12-18T00:00:00Z",
+    "aliases": ["CVE-2026-127227", "GHSA-rhfc-r2wr-85hh"],
+    "summary": "Keycloak: account takeover through the identity broker login flow (log in as any local user, including realm administrators)",
+    "details": "When an identity provider broker login flow completes, Keycloak records in the authentication session that the flow finished without recording which user finished it. An attacker with any valid brokered account can switch the session's user and log in as any local user, realm administrators included, without that user's password or MFA. Only realms that use identity brokering (social or other identity provider logins) are at risk; Stackurity sees the Keycloak release, not the realm configuration, so every affected release is reported. Red Hat scores it 9.6 (CVSS 3.1). No exploitation is confirmed. Fixed in Keycloak 26.8.3 (15 Dec 2026); there is no workaround. Red Hat's builds (Red Hat build of Keycloak 26.4 and 26.6, Red Hat Single Sign-On 7.6) carry their own fixes, which this record does not know, so a fixed Red Hat build is still reported here, as with Keycloak's other advisories. Curated by Stackurity because OSV's record names only the Keycloak repository and GitHub's advisory is unreviewed, so no Maven package is named.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Maven", "name": "org.keycloak:keycloak-services"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "26.8.3"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/advisories/GHSA-rhfc-r2wr-85hh"},
+      {"type": "WEB", "url": "https://github.com/keycloak/keycloak/releases/tag/26.8.3"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-127227"}
+    ]
   }
 ]
