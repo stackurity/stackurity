@@ -205,6 +205,12 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@1.0.0", true, "3.8.52"},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.52", false, ""},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.55", false, ""},
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.8.2", true, "26.8.3"},
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.4.7", true, "26.8.3"}, // no community fix on older lines
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@18.0.2", true, "26.8.3"},
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.8.3", false, ""},
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.9.0", false, ""},
+		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-core@26.8.2", false, ""}, // the fix is in keycloak-services
 	} {
 		v := byID[c.id]
 		if v == nil {
