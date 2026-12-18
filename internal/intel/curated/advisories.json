@@ -331,5 +331,25 @@
       {"type": "FIX", "url": "https://github.com/cheaper-inference/OmniRoute/commit/ad6f33f66bda34eba98645d3bfdabbde294bc843"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149132"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-127227",
+    "published": "2026-12-18T00:00:00Z",
+    "modified": "2026-12-18T00:00:00Z",
+    "aliases": ["CVE-2026-127227", "GHSA-rhfc-r2wr-85hh"],
+    "summary": "Keycloak: account takeover through the identity broker login flow (log in as any local user, including realm administrators)",
+    "details": "When an identity provider broker login flow completes, Keycloak records in the authentication session that the flow finished without recording which user finished it. An attacker with any valid brokered account can switch the session's user and log in as any local user, realm administrators included, without that user's password or MFA. Only realms that use identity brokering (social or other identity provider logins) are at risk; Stackurity sees the Keycloak release, not the realm configuration, so every affected release is reported. Red Hat scores it 9.6 (CVSS 3.1). No exploitation is confirmed. Fixed in Keycloak 26.8.3 (15 Dec 2026); there is no workaround. Red Hat's builds (Red Hat build of Keycloak 26.4 and 26.6, Red Hat Single Sign-On 7.6) carry their own fixes, which this record does not know, so a fixed Red Hat build is still reported here, as with Keycloak's other advisories. Curated by Stackurity because OSV's record names only the Keycloak repository and GitHub's advisory is unreviewed, so no Maven package is named.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Maven", "name": "org.keycloak:keycloak-services"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "26.8.3"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/advisories/GHSA-rhfc-r2wr-85hh"},
+      {"type": "WEB", "url": "https://github.com/keycloak/keycloak/releases/tag/26.8.3"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-127227"}
+    ]
   }
 ]
