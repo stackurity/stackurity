@@ -56,6 +56,10 @@ func TestEmbedded(t *testing.T) {
 	if !ok || d2.ID != "drupal-cve-2026-136716" || d2.Kind != KindExploitedVuln || strings.Join(d2.Detects.CVEs, ",") != "CVE-2026-136716" {
 		t.Errorf("Find(SA-CORE-2026-019) = %+v, %v", d2, ok)
 	}
+	d3, ok := c.Find("SA-CORE-2026-020")
+	if !ok || d3.ID != "drupal-cve-2026-154269" || d3.Kind != KindExploitedVuln || strings.Join(d3.Detects.CVEs, ",") != "CVE-2026-154269" {
+		t.Errorf("Find(SA-CORE-2026-020) = %+v, %v", d3, ok)
+	}
 	n, ok := c.Find("CVE-2026-123007")
 	if !ok || n.ID != "nginx2root" || n.Kind != KindDisclosedVuln || len(n.Detects.CVEs) != 5 || len(n.Detects.ConfigRules) != 0 {
 		// Only the CVEs make it found: a loadable SCTP module is a risky
