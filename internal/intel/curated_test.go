@@ -219,6 +219,11 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.8.3", false, ""},
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.9.0", false, ""},
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-core@26.8.2", false, ""}, // the fix is in keycloak-services
+		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.6.0", true, "1.6.1"},
+		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.2.0", true, "1.6.1"},
+		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.6.1", false, ""},
+		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.1.0", false, ""}, // before the codegen decoder
+		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-core@1.6.0", false, ""},     // the decoder is in pinot-protobuf
 	} {
 		v := byID[c.id]
 		if v == nil {
