@@ -333,6 +333,26 @@
     ]
   },
   {
+    "id": "STACKURITY-CVE-2026-138352",
+    "published": "2026-12-19T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-138352"],
+    "summary": "Apache Pinot: Server code execution through an untrusted Protobuf codegen decoder JAR",
+    "details": "In Apache Pinot 1.2.0 through 1.6.0, the Protobuf codegen decoder (pinot-protobuf) let a realtime table configuration load a Java JAR from a location an untrusted party can write to. Anyone who can configure such a table and supply the JAR runs code as the Pinot Server when it starts the decoder, and where the Controller API is reachable and allows anonymous table and segment writes, no credentials are needed. Apache rates it Critical (CVSS 9.8 from the CNA). No exploitation is reported. Apache Pinot 1.6.1 (16 Dec 2026) fixes it, together with 23 other CVEs. Curated by Stackurity because OSV's record names only a Git commit range in the Pinot repository, not the Maven package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Maven", "name": "org.apache.pinot:pinot-protobuf"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "1.2.0"}, {"fixed": "1.6.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://www.openwall.com/lists/oss-security/2026/12/17/1"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-138352"},
+      {"type": "PACKAGE", "url": "https://repo1.maven.org/maven2/org/apache/pinot/pinot-protobuf/"}
+    ]
+  },
+  {
     "id": "STACKURITY-CVE-2026-127227",
     "published": "2026-12-18T00:00:00Z",
     "modified": "2026-12-18T00:00:00Z",

@@ -1439,6 +1439,41 @@
       "min_version": "0.20.63"
     },
     {
+      "id": "apache-pinot-cve-2026-138352",
+      "revision": 1,
+      "name": "Apache Pinot Protobuf decoder code execution (CVE-2026-138352)",
+      "short_name": "Apache Pinot CVE-2026-138352",
+      "aliases": [
+        "cve-2026-138352",
+        "apache pinot",
+        "pinot",
+        "pinot-protobuf"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "In Apache Pinot 1.2.0 to 1.6.0, the Protobuf codegen decoder lets a realtime table configuration load a Java JAR from a location an untrusted party can write to (CVE-2026-138352, CVSS 9.8). Whoever can configure such a table and supply the JAR runs code as the Pinot Server. Where the Controller API is reachable and allows anonymous table and segment writes, that needs no credentials. No exploitation is reported. Apache Pinot 1.6.1 (16 December 2026) fixes it and 23 other CVEs. Upgrade to 1.6.1 or a newer apachepinot/pinot image, require authentication on the Controller API and keep it off the internet. Stackurity matches the org.apache.pinot:pinot-protobuf JAR where a container image scan reads it; Pinot installed straight on a server, or packed into one shaded JAR, is not identified.",
+      "first_seen": "2026-12-16",
+      "published_at": "2026-12-19",
+      "sources": [
+        "https://www.openwall.com/lists/oss-security/2026/12/17/1",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-138352"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-138352"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "container images (from the agent's Docker access or a connected registry) such as apachepinot/pinot are checked for the pinot-protobuf JAR at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.65"
+    },
+    {
       "id": "omniroute-cve-2026-149132",
       "revision": 1,
       "name": "OmniRoute ACP version probe command injection (CVE-2026-149132)",
