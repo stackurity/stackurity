@@ -1,3 +1,0 @@
-### Added
-
-- **Agent versions report (licensed edition, with automatic fixing).** `GET /api/v1/reports/agent-versions` lists the Stackurity agent's version on every server, from its latest report, and which servers run an agent older than the Stackurity server, as JSON or CSV (`outdated=true` for only those): the servers to update after an upgrade, across the whole estate rather than one asset page at a time. Development builds are listed but not compared. The Reports page has a **Download agent versions (CSV)** button. In the Community edition the endpoint answers 402 and the asset page still shows each agent's version and when an update is available. See [`GET /reports/agent-versions`](docs/api.md#get-reportsagent-versions).
