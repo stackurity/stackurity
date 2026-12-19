@@ -607,17 +607,20 @@ func TestTrustBadgeOffServesNothing(t *testing.T) {
 	}
 }
 
-// The public endpoints are limited per address.
+// The public endpoints are limited per address. The limit's windows are
+// aligned to the minute, so a run that crosses a minute boundary splits its
+// requests between two windows: 250, twice the limit (120) plus a margin, fills
+// one of them.
 func TestTrustBadgeRateLimited(t *testing.T) {
 	f := newTrustFixture(t, nil)
 	limited := false
-	for range 130 {
+	for range 250 {
 		if code, _, _ := f.get(t, "/api/v1/public/trust/acme"); code == 429 {
 			limited = true
 			break
 		}
 	}
 	if !limited {
-		t.Error("no 429 after 130 requests in a minute")
+		t.Error("no 429 after 250 requests")
 	}
 }
