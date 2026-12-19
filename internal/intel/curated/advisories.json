@@ -371,5 +371,109 @@
       {"type": "WEB", "url": "https://github.com/keycloak/keycloak/releases/tag/26.8.3"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-127227"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143945",
+    "published": "2026-12-17T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143945"],
+    "summary": "Node.js 26: memory corruption in JSON.parse() on malformed input (remote code execution)",
+    "details": "When JSON.parse() rejects certain deeply nested, malformed documents, the JSON parser of V8 14.6, bundled with Node.js 26, leaves its state inconsistent: the call throws a SyntaxError, but the process keeps running with corrupted memory, so catching the error does not help, and a framework's JSON body parser is affected too. A remote, unauthenticated attacker can crash the process, and the Node.js security team reproduced remote code execution against an official 26.15.0 binary. Node.js rates it critical (CVSS 9.8). Fixed in 26.15.1 (17 Dec 2026); restart every Node.js process after upgrading. Node.js 22 and 24 are not affected. The 27 alpha releases up to 27.0.0-alpha.0.3.0 are affected too and are not matched by this record. Curated by Stackurity because NVD has not analysed it yet (no affected versions), and Node.js is matched against NVD's records; the affected versions are those of the Node.js CNA's CVE record.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "26.0.0"}, {"fixed": "26.15.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability"},
+      {"type": "WEB", "url": "https://nodejs.org/en/blog/release/v26.15.1"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143945"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143941",
+    "published": "2026-12-09T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143941"],
+    "summary": "Node.js: use-after-free in HTTP/2 respondWithFD lets a remote client crash the server",
+    "details": "A use-after-free in Node.js HTTP/2 file responses lets a remote, unauthenticated client crash a server that uses stream.respondWithFD(). Rated high (CVSS 7.5). Fixed in 22.24.0, 24.24.0 and 26.15.0 (9 Dec 2026 security releases). Curated by Stackurity because NVD has not analysed it yet (no affected versions), and Node.js is matched against NVD's records; the affected versions are those of the Node.js CNA's CVE record.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "22.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "23.0.0"}, {"fixed": "24.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "25.0.0"}, {"fixed": "26.15.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143941"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143942",
+    "published": "2026-12-09T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143942"],
+    "summary": "Node.js: TLS renegotiation keeps socket.authorized true after an untrusted client certificate",
+    "details": "A client certificate validation flaw in Node.js TLS lets a client keep socket.authorized set to true after switching to an untrusted certificate through TLS 1.2 renegotiation, so a server that relies on it for client certificate authentication can be bypassed. Rated high (CVSS 7.5). Fixed in 22.24.0, 24.24.0 and 26.15.0 (9 Dec 2026 security releases). Curated by Stackurity because NVD has not analysed it yet (no affected versions), and Node.js is matched against NVD's records; the affected versions are those of the Node.js CNA's CVE record.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "22.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "23.0.0"}, {"fixed": "24.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "25.0.0"}, {"fixed": "26.15.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143942"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143943",
+    "published": "2026-12-09T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143943"],
+    "summary": "Node.js: a certificate with only a DNS name authenticates a bracketed IPv6 endpoint (incomplete fix for CVE-2026-106072)",
+    "details": "tls.checkServerIdentity() does not treat a bracketed IPv6 literal such as [::1] as an IP address, so a certificate that only carries a DNS name can authenticate an IPv6 endpoint. Rated high (CVSS 7.4). Fixed in 22.24.0, 24.24.0 and 26.15.0 (9 Dec 2026 security releases). Curated by Stackurity because NVD has not analysed it yet (no affected versions), and Node.js is matched against NVD's records; the affected versions are those of the Node.js CNA's CVE record.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "22.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "23.0.0"}, {"fixed": "24.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "25.0.0"}, {"fixed": "26.15.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143943"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143948",
+    "published": "2026-12-09T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143948"],
+    "summary": "Node.js: an encrypted-looking PEM public key blocks the event loop reading stdin",
+    "details": "Parsing PUBLIC KEY, RSA PUBLIC KEY or CERTIFICATE PEM data that carries Proc-Type: 4,ENCRYPTED and DEK-Info headers makes Node.js crypto prompt for a password, so a remote attacker who supplies such a key can block the event loop. Rated high (CVSS 7.5). Fixed in 22.24.0, 24.24.0 and 26.15.0 (9 Dec 2026 security releases). Curated by Stackurity because NVD has not analysed it yet (no affected versions), and Node.js is matched against NVD's records; the affected versions are those of the Node.js CNA's CVE record.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "22.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "23.0.0"}, {"fixed": "24.24.0"}]},
+                  {"type": "ECOSYSTEM", "events": [{"introduced": "25.0.0"}, {"fixed": "26.15.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"},
+      {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143948"}
+    ]
   }
 ]

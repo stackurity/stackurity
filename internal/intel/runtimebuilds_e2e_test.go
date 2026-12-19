@@ -3,6 +3,7 @@ package intel
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/stackurity/stackurity/internal/fixplan"
 	"github.com/stackurity/stackurity/internal/fixplan/planner"
 	"github.com/stackurity/stackurity/internal/model"
+	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
 	"github.com/stackurity/stackurity/internal/tenant"
 )
@@ -98,6 +100,64 @@ func TestRuntimeBuildsNodejs(t *testing.T) {
 	_ = json.Unmarshal(raw[0], &g)
 	if g.Title != "Update Node.js to 22.23.4" || !strings.Contains(g.Action, "not installed by a package manager") {
 		t.Errorf("runtime Node.js group %+v", g)
+	}
+}
+
+// Node.js CVEs NVD has not analysed yet (no configurations, so no affected
+// versions) are matched by Stackurity's curated records, stored with the
+// vendor build feed after NVD's: CVE-2026-143945 (JSON.parse memory
+// corruption, critical, 26.x before 26.15.1, published 17 December 2026)
+// and the high ones of the 9 December 2026 security releases (fixed in
+// 22.24.0, 24.24.0 and 26.15.0), all "Awaiting Analysis" at NVD on 19
+// December 2026.
+func TestRuntimeBuildsNodejsCurated(t *testing.T) {
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	st, sy, ev, _, nvd := setupPrograms(t)
+	curated, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sy.curated = func() []*osv.Vulnerability { return curated }
+
+	node := func(version string) model.Observation {
+		return model.Observation{Purl: "pkg:generic/nodejs@" + version, Version: version, Location: "/usr/local/bin/node", Scope: "runtime",
+			Confidence: model.ConfidenceConfirmed, Evidence: map[string]string{"kind": "runtime", "install": "unmanaged", "binary": "/usr/local/bin/node", "detected_by": "header"}}
+	}
+	hosts := map[string]int64{}
+	for _, v := range []string{"26.15.0", "26.15.1", "22.23.5", "22.24.0", "24.23.0"} {
+		hosts[v] = ingest(t, st, model.AssetHost, "node-"+v, true, osRow("debian", "12"), node(v))
+	}
+	if err := EnsureFeeds(ctx, st); err != nil {
+		t.Fatal(err)
+	}
+	// What NVD returns for a CVE it has not analysed: no configurations.
+	nvd.extra["cpe:2.3:a:nodejs:node.js"] = []nvdWrapped{nvdCVEWith("CVE-2026-143945", nvdConfig{})}
+	if res, err := sy.Sync(ctx, FeedVendorBuilds); err != nil || res.Warning != "" {
+		t.Fatalf("sync: %+v %v", res, err)
+	}
+	if _, err := ev.Evaluate(ctx, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	dec9 := func(fix string) string {
+		return "CVE-2026-143941@" + fix + " CVE-2026-143942@" + fix + " CVE-2026-143943@" + fix + " CVE-2026-143948@" + fix
+	}
+	for v, want := range map[string]string{
+		"26.15.0": "CVE-2026-143945@26.15.1",
+		"26.15.1": "",
+		"22.23.5": dec9("22.24.0"),
+		"22.24.0": "",
+		"24.23.0": dec9("24.24.0"),
+	} {
+		var got []string
+		for _, f := range allFindings(t, st, ctx, hosts[v]) {
+			if f.Kind == "vulnerability" {
+				got = append(got, f.Key+"@"+f.FixedVersion)
+			}
+		}
+		sort.Strings(got)
+		if strings.Join(got, " ") != want {
+			t.Errorf("Node.js %s: findings %q, want %q", v, got, want)
+		}
 	}
 }
 

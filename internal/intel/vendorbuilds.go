@@ -286,10 +286,35 @@ func (s *Syncer) syncVendorBuilds(ctx context.Context, feed, cursor string) (*Sy
 	for i, p := range prods {
 		items[i] = nvdCatalogueProduct{ID: p.ID, Label: p.Label, Product: p}
 	}
-	return s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
+	res, next, err := s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
 		Ecosystem: vendorbuilds.Ecosystem, Catalogue: vendorbuilds.Default().Version(),
 		LogMsg: "vendor build advisories not read", One: "vendor build", Many: "vendor builds",
 	}, items)
+	if err != nil {
+		return res, next, err
+	}
+	// Stackurity's own records for a critical or exploited flaw NVD has
+	// not analysed yet (see curated.go), after NVD's: NVD often takes weeks
+	// to add the version ranges a vendor build or runtime is matched by
+	// (Node.js CVE-2026-143945, December 2026).
+	all, err := s.curatedAdvisories()
+	if err != nil {
+		return nil, "", err
+	}
+	if err := s.storeCuratedProducts(ctx, feed, vendorbuilds.Ecosystem, curatedVendorBuilds(all, prods), res); err != nil {
+		return nil, "", err
+	}
+	return res, next, nil
+}
+
+// curatedVendorBuilds returns the curated advisories that name one of prods
+// (by its ecosystem, "Vendor builds:<id>").
+func curatedVendorBuilds(all []*osv.Vulnerability, prods []*vendorbuilds.Product) []*osv.Vulnerability {
+	ecos := make([]string, len(prods))
+	for i, p := range prods {
+		ecos[i] = p.Ecosystem()
+	}
+	return curatedForProducts(all, ecos)
 }
 
 // vendorComponents is what a vendor build sync re-evaluates: every

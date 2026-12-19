@@ -155,20 +155,11 @@ func (s *Syncer) syncJavaApps(ctx context.Context, feed, cursor string) (*SyncRe
 // curatedJavaApps returns the curated advisories that name one of prods (by
 // its ecosystem, "Java web applications:<id>").
 func curatedJavaApps(all []*osv.Vulnerability, prods []*javaapps.Product) []*osv.Vulnerability {
-	deployed := map[string]bool{}
-	for _, p := range prods {
-		deployed[p.Ecosystem()] = true
+	ecos := make([]string, len(prods))
+	for i, p := range prods {
+		ecos[i] = p.Ecosystem()
 	}
-	var out []*osv.Vulnerability
-	for _, v := range all {
-		for _, a := range v.Affected {
-			if deployed[a.Package.Ecosystem] {
-				out = append(out, v)
-				break
-			}
-		}
-	}
-	return out
+	return curatedForProducts(all, ecos)
 }
 
 // addCuratedJavaApps stores the curated advisories of the deployed products
@@ -181,26 +172,7 @@ func (s *Syncer) addCuratedJavaApps(ctx context.Context, feed string, prods []*j
 	if err != nil {
 		return err
 	}
-	vs := curatedJavaApps(all, prods)
-	if len(vs) == 0 {
-		return nil
-	}
-	n, err := s.Store.UpsertAdvisories(ctx, feed, vs)
-	if err != nil {
-		return err
-	}
-	res.Changed += n
-	if n > 0 {
-		if res.Packages == nil {
-			res.Packages = map[store.PackageRef]bool{}
-		}
-		for _, v := range vs {
-			for _, a := range v.Affected {
-				res.Packages[store.PackageRef{BaseEcosystem: javaapps.Ecosystem, Name: a.Package.Name}] = true
-			}
-		}
-	}
-	return nil
+	return s.storeCuratedProducts(ctx, feed, javaapps.Ecosystem, curatedJavaApps(all, prods), res)
 }
 
 // javaAppComponents is what a Java web application sync re-evaluates: every

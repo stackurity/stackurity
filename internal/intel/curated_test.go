@@ -11,6 +11,7 @@ import (
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
 	"github.com/stackurity/stackurity/internal/tenant"
+	"github.com/stackurity/stackurity/internal/vendorbuilds"
 	"github.com/stackurity/stackurity/internal/version"
 	"github.com/stackurity/stackurity/internal/winprograms"
 )
@@ -61,6 +62,14 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 				// ecosystem and name.
 				if p := javaapps.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
 					t.Errorf("%s: package %+v is not a product of the Java web application catalogue", v.ID, a.Package)
+				}
+			} else if base == vendorbuilds.Ecosystem {
+				// A product of the vendor build catalogue (a vendor's
+				// package or a runtime found outside a package manager),
+				// stored with its NVD records under the product's own
+				// ecosystem and name.
+				if p := vendorbuilds.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
+					t.Errorf("%s: package %+v is not a product of the vendor build catalogue", v.ID, a.Package)
 				}
 			} else if base == winprograms.Ecosystem {
 				// A Windows program of the curated catalogue with a source

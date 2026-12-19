@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/stackurity/stackurity/internal/osv"
+	"github.com/stackurity/stackurity/internal/store"
 )
 
 // Curated advisories are OSV records Stackurity writes itself for a
@@ -79,4 +80,52 @@ func curatedIn(v *osv.Vulnerability, eco string) bool {
 		}
 	}
 	return false
+}
+
+// curatedForProducts returns the curated advisories that name one of the
+// products whose own ecosystems ("Java web applications:<id>", "Vendor
+// builds:<id>") are ecos.
+func curatedForProducts(all []*osv.Vulnerability, ecos []string) []*osv.Vulnerability {
+	want := map[string]bool{}
+	for _, e := range ecos {
+		want[e] = true
+	}
+	var out []*osv.Vulnerability
+	for _, v := range all {
+		for _, a := range v.Affected {
+			if want[a.Package.Ecosystem] {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// storeCuratedProducts stores vs, curated advisories of a catalogue whose
+// advisories are kept under the base ecosystem base, with the feed, and
+// queues their products for re-evaluation when one changed. It does not
+// mark a product's ecosystem as read: that still takes a complete read of
+// the catalogue's own source, so a product never read stays "not
+// evaluated" rather than looking clean.
+func (s *Syncer) storeCuratedProducts(ctx context.Context, feed, base string, vs []*osv.Vulnerability, res *SyncResult) error {
+	if len(vs) == 0 {
+		return nil
+	}
+	n, err := s.Store.UpsertAdvisories(ctx, feed, vs)
+	if err != nil {
+		return err
+	}
+	res.Changed += n
+	if n > 0 {
+		if res.Packages == nil {
+			res.Packages = map[store.PackageRef]bool{}
+		}
+		for _, v := range vs {
+			for _, a := range v.Affected {
+				res.Packages[store.PackageRef{BaseEcosystem: base, Name: a.Package.Name}] = true
+			}
+		}
+	}
+	return nil
 }
