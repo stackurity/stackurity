@@ -1,0 +1,3 @@
+### Security
+
+- **The high Node.js CVEs of the 9 December 2026 security releases are matched before NVD analyses them.** CVE-2026-143941 (HTTP/2 `respondWithFD` crash), CVE-2026-143942 (TLS renegotiation keeps `socket.authorized` true), CVE-2026-143943 (a DNS-only certificate authenticates a bracketed IPv6 endpoint) and CVE-2026-143948 (an encrypted-looking PEM public key blocks the event loop) are curated for `Vendor builds:nodejs`: Node.js before 22.24.0, 24.24.0 and 26.15.0. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
