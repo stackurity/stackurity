@@ -1525,6 +1525,95 @@
         }
       ],
       "min_version": "0.20.65"
+    },
+    {
+      "id": "nodejs-cve-2026-143945",
+      "revision": 1,
+      "name": "Node.js 26 JSON.parse memory corruption (CVE-2026-143945)",
+      "short_name": "Node.js CVE-2026-143945",
+      "aliases": [
+        "cve-2026-143945",
+        "node.js json.parse",
+        "nodejs json.parse",
+        "node.js 26",
+        "nodejs 26"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "In Node.js 26, a use-after-free in V8's JSON parser lets a malformed, deeply nested document corrupt process memory when JSON.parse() rejects it (CVE-2026-143945, CVSS 9.8). Catching the SyntaxError does not help. An unauthenticated attacker who can send JSON to an application, for example a request body read by a framework's JSON body parser, can crash the process, and the Node.js security team reproduced code execution against the official 26.15.0 binary. No exploitation in the wild is reported. Node.js 26.15.1 (17 December 2026) fixes it; Node.js 24 and 22 are not affected. Upgrade NodeSource's nodejs package, or rebuild images on a node:26.15.1 or later tag, and restart Node.js processes. Stackurity matches NodeSource's packages and node binaries found outside a package manager, including those in container images; the 27 alpha releases are not matched.",
+      "first_seen": "2026-12-17",
+      "published_at": "2026-12-19",
+      "sources": [
+        "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability",
+        "https://www.openwall.com/lists/oss-security/2026/12/17/12",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-143945"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-143945"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux or macOS server reads NodeSource's nodejs package (deb or rpm) and a node binary installed outside a package manager (nvm, a tarball, Homebrew) and matches its release; Node.js packaged by the distribution itself is matched by the distribution's advisories",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a node binary or NodeSource package at an affected release, such as the official node:26 images",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.65"
+    },
+    {
+      "id": "php-mod-php-cve-2026-151113",
+      "revision": 1,
+      "name": "PHP Apache module (mod_php) memory corruption (CVE-2026-151113, CVE-2026-150630)",
+      "short_name": "PHP mod_php CVE-2026-151113",
+      "aliases": [
+        "cve-2026-151113",
+        "cve-2026-150630",
+        "ghsa-6mvj-rw88-vq2q",
+        "ghsa-q3c8-9r63-7m6r",
+        "mod_php",
+        "php apache module",
+        "apache2handler"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "PHP's December 2026 security releases fix two critical flaws in PHP running as an Apache module (apache2handler, mod_php). In CVE-2026-151113 an internal redirect starts and shuts down a nested PHP request that frees memory the first request still uses. With a PHP-handled ErrorDocument 400, an unauthenticated client can trigger it with a malformed chunked multipart request to any PHP script. In CVE-2026-150630, a script keeps running after an include made through virtual() or a server-side include was aborted, then reads freed memory or writes out of bounds. Both can crash the Apache worker and may allow code execution (CVSS 4.0 9.2). No exploitation is reported. PHP-FPM and PHP-CGI are not affected. Fixed in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 (17 December 2026). Update PHP from the repository it came from, or rebuild php:*-apache images on a fixed tag, then restart Apache. Stackurity matches PHP from Ondřej Surý's and Remi's repositories and php binaries found outside a package manager, including those in images. It cannot see which SAPI serves PHP, so every affected release is reported. Distribution builds are matched when the distribution publishes its advisory.",
+      "first_seen": "2026-12-17",
+      "published_at": "2026-12-19",
+      "sources": [
+        "https://www.php.net/ChangeLog-8.php",
+        "https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q",
+        "https://github.com/php/php-src/security/advisories/GHSA-q3c8-9r63-7m6r",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-151113",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-150630"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-151113",
+          "CVE-2026-150630"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux or macOS server reads PHP packages from Ondřej Surý's or Remi's repository and a php binary installed outside a package manager, and matches its release; whether PHP runs as an Apache module is not read, so every affected release is reported; PHP packaged by the distribution itself is matched by the distribution's advisories",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for a php binary or vendor PHP package at an affected release, such as the official php:8.x-apache images, which run PHP as an Apache module",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.65"
     }
   ]
 }

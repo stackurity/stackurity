@@ -351,5 +351,75 @@
       {"type": "WEB", "url": "https://github.com/keycloak/keycloak/releases/tag/26.8.3"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-127227"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-143945",
+    "published": "2026-12-19T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-143945"],
+    "summary": "Node.js 26: memory corruption in JSON.parse() of malformed nested input, leading to a crash or remote code execution",
+    "details": "A use-after-free in V8's JSON parser, bundled with Node.js, lets a malformed, deeply nested document corrupt process memory when JSON.parse() rejects it. The SyntaxError is thrown as expected and catching it does not help. A remote, unauthenticated attacker who can send JSON to an application (a request body parsed with JSON.parse() or a framework's JSON body parser) can crash the process, and the Node.js security team reproduced code execution against the official 26.15.0 binary. Node.js rates it Critical (CVSS 9.8 from the CNA). No exploitation in the wild is reported. Node.js 26.x up to 26.15.0 is affected and 26.15.1 (17 Dec 2026) fixes it; Node.js 24 and 22 are not affected. The 27 alpha releases (fixed in 27.0.0-alpha.0.4.0) are pre-releases and not matched. Upgrading is the only fix. Curated by Stackurity because NVD has not analysed the CVE yet, so its record names no Node.js version to match.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:nodejs", "name": "nodejs"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "26.0.0"}, {"fixed": "26.15.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability"},
+      {"type": "WEB", "url": "https://www.openwall.com/lists/oss-security/2026/12/17/12"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-143945"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-151113",
+    "published": "2026-12-19T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-151113", "GHSA-6mvj-rw88-vq2q"],
+    "summary": "PHP Apache module (mod_php): use-after-free during internal redirects, unauthenticated crash and possible code execution",
+    "details": "PHP running as an Apache module (apache2handler, mod_php) can start and shut down a second PHP request when Apache internally redirects a request PHP is still handling, and the nested shutdown frees memory the first request keeps using. When a local ErrorDocument 400 is handled by PHP, an unauthenticated remote attacker can trigger it with a malformed chunked multipart request to any PHP script, crashing the worker and possibly running code. PHP-FPM and PHP-CGI are not affected; Stackurity sees the PHP release, not which SAPI serves it, so every affected release is reported. PHP rates it Critical (CVSS 4.0 9.2). No exploitation is reported. Fixed in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 (17 Dec 2026). Curated by Stackurity because NVD has not analysed the CVE yet, so its record names no PHP version to match. Distribution builds of PHP are matched by their distribution's advisories, not by this record.",
+    "severity": [
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:php", "name": "php"},
+       "ranges": [
+         {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "8.2.37"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.3.0"}, {"fixed": "8.3.38"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.4.0"}, {"fixed": "8.4.29"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.5.0"}, {"fixed": "8.5.14"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.6.0"}, {"fixed": "8.6.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/php/php-src/security/advisories/GHSA-6mvj-rw88-vq2q"},
+      {"type": "WEB", "url": "https://www.php.net/ChangeLog-8.php"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-151113"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-150630",
+    "published": "2026-12-19T00:00:00Z",
+    "modified": "2026-12-19T00:00:00Z",
+    "aliases": ["CVE-2026-150630", "GHSA-q3c8-9r63-7m6r"],
+    "summary": "PHP Apache module (mod_php): memory corruption after an included script is aborted, possible code execution",
+    "details": "PHP running as an Apache module (apache2handler, mod_php) keeps executing a script after a script it included through virtual() or a server-side include was aborted by a fatal error, the execution time limit or (unless ignore_user_abort is on) a closed client connection. The including script can then read freed values or write out of bounds, so a remote attacker who can abort such an include may crash the worker, disclose memory or run code as the Apache worker. PHP-FPM and PHP-CGI are not affected; Stackurity sees the PHP release, not which SAPI serves it, so every affected release is reported. PHP rates it Critical (CVSS 4.0 9.2). No exploitation is reported. Fixed in PHP 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1 (17 Dec 2026). Curated by Stackurity because NVD has not analysed the CVE yet, so its record names no PHP version to match. Distribution builds of PHP are matched by their distribution's advisories, not by this record.",
+    "severity": [
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:php", "name": "php"},
+       "ranges": [
+         {"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "8.2.37"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.3.0"}, {"fixed": "8.3.38"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.4.0"}, {"fixed": "8.4.29"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.5.0"}, {"fixed": "8.5.14"}]},
+         {"type": "ECOSYSTEM", "events": [{"introduced": "8.6.0"}, {"fixed": "8.6.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/php/php-src/security/advisories/GHSA-q3c8-9r63-7m6r"},
+      {"type": "WEB", "url": "https://www.php.net/ChangeLog-8.php"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-150630"}
+    ]
   }
 ]
