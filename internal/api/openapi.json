@@ -9091,7 +9091,7 @@
    "get": {
     "operationId": "get_reports_agent_versions",
     "summary": "The agent version on every server and which are outdated, as JSON or CSV (licensed edition)",
-    "description": "The Stackurity agent's version on every asset it reports from (its newest agent report) and whether this server runs a newer release (licensed edition, with automatic fixing). Development builds are listed but not compared. `outdated=true` lists only outdated agents; `limit` is 1 to 10000 (default 1000); `format` is `json` (default) or `csv`\n\nRole: viewer",
+    "description": "The Stackurity agent's version on every asset it reports from (its newest agent report) and whether this server runs a newer release (licensed edition, with automatic fixing). Development builds are listed but not compared. `outdated=true` lists only outdated agents; `limit` is 1 to 10000 (default 1000); `after` continues from an earlier page's `next` (CSV: the `X-Stackurity-Next` header); `format` is `json` (default) or `csv`\n\nRole: viewer",
     "tags": [
      "Reports"
     ],
@@ -9119,6 +9119,16 @@
        "type": "integer",
        "minimum": 1,
        "maximum": 10000
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "description": "The next value of an earlier page: continue after its last asset",
+      "schema": {
+       "type": "string",
+       "maxLength": 2048
       }
      },
      {
