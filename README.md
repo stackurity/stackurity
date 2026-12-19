@@ -1,5 +1,7 @@
 # Stackurity
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-stackurity-stackurity-7dee780e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-stackurity-stackurity-7dee780e)
+
 [![Stackurity MCP connector](https://glama.ai/mcp/connectors/dev.stackurity/stackurity/badges/score.svg)](https://glama.ai/mcp/connectors/dev.stackurity/stackurity)
 
 Open-source, self-hosted software inventory and upgrade intelligence. Stackurity discovers software across hosts, repositories, containers and SBOMs, keeps one inventory with evidence for every component, and shows clearly what was **not** checked.
