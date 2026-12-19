@@ -6,6 +6,21 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.65
+
+### Security
+
+- **Apache Pinot CVE-2026-138352 is matched.** In Apache Pinot 1.2.0 to 1.6.0 the Protobuf codegen decoder runs a JAR named in a realtime table configuration, so whoever can create such a table (anyone, where the Controller API allows anonymous writes) runs code on the Pinot Server (critical; fixed in 1.6.1, 16 December 2026). OSV's record names only a Git commit range, so a curated record now matches Maven `org.apache.pinot:pinot-protobuf` where a container image scan reads that JAR. The threat catalogue lists it as `apache-pinot-cve-2026-138352`. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Agent versions report (licensed edition, with automatic fixing).** `GET /api/v1/reports/agent-versions` lists the Stackurity agent's version on every server, from its latest report, and which servers run an agent older than the Stackurity server, as JSON or CSV (`outdated=true` for only those): the servers to update after an upgrade, across the whole estate rather than one asset page at a time. Development builds are listed but not compared. The Reports page has a **Download agent versions (CSV)** button. In the Community edition the endpoint answers 402 and the asset page still shows each agent's version and when an update is available. See [`GET /reports/agent-versions`](docs/api.md#get-reportsagent-versions).
+- **Risky settings: the WordPress backdoor from the ExtendThemes feed attack.** In December 2026 attackers poisoned the notification feeds of eight ExtendThemes WordPress plugins (Kubio, Colibri Page Builder, Mesmerize, Materialis and One Page Express Companion, SiteLeads, iConvert Email Marketer and Promoter) to create hidden administrator accounts. On Linux servers the agent now reports the must-use plugin the attack writes to hide them (`wp-extendthemes-backdoor-mu-plugin`, high) and a plugin named like its fake "WP Object Cache Extension" (`wp-extendthemes-fake-plugin-name`, medium, name only), in the WordPress installs of the applications it reports and under `/var/www` and `/srv/www`. Files are only listed and plugin headers read. The threat catalogue lists it as `wordpress-extendthemes-feed-backdoor`. See [Risky settings](docs/config-checks.md#wordpress-feed-backdoor).
+
+### Fixed
+
+- Email notifications work with SMTP servers that do not offer AUTH PLAIN, such as Microsoft Exchange Online High Volume Email (`smtp.hve.mx.microsoft`), which failed with "504 5.7.4 Unrecognized authentication type". Stackurity now uses AUTH LOGIN when the server offers it but not PLAIN, and when the server offers neither, the error names the mechanisms it does offer. As with PLAIN, the credentials go only over TLS or to localhost. (#773)
+
 ## 0.20.64
 
 ### Security
