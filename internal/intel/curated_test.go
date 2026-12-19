@@ -11,6 +11,7 @@ import (
 	"github.com/stackurity/stackurity/internal/osv"
 	"github.com/stackurity/stackurity/internal/store"
 	"github.com/stackurity/stackurity/internal/tenant"
+	"github.com/stackurity/stackurity/internal/vendorbuilds"
 	"github.com/stackurity/stackurity/internal/version"
 	"github.com/stackurity/stackurity/internal/winprograms"
 )
@@ -69,6 +70,13 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 				p := winprograms.Default().Program(a.Package.Name)
 				if p == nil || p.Ecosystem() != a.Package.Ecosystem || p.Source == nil || p.Source.Type == winprograms.SourceMSRC {
 					t.Errorf("%s: package %+v is not a program the Windows programs feed reads", v.ID, a.Package)
+				}
+			} else if base == vendorbuilds.Ecosystem {
+				// A vendor build or runtime of the curated catalogue,
+				// stored with its NVD records under the product's own
+				// ecosystem and name.
+				if p := vendorbuilds.Default().Product(a.Package.Name); p == nil || p.Ecosystem() != a.Package.Ecosystem {
+					t.Errorf("%s: package %+v is not a product of the vendor build catalogue", v.ID, a.Package)
 				}
 			} else if a.Package.Name == "" || purlTypesFor(base) == nil {
 				t.Errorf("%s: package %+v is not in an ecosystem with an OSV feed", v.ID, a.Package)
@@ -377,5 +385,111 @@ func TestCuratedProgramsSelected(t *testing.T) {
 	}
 	if got := curatedPrograms(vs, []*winprograms.Program{cat.Program("7-zip")}); len(got) != 0 {
 		t.Errorf("TeamViewer not installed: %v", ids(got))
+	}
+}
+
+// The curated records for vendor builds (Node.js CVE-2026-143945 and PHP's
+// mod_php CVE-2026-151113 and CVE-2026-150630, published before NVD analysed
+// them) match the affected releases and not the fixed ones, as the vendor
+// build evaluator compares them: PHP's lines one at a time (side by side).
+func TestCuratedVendorBuildsMatch(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]*osv.Vulnerability{}
+	for _, v := range vs {
+		byID[v.ID] = v
+	}
+	cat := vendorbuilds.Default()
+	for _, c := range []struct {
+		rec, product, version string
+		affected              bool
+		fix                   string
+	}{
+		{"STACKURITY-CVE-2026-143945", "nodejs", "26.15.0", true, "26.15.1"},
+		{"STACKURITY-CVE-2026-143945", "nodejs", "26.0.0", true, "26.15.1"},
+		{"STACKURITY-CVE-2026-143945", "nodejs", "26.15.1", false, ""},
+		{"STACKURITY-CVE-2026-143945", "nodejs", "26.16.0", false, ""},
+		{"STACKURITY-CVE-2026-143945", "nodejs", "24.12.0", false, ""},
+		{"STACKURITY-CVE-2026-143945", "nodejs", "22.23.5", false, ""},
+		{"STACKURITY-CVE-2026-151113", "php", "8.3.37", true, "8.3.38"},
+		{"STACKURITY-CVE-2026-151113", "php", "8.3.38", false, ""},
+		{"STACKURITY-CVE-2026-151113", "php", "8.2.36", true, "8.2.37"},
+		{"STACKURITY-CVE-2026-151113", "php", "8.2.37", false, ""},
+		{"STACKURITY-CVE-2026-151113", "php", "8.4.28", true, "8.4.29"},
+		{"STACKURITY-CVE-2026-151113", "php", "8.4.29", false, ""},
+		{"STACKURITY-CVE-2026-151113", "php", "8.5.13", true, "8.5.14"},
+		{"STACKURITY-CVE-2026-151113", "php", "8.5.14", false, ""},
+		{"STACKURITY-CVE-2026-151113", "php", "8.6.0", true, "8.6.1"},
+		{"STACKURITY-CVE-2026-151113", "php", "8.6.1", false, ""},
+		{"STACKURITY-CVE-2026-150630", "php", "8.3.6", true, "8.3.38"},
+		{"STACKURITY-CVE-2026-150630", "php", "8.6.1", false, ""},
+	} {
+		v := byID[c.rec]
+		if v == nil {
+			t.Fatalf("%s missing", c.rec)
+		}
+		p := cat.Product(c.product)
+		advs := []store.AdvisoryMatch{{ID: v.ID, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]}}
+		if p.SideBySide != "" {
+			advs = sameLineOnly(p.Line, p.Line(c.version), advs)
+		}
+		tg := osv.Target{Ecosystem: p.Ecosystem(), Name: p.ID, Version: c.version, Compare: version.Generic}
+		var got osv.Match
+		for _, a := range advs {
+			if a.Affected.Package.Name != tg.Name || !osv.MatchEcosystem(a.Affected.Package.Ecosystem, tg.Ecosystem) {
+				t.Fatalf("%s: package %+v not the product's", c.rec, a.Affected.Package)
+			}
+			m, err := osv.Check(a.Affected, tg)
+			if err != nil {
+				t.Fatalf("%s %s: %v", c.rec, c.version, err)
+			}
+			if m.Affected {
+				got = m
+			}
+		}
+		if got.Affected != c.affected || (c.affected && got.FixedVersion != c.fix) {
+			t.Errorf("%s %s %s: affected %v fix %q; want %v %q", c.rec, c.product, c.version, got.Affected, got.FixedVersion, c.affected, c.fix)
+		}
+	}
+}
+
+// The vendor build feed stores the curated records of the products
+// installed somewhere, and only those; an OSV feed never stores them.
+func TestCuratedVendorBuildsSelected(t *testing.T) {
+	vs, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat := vendorbuilds.Default()
+	ids := func(got []*osv.Vulnerability) []string {
+		var out []string
+		for _, v := range got {
+			out = append(out, v.ID)
+		}
+		return out
+	}
+	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nodejs"), cat.Product("nginx")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-143945"}) {
+		t.Errorf("Node.js and nginx installed: %v", got)
+	}
+	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("php")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-151113", "STACKURITY-CVE-2026-150630"}) {
+		t.Errorf("PHP installed: %v", got)
+	}
+	if got := curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nginx")}); len(got) != 0 {
+		t.Errorf("only nginx installed: %v", ids(got))
+	}
+	if got := curatedVendorBuilds(vs, nil); len(got) != 0 {
+		t.Errorf("nothing installed: %v", ids(got))
+	}
+	for _, v := range vs {
+		if !strings.HasPrefix(v.Affected[0].Package.Ecosystem, vendorbuilds.Ecosystem+":") {
+			continue
+		}
+		for _, eco := range []string{"npm", "Packagist", "Maven", "PyPI", "Go"} {
+			if curatedIn(v, eco) {
+				t.Errorf("%s would be stored with the %s OSV feed", v.ID, eco)
+			}
+		}
 	}
 }

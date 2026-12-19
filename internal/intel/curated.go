@@ -20,7 +20,11 @@ import (
 // advisory. A record may instead name a Java web application of the curated
 // catalogue (ecosystem "Java web applications:<id>"), whose advisories come
 // from NVD: the nvd:java-apps feed stores it for deployed products
-// (javaapps.go). Its id is the upstream id with the CuratedPrefix and it carries
+// (javaapps.go). A record may also name a product of the vendor build
+// catalogue (ecosystem "Vendor builds:<id>": NodeSource's Node.js, a PHP
+// binary in a container image) while NVD has not analysed the CVE: the
+// nvd:vendor-builds feed stores it for installed products (vendorbuilds.go).
+// Its id is the upstream id with the CuratedPrefix and it carries
 // the upstream ids as aliases, so a finding groups with the CVE (and with
 // KEV). A record whose upstream copy has caught up is not deleted from the
 // file: it gets a "withdrawn" time, which retires it.

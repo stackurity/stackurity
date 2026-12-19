@@ -286,10 +286,74 @@ func (s *Syncer) syncVendorBuilds(ctx context.Context, feed, cursor string) (*Sy
 	for i, p := range prods {
 		items[i] = nvdCatalogueProduct{ID: p.ID, Label: p.Label, Product: p}
 	}
-	return s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
+	res, next, err := s.syncNVDCatalogue(ctx, feed, cursor, nvdCatalogueKind{
 		Ecosystem: vendorbuilds.Ecosystem, Catalogue: vendorbuilds.Default().Version(),
 		LogMsg: "vendor build advisories not read", One: "vendor build", Many: "vendor builds",
 	}, items)
+	if err != nil {
+		return res, next, err
+	}
+	// Stackurity's own records for a critical or exploited flaw NVD has
+	// not analysed yet (no CPE configuration, so nothing to match; see
+	// curated.go), after NVD's.
+	if err := s.addCuratedVendorBuilds(ctx, feed, prods, res); err != nil {
+		return nil, "", err
+	}
+	return res, next, nil
+}
+
+// curatedVendorBuilds returns the curated advisories that name one of prods
+// (by its ecosystem, "Vendor builds:<id>").
+func curatedVendorBuilds(all []*osv.Vulnerability, prods []*vendorbuilds.Product) []*osv.Vulnerability {
+	installed := map[string]bool{}
+	for _, p := range prods {
+		installed[p.Ecosystem()] = true
+	}
+	var out []*osv.Vulnerability
+	for _, v := range all {
+		for _, a := range v.Affected {
+			if installed[a.Package.Ecosystem] {
+				out = append(out, v)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// addCuratedVendorBuilds stores the curated advisories of the installed
+// vendor builds and runtimes with the feed and queues those products for
+// re-evaluation when one changed. An unchanged record is not written again.
+// It does not mark a product's ecosystem as read: that still takes a
+// complete read of its NVD records, so a product NVD was never read for
+// stays "not evaluated" rather than looking clean.
+func (s *Syncer) addCuratedVendorBuilds(ctx context.Context, feed string, prods []*vendorbuilds.Product, res *SyncResult) error {
+	all, err := s.curatedAdvisories()
+	if err != nil {
+		return err
+	}
+	vs := curatedVendorBuilds(all, prods)
+	if len(vs) == 0 {
+		return nil
+	}
+	n, err := s.Store.UpsertAdvisories(ctx, feed, vs)
+	if err != nil {
+		return err
+	}
+	res.Changed += n
+	if n > 0 {
+		if res.Packages == nil {
+			res.Packages = map[store.PackageRef]bool{}
+		}
+		for _, v := range vs {
+			for _, a := range v.Affected {
+				if osv.BaseEcosystem(a.Package.Ecosystem) == vendorbuilds.Ecosystem {
+					res.Packages[store.PackageRef{BaseEcosystem: vendorbuilds.Ecosystem, Name: a.Package.Name}] = true
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // vendorComponents is what a vendor build sync re-evaluates: every
