@@ -413,6 +413,14 @@ func TestCuratedVendorBuildsMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-143945", "nodejs", "26.16.0", false, ""},
 		{"STACKURITY-CVE-2026-143945", "nodejs", "24.12.0", false, ""},
 		{"STACKURITY-CVE-2026-143945", "nodejs", "22.23.5", false, ""},
+		{"STACKURITY-CVE-2026-143941", "nodejs", "22.23.5", true, "22.24.0"},
+		{"STACKURITY-CVE-2026-143941", "nodejs", "22.24.0", false, ""},
+		{"STACKURITY-CVE-2026-143942", "nodejs", "24.23.0", true, "24.24.0"},
+		{"STACKURITY-CVE-2026-143942", "nodejs", "24.24.0", false, ""},
+		{"STACKURITY-CVE-2026-143943", "nodejs", "26.14.2", true, "26.15.0"},
+		{"STACKURITY-CVE-2026-143943", "nodejs", "26.15.0", false, ""},
+		{"STACKURITY-CVE-2026-143948", "nodejs", "18.20.8", true, "22.24.0"},
+		{"STACKURITY-CVE-2026-143948", "nodejs", "26.15.1", false, ""},
 		{"STACKURITY-CVE-2026-151113", "php", "8.3.37", true, "8.3.38"},
 		{"STACKURITY-CVE-2026-151113", "php", "8.3.38", false, ""},
 		{"STACKURITY-CVE-2026-151113", "php", "8.2.36", true, "8.2.37"},
@@ -470,7 +478,7 @@ func TestCuratedVendorBuildsSelected(t *testing.T) {
 		}
 		return out
 	}
-	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nodejs"), cat.Product("nginx")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-143945"}) {
+	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nodejs"), cat.Product("nginx")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-143945", "STACKURITY-CVE-2026-143941", "STACKURITY-CVE-2026-143942", "STACKURITY-CVE-2026-143943", "STACKURITY-CVE-2026-143948"}) {
 		t.Errorf("Node.js and nginx installed: %v", got)
 	}
 	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("php")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-151113", "STACKURITY-CVE-2026-150630"}) {
