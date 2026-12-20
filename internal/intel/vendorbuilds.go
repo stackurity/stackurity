@@ -52,6 +52,25 @@ func vendorCandidate(cat *vendorbuilds.Catalogue, r store.EvalRow) bool {
 	return p != nil
 }
 
+// vendorRepository names the repository that built a package when it is
+// not the distribution's own build: what the lifecycle overlay and the
+// version form say (thirdPartyRepo), or, for a package of a product the
+// vendor build catalogue says only its vendor ships (vendor_only, a product
+// endoflife.date does not track), that vendor's repository. "" for the
+// distribution's build.
+func vendorRepository(cat *vendorbuilds.Catalogue, ov *eoloverlay.Overlay, r store.EvalRow) string {
+	if repo := thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version, r.Evidence); repo != "" {
+		return repo
+	}
+	if !vendorType(r.Type) || cat == nil {
+		return ""
+	}
+	if p, _ := cat.Identify(r.Type, purlName(r.Purl)); p != nil {
+		return p.VendorOnly
+	}
+	return ""
+}
+
 // planVendorBuilds identifies every vendor build row the catalogue lists
 // and picks, per host, product and upstream version, the row its findings
 // go on: the package of the earliest pattern, then the lowest inventory id.
@@ -71,7 +90,7 @@ func planVendorBuilds(cat *vendorbuilds.Catalogue, ov *eoloverlay.Overlay, rows 
 		if p == nil {
 			continue
 		}
-		repo := thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version, r.Evidence)
+		repo := vendorRepository(cat, ov, r)
 		if repo == "" {
 			continue // the distribution's own build: its advisories apply
 		}
@@ -187,7 +206,11 @@ func (e *Evaluator) evaluateVendorBuild(ctx context.Context, r store.EvalRow, vp
 	var notes []string
 	switch vp.install {
 	case "":
-		notes = append(notes, fmt.Sprintf("built by %s: matched as %s %s against NVD's records for %s", vp.repo, p.Label, vp.version, p.Label))
+		if p.CuratedOnly {
+			notes = append(notes, fmt.Sprintf("built by %s: matched as %s %s against Stackurity's curated records from %s's advisories (NVD's records for it are not read)", vp.repo, p.Label, vp.version, p.Label))
+		} else {
+			notes = append(notes, fmt.Sprintf("built by %s: matched as %s %s against NVD's records for %s", vp.repo, p.Label, vp.version, p.Label))
+		}
 	case "homebrew":
 		notes = append(notes, fmt.Sprintf("installed by Homebrew, which builds the upstream release: matched as %s %s against NVD's records for %s", p.Label, vp.version, p.Label))
 	default:
@@ -257,7 +280,7 @@ func installedVendorBuilds(ctx context.Context, st *store.Store) ([]*vendorbuild
 	var out []*vendorbuilds.Product
 	for _, r := range rows {
 		p, _ := cat.Identify(r.Type, r.Name)
-		if p == nil || seen[p.ID] || thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version, r.Evidence) == "" {
+		if p == nil || seen[p.ID] || (p.VendorOnly == "" && thirdPartyRepo(ov, r.Type, r.PurlKey, r.Purl, r.Version, r.Evidence) == "") {
 			continue
 		}
 		if _, err := p.UpstreamVersion(r.Version); err != nil {

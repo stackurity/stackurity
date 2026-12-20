@@ -51,6 +51,8 @@ func TestIdentify(t *testing.T) {
 		{"rpm", "grafana", "grafana", 1},
 		{"deb", "grafana-enterprise", "grafana", 2},
 		{"rpm", "grafana-enterprise", "grafana", 3},
+		{"rpm", "acronis-backup-cpanel", "acronis-backup-cpanel", 0},
+		{"deb", "acronis-backup-cpanel", "acronis-backup-cpanel", 1},
 		// Not the product's own version, or not listed.
 		{"deb", "php8.3-redis", "", 0},
 		{"deb", "php8.3-xdebug", "", 0},
@@ -122,6 +124,16 @@ func TestUpstreamVersion(t *testing.T) {
 		{"grafana", "12.0.0^security_01-1", ""},
 		{"grafana", "10.2.6-7.el9_5", ""},
 		{"grafana", "0.0.0~test", ""},
+		// The Acronis cPanel plugin is matched by its build: one sequence
+		// across release lines, so 1.9.4 build 1022 is older than 1.9.3
+		// build 1039 (rpm version-release, deb four-part version).
+		{"acronis-backup-cpanel", "1.9.3-1040.el7", "1040"},
+		{"acronis-backup-cpanel", "1.9.3.1040", "1040"},
+		{"acronis-backup-cpanel", "1.9.4-1022.el7", "1022"},
+		{"acronis-backup-cpanel", "1.9.4.1022", "1022"},
+		{"acronis-backup-cpanel", "1.9.3-1039.el8", "1039"},
+		{"acronis-backup-cpanel", "1.9.3", ""},
+		{"acronis-backup-cpanel", "1.9.3-1040.el7.test", ""},
 		// Editions and pre-releases are not read.
 		{"consul", "1.20.1+ent-1", ""},
 		{"vault", "1.18.1+ent-1", ""},
@@ -370,5 +382,33 @@ func TestForRuntimeApacheHTTPServer(t *testing.T) {
 	}
 	if v, ok := p.SourceVersion("2.4.71"); !ok || v != "2.4.71" || p.Line(v) != "2.4" {
 		t.Errorf("SourceVersion(2.4.71) = %q %v, line %q", v, ok, p.Line(v))
+	}
+}
+
+// A curated_only product lists no CPEs (NVD's records are not read for
+// it) and is read from packages; every other product needs CPEs.
+func TestParseCuratedOnly(t *testing.T) {
+	doc := func(extra string) string {
+		return `{"schema":1,"version":"t","products":[{"id":"x","label":"X","packages":["^deb/x$"],"sources":["s"],"verified":"2026-12-20"` + extra + `}]}`
+	}
+	c, err := Parse([]byte(doc(`,"cpes":[],"curated_only":true,"vendor_only":"X's repository"`)))
+	if err != nil {
+		t.Fatalf("curated_only product: %v", err)
+	}
+	if p := c.Product("x"); !p.CuratedOnly || p.VendorOnly != "X's repository" || len(p.CPEList()) != 0 {
+		t.Errorf("parsed %+v", p)
+	}
+	for name, extra := range map[string]string{
+		"no CPEs":              `,"cpes":[]`,
+		"curated_only + CPEs":  `,"cpes":["cpe:2.3:a:x:x"],"curated_only":true`,
+		"curated_only runtime": `,"cpes":[],"curated_only":true,"runtime":"x","runtime_update":"u"`,
+	} {
+		if _, err := Parse([]byte(doc(extra))); err == nil {
+			t.Errorf("%s: parsed", name)
+		}
+	}
+	p := Default().Product("acronis-backup-cpanel")
+	if p == nil || !p.CuratedOnly || p.VendorOnly == "" {
+		t.Fatalf("acronis-backup-cpanel: %+v", p)
 	}
 }

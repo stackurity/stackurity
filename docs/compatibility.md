@@ -37,7 +37,7 @@ Release binaries: linux/amd64, linux/arm64, windows/amd64, darwin/amd64 and darw
 | OpenMage (Magento 1 LTS) on a deployed site | Its release in `app/Mage.php` (`getOpenMageVersionInfo()`), or `openmage/magento-lts` in `composer.lock` or `vendor/composer/installed.json` when a project requires it | Yes: OSV's Packagist records and Stackurity's [curated records](#advisories-osv-does-not-tie-to-a-package-yet) for `openmage/magento-lts`. Magento 1 itself is not identified | |
 | SPIP on a deployed site | Its release in `ecrire/inc_version.php` (`$spip_version_branche`; SPIP 5's `ecrire/src/SpipVersion.php`), or `spip/ecrire` in `composer.lock` or `vendor/composer/installed.json`, which SPIP 4.4's release archive ships | Yes: Stackurity's [curated records](#advisories-osv-does-not-tie-to-a-package-yet) for `spip/spip` and `spip/ecrire` (OSV has no SPIP records). SPIP plugins are not identified | |
 | Java web applications deployed in Tomcat or Jetty (an unpacked directory with `WEB-INF`, or a `.war` file), see [Java web applications](#java-web-applications) | The JARs in `WEB-INF/lib` through the [Java stack pack](packs.md); Apache Roller's release from its `roller-version.properties`; GeoServer's from its `gs-main` JAR | Libraries: OSV (Maven), with the Java pack; without it the JARs are an `unsupported` coverage gap. Apache Roller and GeoServer: by release against NVD (`nvd:java-apps`). Other applications: their libraries only | OSV (Maven); NVD |
-| Packages from a vendor's own repository (MongoDB, Docker, Elastic, Grafana, PGDG, NodeSource, Redis, nginx.org, MariaDB, MySQL, HashiCorp, Kubernetes and others, see [below](#packages-from-vendor-repositories)) | dpkg, rpm | The curated [vendor builds](#vendor-builds) (nginx, Node.js, PostgreSQL, PHP, MongoDB, Redis, MariaDB, MySQL, Elasticsearch, Vault, Consul, Nomad, Terraform, Docker Engine, containerd): by upstream version against NVD. Others: evaluation gap. Lifecycle with upstream dates | NVD; endoflife.date |
+| Packages from a vendor's own repository (MongoDB, Docker, Elastic, Grafana, PGDG, NodeSource, Redis, nginx.org, MariaDB, MySQL, HashiCorp, Kubernetes and others, see [below](#packages-from-vendor-repositories)) | dpkg, rpm | The curated [vendor builds](#vendor-builds) (nginx, Node.js, PostgreSQL, PHP, MongoDB, Redis, MariaDB, MySQL, Elasticsearch, Vault, Consul, Nomad, Terraform, Docker Engine, containerd and others): by upstream version against NVD; the Acronis Backup plugin for cPanel & WHM by build against Stackurity's curated records. Others: evaluation gap. Lifecycle with upstream dates | NVD; endoflife.date |
 
 The same rules apply to container images scanned through the bundled Syft and to imported SBOMs: the purl's `distro` qualifier selects the source.
 
@@ -280,6 +280,7 @@ upstream version against the upstream product's NVD records (feed
 | Plex Media Server (repo.plex.tv; also the plexinc/pms-docker and linuxserver/plex images) | `plexmediaserver` | `plex:media_server` |
 | ONLYOFFICE Workspace, Community Server (download.onlyoffice.com; also the onlyoffice/communityserver image) | `onlyoffice-communityserver` | `onlyoffice:onlyoffice` (sw_edition `community_server`) |
 | Grafana (apt.grafana.com, rpm.grafana.com) | `grafana`, `grafana-enterprise` | `grafana:grafana` (not the `enterprise` sw_edition); security builds (`12.0.0-01`, upstream `12.0.0+security-01`) stay `unsupported` |
+| Acronis Backup plugin for cPanel & WHM (dl.acronis.com/u/ci/cpanel) | `acronis-backup-cpanel` | None: Stackurity's curated records of the plugin's 2026 CVEs, by build (below) |
 
 - A product installed as several packages at one version (`php8.3-common` and
   `php8.3-fpm`) is reported once, on its first listed package; the others'
@@ -294,6 +295,16 @@ upstream version against the upstream product's NVD records (feed
   "Update nginx to 1.26.3" per host and line.
 - The distribution's own builds of the same names are unchanged: their
   distribution advisories apply.
+- The Acronis Backup plugin for cPanel & WHM is matched by its build number
+  (rpm `1.9.3-1040.el7` and deb `1.9.3.1040` are build 1040), because Acronis
+  numbers builds in one sequence across release lines and bounds each fix by
+  build: the Current channel's 1.9.4 build 1022 is older than the 1.9.3 HF5
+  fix, build 1039. NVD records the plugin by release and hotfix, which cannot
+  be compared with a build, so its records are not read; Stackurity's curated
+  records cover CVE-2026-87886, CVE-2026-87887 and the six December 2026 CVEs
+  (CVE-2026-152070 and CVE-2026-152079 are in CISA's KEV catalogue). Older
+  CVEs, fixed before build 978, are not matched. No distribution ships a
+  package of that name, so every installed one is read as Acronis's build.
 
 #### nginx.org's packages in Alpine images
 

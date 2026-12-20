@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026-12-17.1",
+  "version": "2026-12-20.1",
   "description": "Stackurity's curated catalogue of vendor builds of Linux packages matched against the upstream product's NVD records. Each product's CPEs were checked against NVD's CVE API (virtualMatchString) on the verified date: CVE counts, editions (sw_edition) and platforms named. Package names and version forms were checked against the vendors' repository indexes. Vendor builds not listed stay coverage gaps, never clean.",
   "products": [
     {
@@ -327,6 +327,30 @@
       ],
       "verified": "2026-12-17",
       "note": "Grafana Labs ships Grafana as its own grafana and grafana-enterprise packages (apt.grafana.com, rpm.grafana.com); Debian and Ubuntu have none, so no distribution's advisories describe them (the overlay already names them vendor-only). Both packages carry the open-source code, so both are matched against NVD's grafana:grafana records with sw_edition * or - (89 of 104 CVEs on 2026-12-17; 15 are Enterprise-only). Plain releases are 12.0.0 (deb) and 12.0.0-1 (rpm); 2016-2017 debs carry a build timestamp (4.1.2-1486989747). CVE-2025-4123 (client path traversal and open redirect to cross-site scripting, full-read SSRF with the Image Renderer plugin; CISA KEV since 16 December 2026) affects releases before 10.4.18, 11.2.0 to 11.2.9, 11.3.0 to 11.3.6, 11.4.0 to 11.4.4, 11.5.0 to 11.5.4, 11.6.0 to 11.6.1 and 12.0.0 itself; the fixes are the +security-01 builds of those releases and every later release."
+    },
+    {
+      "id": "acronis-backup-cpanel",
+      "label": "Acronis Backup plugin for cPanel & WHM build",
+      "packages": ["^rpm/acronis-backup-cpanel$", "^deb/acronis-backup-cpanel$"],
+      "version": "^(?:\\d+:)?\\d+\\.\\d+\\.\\d+[.-](\\d+)(?:\\.el\\d+)?$",
+      "cpes": [],
+      "curated_only": true,
+      "vendor_only": "Acronis's repository (dl.acronis.com/u/ci/cpanel)",
+      "coverage_note": "Acronis fixes the plugin by build number, one sequence across its release lines (1.9.4 build 1022 of the Current channel is older than 1.9.3 build 1039), so the build is matched, against Stackurity's curated records of the plugin's 2026 CVEs; older CVEs (fixed before build 978, 1.9.3 of March 2026) and the Acronis protection agent itself are not matched",
+      "update": "Update it from Acronis's repository: yum update acronis-backup-cpanel (sudo apt update && sudo apt upgrade acronis-backup-cpanel on Ubuntu). The Current (early access) channel has no fixed build yet: switch the repository to the stable channel.",
+      "sources": [
+        "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html",
+        "https://www.acronis.com/en/support/documentation/WHMCPanel/updating-plugin.html",
+        "https://www.acronis.com/en/support/documentation/WHMCPanel/installing-plugin.html",
+        "https://download.acronis.com/ci/cpanel/stable/install_acronis_cpanel.sh",
+        "https://dl.acronis.com/u/ci/cpanel/stable/deb/Packages",
+        "https://dl.acronis.com/u/ci/cpanel/stable/rpm/repodata/repomd.xml",
+        "https://dl.acronis.com/u/ci/cpanel/current/deb/Packages",
+        "https://dl.acronis.com/u/ci/cpanel/current/rpm/repodata/repomd.xml",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-87887"
+      ],
+      "verified": "2026-12-20",
+      "note": "Acronis ships the plugin only as acronis-backup-cpanel from its own repository, which its install script registers (rpm: /etc/yum.repos.d/acronis-backup-cpanel.repo; deb: /etc/apt/sources.list.d/acronis-backup-cpanel.list, Ubuntu only); no distribution has a package of that name. On 2026-12-20 the stable channel had rpm 1.9.3-1040.el7 and deb 1.9.3.1040, the current channel rpm 1.9.4-1022.el7 and deb 1.9.4.1022. The release notes number builds in one sequence: 978 (1.9.3), 982 (HF1), 998 (HF2), 1021 (HF3, 11 Sep), 1022 (1.9.4, Current channel, 11 Sep), 1031 (HF4, 30 Nov), 1039 (HF5, 11 Dec). Acronis bounds each fix by build (CVE-2026-152070: before build 1.9.3.1039) and CVE-2026-87887 names 1.9.4 as affected, while NVD's configurations use cpe:2.3:a:acronis:acronis_backup with sw_edition cpanel, versions 1.9.3 and 1.9.4 and hotfix updates, which cannot be compared with a build. So no CPE is read; the curated records name the build boundaries."
     },
     {
       "id": "tomcat",
