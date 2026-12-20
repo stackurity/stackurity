@@ -1601,7 +1601,7 @@
           "help": "/help/container-images"
         }
       ],
-      "min_version": "0.20.65"
+      "min_version": "0.20.66"
     },
     {
       "id": "php-mod-php-cve-2026-151113",
@@ -1648,7 +1648,53 @@
           "help": "/help/container-images"
         }
       ],
-      "min_version": "0.20.65"
+      "min_version": "0.20.66"
+    },
+    {
+      "id": "acronis-cpanel-plugin-cve-2026-152070",
+      "revision": 1,
+      "name": "Acronis Backup plugin for cPanel & WHM privilege escalation (CVE-2026-152070, CVE-2026-152079)",
+      "short_name": "Acronis cPanel plugin CVE-2026-152070",
+      "aliases": [
+        "cve-2026-152070",
+        "cve-2026-152079",
+        "cve-2026-87887",
+        "cve-2026-87886",
+        "acronis backup cpanel",
+        "acronis-backup-cpanel",
+        "acronis cpanel plugin",
+        "acronis whm"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "high",
+      "summary": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 lets a local user on the server, such as a cPanel account holder, escalate privileges through improper authorization in its system log collection (CVE-2026-152070) or through OS command injection (CVE-2026-152079), both CVSS 8.8. CISA added both to its Known Exploited Vulnerabilities catalogue on 18 December 2026 (due 1 January 2027). The same plugin had two earlier exploited flaws: CVE-2026-87887 (information disclosure to unauthenticated attackers before build 1031, KEV 3 December 2026) and CVE-2026-87886 (privilege escalation before build 1021, KEV 16 September 2026). Acronis fixed the December flaws in 1.9.3 HF5, build 1039 (11 December 2026); its stable repository now has build 1040. The Current (early access) channel's 1.9.4 is build 1022 and is affected, with no fix there yet. Update with yum update acronis-backup-cpanel (or apt upgrade on Ubuntu) from the stable channel. Stackurity reads the acronis-backup-cpanel package and matches its build against these CVEs and four other December 2026 CVEs of the plugin.",
+      "first_seen": "2026-12-18",
+      "published_at": "2026-12-20",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/18/cisa-adds-10-known-exploited-vulnerabilities-catalog",
+        "https://security-advisory.acronis.com/advisories/SEC-12765",
+        "https://security-advisory.acronis.com/advisories/SEC-12778",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-152070",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-152079",
+        "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-152070",
+          "CVE-2026-152079",
+          "CVE-2026-87887",
+          "CVE-2026-87886"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server reads the acronis-backup-cpanel package (rpm or deb from Acronis's repository) and matches its build number against Stackurity's records of the plugin's CVEs; the Acronis protection agent itself is not matched by this check",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.66"
     }
   ]
 }

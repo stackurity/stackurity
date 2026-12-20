@@ -525,5 +525,429 @@
       {"type": "ADVISORY", "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases"},
       {"type": "WEB", "url": "https://www.cve.org/CVERecord?id=CVE-2026-143948"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152070",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152070"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: local privilege escalation through improper authorization in system log collection",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 does not check authorization in its system log collection, so a local user can escalate privileges (CVSS 8.8 from Acronis). CISA added it to the Known Exploited Vulnerabilities catalogue on 18 Dec 2026 (due 1 Jan 2027). Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12765"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152070"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.cisa.gov/news-events/alerts/2026/12/18/cisa-adds-10-known-exploited-vulnerabilities-catalog"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152079",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152079"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: local privilege escalation through OS command injection",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 lets a local user inject operating system commands and escalate privileges (CVSS 8.8 from Acronis). CISA added it to the Known Exploited Vulnerabilities catalogue on 18 Dec 2026 (due 1 Jan 2027). Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12778"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152079"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.cisa.gov/news-events/alerts/2026/12/18/cisa-adds-10-known-exploited-vulnerabilities-catalog"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152072",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152072"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: sensitive information disclosure through insecure folder permissions",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 creates folders with insecure permissions, disclosing sensitive information to local users (CVSS 8.8 from Acronis). No exploitation is reported. Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12787"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152072"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152074",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152074"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: local privilege escalation through improper symbolic link handling",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 follows symbolic links unsafely, letting a local user escalate privileges (CVSS 8.8 from Acronis). No exploitation is reported. Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12738"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152074"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152075",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152075"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: sensitive information disclosure through improper authorization in operation results",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 does not check authorization on operation results, so an authenticated user can read sensitive information (CVSS 6.5 from Acronis). No exploitation is reported. Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12783"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152075"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-152078",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-152078"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: arbitrary file modification through improper symbolic link handling",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1039 follows symbolic links unsafely, letting a local user modify arbitrary files (CVSS 8.8 from Acronis). No exploitation is reported. Fixed in build 1039 (1.9.3 HF5, 11 Dec 2026); the stable channel has build 1040, while the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1039"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12785"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152078"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-87887",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-87887"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: sensitive information disclosure through improper authorization",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1031 (1.9.3 HF4, 30 Nov 2026), and version 1.9.4, disclose sensitive information to an unauthenticated remote attacker through improper authorization (CVSS 7.5 from Acronis). CISA added it to the Known Exploited Vulnerabilities catalogue on 3 Dec 2026. Acronis names 1.9.4 (build 1022) as affected and says its users can go back to 1.9.3. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1031"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12645"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-87887"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-87887"
+      }
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-87886",
+    "published": "2026-12-20T00:00:00Z",
+    "modified": "2026-12-20T00:00:00Z",
+    "aliases": [
+      "CVE-2026-87886"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: local privilege escalation through insecure file permissions",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1021 (1.9.3 HF3, 11 Sep 2026) installs files with insecure permissions, letting a local user escalate privileges (CVSS 7.8 from Acronis). CISA added it to the Known Exploited Vulnerabilities catalogue on 16 Sep 2026. NVD does not list 1.9.4, whose build 1022 shipped the same day as the fix. The plugin's builds are numbered in one sequence across its release lines (1.9.4 build 1022 of the Current update channel is older than build 1039), so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1021"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-10986"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-87886"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-87886"
+      }
+    ]
   }
 ]

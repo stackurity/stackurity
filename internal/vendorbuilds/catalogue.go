@@ -79,6 +79,18 @@ type Product struct {
 	// ("cpe:2.3:a:<vendor>:<product>", optionally with further fields that
 	// must match, such as a sw_edition).
 	CPEs []string `json:"cpes"`
+	// CuratedOnly marks a product whose advisories are only Stackurity's
+	// curated records (internal/intel/curated), never NVD's: its vendor
+	// numbers releases in a way NVD's CPE versions cannot be compared with
+	// (the Acronis Backup plugin for cPanel & WHM is fixed "before build
+	// 1039", one build sequence across its 1.9.3 and 1.9.4 lines, while
+	// NVD records 1.9.3 with hotfix updates). It lists no CPEs.
+	CuratedOnly bool `json:"curated_only,omitempty"`
+	// VendorOnly names the vendor's repository for a product no
+	// distribution ships a package of, so every installed package of it is
+	// that vendor's build (the lifecycle overlay's vendor_only, for a
+	// product endoflife.date does not track).
+	VendorOnly string `json:"vendor_only,omitempty"`
 	// CoverageNote is shown on every evaluated row of the product: what the
 	// source is known not to cover.
 	CoverageNote string `json:"coverage_note,omitempty"`
@@ -156,8 +168,16 @@ func Parse(b []byte) (*Catalogue, error) {
 		if c.byID[p.ID] != nil {
 			return nil, fmt.Errorf("vendor build catalogue: %s is listed twice", p.ID)
 		}
-		if p.Label == "" || len(p.CPEs) == 0 || len(p.Sources) == 0 {
-			return nil, fail(errors.New("needs a label, CPEs and sources"))
+		if p.Label == "" || len(p.Sources) == 0 {
+			return nil, fail(errors.New("needs a label and sources"))
+		}
+		switch {
+		case p.CuratedOnly && len(p.CPEs) > 0:
+			return nil, fail(errors.New("a curated_only product lists no CPEs: NVD's records are not read for it"))
+		case p.CuratedOnly && (p.Runtime != "" || len(p.Packages) == 0):
+			return nil, fail(errors.New("a curated_only product is read from its packages only"))
+		case !p.CuratedOnly && len(p.CPEs) == 0:
+			return nil, fail(errors.New("needs CPEs (or curated_only)"))
 		}
 		// A product its vendor ships no packages of (Apache Tomcat, a
 		// tarball) is listed for its runtime alone.
@@ -330,7 +350,8 @@ func (p *Product) DisplayLabel() string { return p.Label }
 // unique across feeds.
 func (p *Product) AdvisoryPrefix() string { return "NVD-vendor-" + p.ID + "-" }
 
-// CPEList is the CPE products read from NVD.
+// CPEList is the CPE products read from NVD: none for a curated_only
+// product, whose advisories are Stackurity's curated records alone.
 func (p *Product) CPEList() []string { return p.CPEs }
 
 // OwnsCPE reports whether a CPE match string names one of the product's
