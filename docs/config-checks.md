@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens and Git credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens, Git credentials and npm, PyPI and Docker registry credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -235,6 +235,22 @@ Either is **high** when the file can be read by its group or by other users. On 
 To fix one, run `gh auth logout --hostname github.com` as that account (or delete the line from `.git-credentials`) and revoke the token on GitHub. A server that must pull a repository can use a read-only deploy key or a fine-grained token limited to that repository. If the token is meant to be there, dismiss the finding with a note.
 
 These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
+
+### Package registry credentials stored in plain text
+
+A registry credential kept in a file on a server lets whoever reads that file, or runs code as its account, publish a new version of every package the token's owner maintains, or push an image over the one servers deploy, until it is revoked: the next step after a stolen GitHub token.
+
+| Severity | Rule | When |
+|---|---|---|
+| medium | `npm-token-plaintext` | `~/.npmrc` has an `_authToken`, `_auth` or `_password` with a value, scoped to a registry (`//registry.npmjs.org/:_authToken=…`) or for the default one. One finding per registry. |
+| medium | `pypi-token-plaintext` | A repository section of `~/.pypirc` (`[pypi]`, `[testpypi]` or one with a `repository` URL) has a `password`, which is what twine uploads with. One finding per section. |
+| medium | `docker-registry-auth-plaintext` | An entry under `auths` in `~/.docker/config.json` has an `auth`, `identitytoken` or `password`: `docker login` stores the credentials there, base64-encoded, when no credential helper (`credsStore`, `credHelpers`) keeps them. One finding per registry. |
+
+Each is **high** when the file can be read by its group or by other users. A value that names an environment variable (`${NPM_TOKEN}`, `%PYPI_TOKEN%`) is not stored in the file and is not reported. The agent reads the three files in the home directory of root and of every user who can log in, and reports the registry and the account, never the credential; it does not ask the registry whether the credential still works. A credential committed to a repository or left in a web directory is a [leaked key](leaked-keys.md).
+
+To fix one, log out as that account (`npm logout --registry …`, `docker logout <registry>`, or delete the `password` line from `.pypirc`) and revoke the token at the registry. A server that only installs or pulls can use a read-only token passed as an environment variable or kept by a credential helper; a release job can use trusted publishing (OIDC). If the credential is meant to be there, dismiss the finding with a note.
+
+These findings also use the GitHub Actions and tokens category (`ci`).
 
 ## Second check
 
