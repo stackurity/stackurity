@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens and Git credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -220,6 +220,21 @@ In December 2026 attackers put a notice on the notification feeds of eight Exten
 To fix one, treat the site as compromised: delete the must-use plugin and the fake plugin, list administrators (`wp user list --role=administrator`, which the deleted file no longer hides) and remove those nobody on your team created, rotate every administrator's password, log out all sessions, and update the ExtendThemes plugins. If a plugin with that name is yours, dismiss the finding with a note.
 
 These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
+
+### GitHub tokens stored in plain text
+
+A GitHub token kept in a file on a server lets whoever reads that file, or runs code as its account, read private repositories and push code, tags and workflows as the token's owner until it is revoked. In December 2026 1Password reported that an attacker used a GitHub token taken from a developer's Linux machine to copy private repositories and release an unreviewed commit ([The Hacker News](https://thehackernews.com/2026/12/1password-hack-began-with-fake-job.html)).
+
+| Severity | Rule | When |
+|---|---|---|
+| medium | `gh-cli-token-plaintext` | `~/.config/gh/hosts.yml` has an `oauth_token` for a host, at the host's level or under one of its `users`. The GitHub CLI writes it there when no system keyring is available, which is usual on servers, or with `gh auth login --insecure-storage`. One finding per host and login. |
+| medium | `git-credentials-plaintext` | A line of `~/.git-credentials` (Git's `store` credential helper) is a URL with a password or token, `https://user:token@host`, or a token as the user name. One finding per host and user name. |
+
+Either is **high** when the file can be read by its group or by other users. On a server the agent reads both files in the home directory of root and of every user who can log in. It reports the host, the login and the account, never the token, and does not ask GitHub whether the token still works. Container images and repositories are not checked for these; a token committed to a repository is a [leaked key](leaked-keys.md).
+
+To fix one, run `gh auth logout --hostname github.com` as that account (or delete the line from `.git-credentials`) and revoke the token on GitHub. A server that must pull a repository can use a read-only deploy key or a fine-grained token limited to that repository. If the token is meant to be there, dismiss the finding with a note.
+
+These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
 
 ## Second check
 
