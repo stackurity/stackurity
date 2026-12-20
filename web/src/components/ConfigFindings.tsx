@@ -38,7 +38,7 @@ import {
 export const CATEGORY_LABEL: Record<ConfigCategory, string> = {
   agent_hook: "AI agent hooks",
   ssh: "SSH access",
-  ci: "GitHub Actions",
+  ci: "GitHub Actions and tokens",
   attack_tool: "Attack tools",
   kernel: "Kernel modules",
 };

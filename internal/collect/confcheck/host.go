@@ -16,8 +16,9 @@ import (
 // hidden code (pythonstartup.go), and kernel modules that turn
 // local code into root (kernel.go), Shirudo micropatches that are
 // archived but not loaded (shirudo.go), and the backdoor the poisoned
-// ExtendThemes WordPress notices install (wpfeedbackdoor.go). Nothing is
-// run; files are only read.
+// ExtendThemes WordPress notices install (wpfeedbackdoor.go), and GitHub
+// CLI tokens and Git credentials kept in plain text in each account's
+// home (gitcreds.go). Nothing is run; files are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
 	accounts := h.accounts()
@@ -34,6 +35,9 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.wpFeedBackdoor(appDirs)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.plaintextGitTokens(accounts)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.kernelModules()...)
