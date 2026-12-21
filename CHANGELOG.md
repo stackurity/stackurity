@@ -6,6 +6,16 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.67
+
+### Security
+
+- **The Acronis Backup plugin for cPanel & WHM is matched for CVE-2026-155513.** This local privilege escalation (missing authorization, CVSS 8.8, published 20 Dec 2026) is fixed only in build 1040, so a server already updated to build 1039 for the exploited CVE-2026-152070 and CVE-2026-152079 is still affected; until now it was reported as clean. A curated record matches the plugin's `acronis-backup-cpanel` package by build. See [Compatibility](docs/compatibility.md).
+
+### Added
+
+- **npm, PyPI and Docker registry credentials stored in plain text on servers are flagged.** A publish token on a server lets whoever takes it release a package or push an image in its owner's name: the step after the stolen GitHub tokens of December 2026. The agent now reads `~/.npmrc`, `~/.pypirc` and `~/.docker/config.json` in the home of root and of every account that can log in, and three new risky settings, `npm-token-plaintext`, `pypi-token-plaintext` and `docker-registry-auth-plaintext` (medium; high when other users can read the file), report the registry and the account, never the credential. Values taken from an environment variable and Docker credentials kept by a credential helper are not reported. The second check confirms the credential was still stored at the last scan. See [Risky settings](docs/config-checks.md#package-registry-credentials-stored-in-plain-text).
+
 ## 0.20.66
 
 ### Security
