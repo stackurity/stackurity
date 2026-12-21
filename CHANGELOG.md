@@ -6,6 +6,12 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.68
+
+### Added
+
+- **Cargo, RubyGems and Composer credentials stored in plain text on servers are flagged.** Next to the npm, PyPI and Docker checks, the agent now reads `~/.cargo/credentials.toml`, `~/.gem/credentials` and Composer's global `auth.json` in the home of root and of every account that can log in. Three new risky settings, `cargo-token-plaintext`, `rubygems-key-plaintext` and `composer-auth-plaintext` (medium; high when other users can read the file), report the registry or host and the account, never the credential, at most 20 per file. Composer's `auth.json` is often written on PHP servers to install private packages and holds GitHub, GitLab and Packagist credentials. The second check confirms the credential was still stored at the last scan. See [Risky settings](docs/config-checks.md#cargo-rubygems-and-composer-credentials-stored-in-plain-text).
+
 ## 0.20.67
 
 ### Security
