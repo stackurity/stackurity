@@ -1047,10 +1047,29 @@ func TestAssistantReadsPlanOptions(t *testing.T) {
 			if who == "bound to Alpha" && name == "evidence_pack" {
 				args["project_id"] = float64(o.id("alpha-project"))
 			}
-			text, _ := callMCPTool(t, e, token, name, args)
-			if strings.Contains(text, "account settings") || strings.Contains(text, "403") {
+			text, isErr := callMCPTool(t, e, token, name, args)
+			if planOptionsRefused(text, isErr) {
 				t.Errorf("%s: %s refused: %s", who, name, text)
 			}
 		}
+	}
+}
+
+// planOptionsRefused reports whether a tool answer is the refusal
+// TestAssistantReadsPlanOptions guards against. It goes by the MCP error
+// flag, not by "403" appearing in the text: evidence_pack's answer holds a
+// download URL on the test server's random port, and a port such as 40325
+// failed the test on main (20 Dec 2026, CI run 50601998904).
+func planOptionsRefused(text string, isErr bool) bool {
+	return isErr || strings.Contains(text, "account settings")
+}
+
+func TestPlanOptionsRefusedIgnoresPort(t *testing.T) {
+	ok := `{"download_url": "http://127.0.0.1:40325/api/v1/reports/evidence-pack?format=pdf&project_id=1", "format": "pdf"}`
+	if planOptionsRefused(ok, false) {
+		t.Errorf("an answer whose URL has port 40325 counted as a refusal")
+	}
+	if !planOptionsRefused("API error 403: an assistant cannot change account settings", true) {
+		t.Errorf("a refusal was not recognised")
 	}
 }
