@@ -445,6 +445,11 @@ func TestCuratedVendorBuildsMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-152074", "acronis-backup-cpanel", "1038", true, "1039"},
 		{"STACKURITY-CVE-2026-152075", "acronis-backup-cpanel", "1038", true, "1039"},
 		{"STACKURITY-CVE-2026-152078", "acronis-backup-cpanel", "1038", true, "1039"},
+		// CVE-2026-155513 is fixed only in build 1040: the 1039 fix of the
+		// other December CVEs is still affected.
+		{"STACKURITY-CVE-2026-155513", "acronis-backup-cpanel", "1039", true, "1040"},
+		{"STACKURITY-CVE-2026-155513", "acronis-backup-cpanel", "1022", true, "1040"},
+		{"STACKURITY-CVE-2026-155513", "acronis-backup-cpanel", "1040", false, ""},
 		{"STACKURITY-CVE-2026-87887", "acronis-backup-cpanel", "1022", true, "1031"},
 		{"STACKURITY-CVE-2026-87887", "acronis-backup-cpanel", "1031", false, ""},
 		{"STACKURITY-CVE-2026-87886", "acronis-backup-cpanel", "998", true, "1021"},
@@ -500,7 +505,7 @@ func TestCuratedVendorBuildsSelected(t *testing.T) {
 	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("php")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-151113", "STACKURITY-CVE-2026-150630"}) {
 		t.Errorf("PHP installed: %v", got)
 	}
-	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("acronis-backup-cpanel")})); len(got) != 8 || !slices.Contains(got, "STACKURITY-CVE-2026-152070") || !slices.Contains(got, "STACKURITY-CVE-2026-87886") {
+	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("acronis-backup-cpanel")})); len(got) != 9 || !slices.Contains(got, "STACKURITY-CVE-2026-152070") || !slices.Contains(got, "STACKURITY-CVE-2026-155513") || !slices.Contains(got, "STACKURITY-CVE-2026-87886") {
 		t.Errorf("Acronis cPanel plugin installed: %v", got)
 	}
 	if got := curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nginx")}); len(got) != 0 {
