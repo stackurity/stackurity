@@ -33,7 +33,14 @@ const (
 	ruleCargoToken            = "cargo-token-plaintext"
 	ruleRubyGemsKey           = "rubygems-key-plaintext"
 	ruleComposerAuth          = "composer-auth-plaintext"
+	ruleSSHLegacyAlgos        = "ssh-legacy-algorithms"
+	ruleSSHNoPQKex            = "ssh-kex-no-post-quantum"
 )
+
+// sshAlgoKeywords are the sshd settings the SSH algorithm rules quote.
+var sshAlgoKeywords = map[string]bool{"ciphers": true, "kexalgorithms": true, "macs": true, "hostkeyalgorithms": true,
+	"pubkeyacceptedalgorithms": true, "pubkeyacceptedkeytypes": true, "casignaturealgorithms": true,
+	"hostbasedacceptedalgorithms": true}
 
 // workflowFile is a file GitHub Actions runs: directly in
 // .github/workflows at the repository's root, .yml or .yaml.
@@ -148,6 +155,17 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return lfp("sshd reads only files ending .conf from sshd_config.d, so " + path.Base(in.Path) + " is not used.")
 		}
 		return confirmed("PermitRootLogin yes is still set in " + lineOf(in) + ".")
+	case ruleSSHLegacyAlgos, ruleSSHNoPQKex:
+		key, _, _ := strings.Cut(strings.TrimSpace(in.Subject), " ")
+		switch {
+		case commentedOut(in.Subject):
+			return lfp("The setting is commented out, so sshd does not use it.")
+		case !sshAlgoKeywords[strings.ToLower(key)]:
+			return couldNot("The stored setting " + quote(in.Subject) + " is not an sshd algorithm list.")
+		case sshdIgnores(in.Path):
+			return lfp("sshd reads only files ending .conf from sshd_config.d, so " + path.Base(in.Path) + " is not used.")
+		}
+		return confirmed(in.Subject + " was still set in " + lineOf(in) + " at the last scan.")
 	case rulePythonStartupHook:
 		if !strings.HasPrefix(in.Subject, "import ") && !strings.HasPrefix(in.Subject, "import\t") {
 			return lfp("Python runs only .pth lines that start with \"import\", and the stored line does not.")
