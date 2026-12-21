@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens, Git credentials and npm, PyPI and Docker registry credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -249,6 +249,22 @@ A registry credential kept in a file on a server lets whoever reads that file, o
 Each is **high** when the file can be read by its group or by other users. A value that names an environment variable (`${NPM_TOKEN}`, `%PYPI_TOKEN%`) is not stored in the file and is not reported. The agent reads the three files in the home directory of root and of every user who can log in, and reports the registry and the account, never the credential; it does not ask the registry whether the credential still works. A credential committed to a repository or left in a web directory is a [leaked key](leaked-keys.md).
 
 To fix one, log out as that account (`npm logout --registry …`, `docker logout <registry>`, or delete the `password` line from `.pypirc`) and revoke the token at the registry. A server that only installs or pulls can use a read-only token passed as an environment variable or kept by a credential helper; a release job can use trusted publishing (OIDC). If the credential is meant to be there, dismiss the finding with a note.
+
+These findings also use the GitHub Actions and tokens category (`ci`).
+
+### Cargo, RubyGems and Composer credentials stored in plain text
+
+The Rust, Ruby and PHP package managers keep their publish and private-repository credentials in the same way, and a token there gives the same reach: publish or yank a crate or gem, or read the private packages and repositories a PHP site installs from.
+
+| Severity | Rule | When |
+|---|---|---|
+| medium | `cargo-token-plaintext` | `~/.cargo/credentials.toml` (or the older `~/.cargo/credentials`) has a `token` or `secret-key` under `[registry]` (crates.io) or `[registries.<name>]`. One finding per registry. |
+| medium | `rubygems-key-plaintext` | `~/.gem/credentials` has `:rubygems_api_key` or another named key (rubygems.org), or a key for a gem server URL. One finding per host. |
+| medium | `composer-auth-plaintext` | Composer's global `auth.json` (`~/.config/composer/auth.json` or `~/.composer/auth.json`) has an `http-basic` password, or a `github-oauth`, `gitlab-token`, `gitlab-oauth`, `bitbucket-oauth`, `bearer` or `forgejo-token` credential. One finding per kind and host. |
+
+Each is **high** when the file can be read by its group or by other users. The agent reads these files in the home directory of root and of every user who can log in, reports at most 20 entries per file, and reports the registry or host and the account, never the credential; it does not ask the registry whether the credential still works. A project's own `auth.json` committed to a repository is a [leaked key](leaked-keys.md).
+
+To fix one, log out as that account (`cargo logout`, `gem signout`, `composer config --global --unset <kind>.<host>`) and revoke the credential at the registry. A release job can use trusted publishing (crates.io, RubyGems) or a token passed in the environment (`CARGO_REGISTRY_TOKEN`, `GEM_HOST_API_KEY`, `COMPOSER_AUTH`). If the credential is meant to be there, dismiss the finding with a note.
 
 These findings also use the GitHub Actions and tokens category (`ci`).
 

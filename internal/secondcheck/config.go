@@ -30,6 +30,9 @@ const (
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
+	ruleCargoToken            = "cargo-token-plaintext"
+	ruleRubyGemsKey           = "rubygems-key-plaintext"
+	ruleComposerAuth          = "composer-auth-plaintext"
 )
 
 // workflowFile is a file GitHub Actions runs: directly in
@@ -150,7 +153,8 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return lfp("Python runs only .pth lines that start with \"import\", and the stored line does not.")
 		}
 		return confirmed("The line in " + lineOf(in) + " still runs at every Python start and decodes, downloads or runs code.")
-	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig:
+	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
+		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {
 			return couldNot("Nothing was stored to say which server account and login the token belongs to.")
 		}

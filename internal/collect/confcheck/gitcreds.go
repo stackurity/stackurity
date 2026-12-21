@@ -56,7 +56,8 @@ type ghHost struct {
 }
 
 // plaintextGitTokens reports gh tokens and stored Git credentials in the
-// accounts' homes, and package registry credentials (registrytokens.go).
+// accounts' homes, and package registry credentials (registrytokens.go,
+// langtokens.go).
 func (h *hostFS) plaintextGitTokens(accounts []account) []model.ConfigFinding {
 	var out []model.ConfigFinding
 	for _, a := range accounts {
@@ -64,6 +65,7 @@ func (h *hostFS) plaintextGitTokens(accounts []account) []model.ConfigFinding {
 		out = append(out, h.gitCredentials(a)...)
 	}
 	out = append(out, h.registryTokens(accounts)...)
+	out = append(out, h.langRegistryTokens(accounts)...)
 	return out
 }
 
