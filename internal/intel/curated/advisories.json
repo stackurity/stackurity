@@ -841,6 +841,57 @@
     ]
   },
   {
+    "id": "STACKURITY-CVE-2026-155513",
+    "published": "2026-12-21T00:00:00Z",
+    "modified": "2026-12-21T00:00:00Z",
+    "aliases": [
+      "CVE-2026-155513"
+    ],
+    "summary": "Acronis Backup plugin for cPanel & WHM: local privilege escalation through missing authorization (fixed in build 1040)",
+    "details": "The Acronis Backup plugin for cPanel & WHM (Linux) before build 1.9.3.1040 is missing an authorization check, so a local user can escalate privileges (CWE-862, CVSS 8.8 from Acronis). Published 20 Dec 2026. Unlike the December 2026 CVEs fixed in build 1039 (1.9.3 HF5), this one is fixed only in build 1040, which the stable channel now has; a server already updated to build 1039 is still affected, and the Current (early access) channel's 1.9.4 build 1022 is affected and has no fix. No exploitation is reported and it is not in CISA's KEV catalogue. The plugin's builds are numbered in one sequence across its release lines, so the build number is matched. Curated by Stackurity because NVD records the plugin by release and hotfix (cpe acronis_backup, sw_edition cpanel), which cannot be compared with the build an installed package carries.",
+    "severity": [
+      {
+        "type": "CVSS_V3",
+        "score": "CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"
+      }
+    ],
+    "affected": [
+      {
+        "package": {
+          "ecosystem": "Vendor builds:acronis-backup-cpanel",
+          "name": "acronis-backup-cpanel"
+        },
+        "ranges": [
+          {
+            "type": "ECOSYSTEM",
+            "events": [
+              {
+                "introduced": "0"
+              },
+              {
+                "fixed": "1040"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "references": [
+      {
+        "type": "ADVISORY",
+        "url": "https://security-advisory.acronis.com/advisories/SEC-12799"
+      },
+      {
+        "type": "WEB",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-155513"
+      },
+      {
+        "type": "WEB",
+        "url": "https://www.acronis.com/en/support/documentation/WHMCPanel/release-notes.html"
+      }
+    ]
+  },
+  {
     "id": "STACKURITY-CVE-2026-87887",
     "published": "2026-12-20T00:00:00Z",
     "modified": "2026-12-20T00:00:00Z",

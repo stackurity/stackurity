@@ -301,8 +301,9 @@ upstream version against the upstream product's NVD records (feed
   build: the Current channel's 1.9.4 build 1022 is older than the 1.9.3 HF5
   fix, build 1039. NVD records the plugin by release and hotfix, which cannot
   be compared with a build, so its records are not read; Stackurity's curated
-  records cover CVE-2026-87886, CVE-2026-87887 and the six December 2026 CVEs
-  (CVE-2026-152070 and CVE-2026-152079 are in CISA's KEV catalogue). Older
+  records cover CVE-2026-87886, CVE-2026-87887, the six December 2026 CVEs
+  fixed in build 1039 (CVE-2026-152070 and CVE-2026-152079 are in CISA's KEV
+  catalogue) and CVE-2026-155513, which is fixed only in build 1040. Older
   CVEs, fixed before build 978, are not matched. No distribution ships a
   package of that name, so every installed one is read as Acronis's build.
 
