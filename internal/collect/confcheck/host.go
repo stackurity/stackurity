@@ -12,7 +12,8 @@ import (
 // host): AI coding-agent hooks and MCP start commands in each login
 // account's home, the projects directly under it and appDirs (host paths of
 // the applications the agent reports), and SSH access for root and for CI
-// keys, known attack tools (attacktools.go), Python startup hooks that run
+// keys, weak SSH keys and algorithms (sshcrypto.go), known attack tools
+// (attacktools.go), Python startup hooks that run
 // hidden code (pythonstartup.go), and kernel modules that turn
 // local code into root (kernel.go), Shirudo micropatches that are
 // archived but not loaded (shirudo.go), and the backdoor the poisoned

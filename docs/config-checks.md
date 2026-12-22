@@ -52,6 +52,21 @@ The agent reads `/etc/ssh/sshd_config` and the files it includes (the settings b
 | info | `ssh-root-key-unrestricted` | Any other root key with no restriction. This is normal for an administrator's own key on a small team; it is listed so you know which keys can log in as root. | — |
 | info | `ssh-user-key-ci-unrestricted` | A CI or deploy key with a full shell as a user other than root. | `restrict,command="<deploy script>"` |
 
+#### Weak and legacy SSH cryptography
+
+The agent also reads the public half (`<key>.pub`) of each host key sshd loads: the `HostKey` lines, or `ssh_host_rsa_key`, `ssh_host_ecdsa_key` and `ssh_host_ed25519_key` in `/etc/ssh` when there are none. Private host keys are never read. Keys in `authorized_keys` are checked for root (when root can log in over SSH) and for every user who can log in. Algorithm settings inside a `Match` block are not read. The NSA's advisory of 2 December 2026 asks for SSH to be inventoried and moved to post-quantum cryptography; these rules cover what is already weak today, and the one place sshd can be told to give up post-quantum key exchange.
+
+| Severity | Rule | When | Fix line |
+|---|---|---|---|
+| medium | `ssh-key-weak` | An RSA key under 2048 bits in `authorized_keys` (NIST has disallowed them for signatures since 2014). | A new Ed25519 key, or RSA of 3072 bits or more |
+| low | `ssh-key-weak` | A DSA (`ssh-dss`) key in `authorized_keys`. OpenSSH stopped accepting DSA by default in 7.0 and removed it in 10.0. | A new Ed25519 key |
+| medium | `ssh-host-key-weak` | sshd loads an RSA host key under 2048 bits. | `ssh-keygen -t rsa -b 3072 -f <key>`, or drop its `HostKey` line |
+| low | `ssh-host-key-weak` | A `HostKey` line loads a DSA host key. | Remove the `HostKey` line |
+| low | `ssh-legacy-algorithms` | `Ciphers`, `KexAlgorithms`, `MACs`, `HostKeyAlgorithms`, `PubkeyAcceptedAlgorithms` (or `PubkeyAcceptedKeyTypes`), `CASignatureAlgorithms` or `HostbasedAcceptedAlgorithms` turns on an algorithm current OpenSSH leaves off: CBC or RC4 ciphers, SHA-1 Diffie-Hellman key exchanges, MD5 or truncated MACs, `ssh-dss`, or `ssh-rsa` (RSA signatures with SHA-1). A list starting with `-` only removes algorithms and is not reported. | Remove the named algorithms |
+| info | `ssh-kex-no-post-quantum` | `KexAlgorithms` replaces the defaults (no `+`, `-` or `^`) with a list that has neither `mlkem768x25519-sha256` nor `sntrup761x25519-sha512`, so no session uses post-quantum key exchange. | Put `mlkem768x25519-sha256` (OpenSSH 9.9 or later) first, or remove the line |
+
+The second check confirms a weak key while it is still in the file, and an algorithm setting while it is still set (a commented-out line, or a file in `sshd_config.d` that does not end `.conf`, is a likely false positive).
+
 ### GitHub Actions workflows
 
 `.github/workflows/*.yml` and `*.yaml` are read.

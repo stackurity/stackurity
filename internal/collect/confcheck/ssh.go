@@ -42,6 +42,7 @@ type authKey struct {
 	Type        string
 	Fingerprint string // SHA256:… as ssh-keygen -l prints it
 	Comment     string
+	Bits        int // an ssh-rsa key's modulus size; 0 for other types
 }
 
 func (k authKey) has(opt string) bool {
@@ -109,7 +110,8 @@ func parseAuthorizedKeys(data []byte) []authKey {
 		}
 		sum := sha256.Sum256(raw)
 		out = append(out, authKey{Line: n, Options: opts, Type: first,
-			Fingerprint: "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:]), Comment: clip(strings.TrimSpace(comment), 120)})
+			Fingerprint: "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:]), Comment: clip(strings.TrimSpace(comment), 120),
+			Bits: rsaBits(raw)})
 	}
 	return out
 }
@@ -171,6 +173,9 @@ type sshdConfig struct {
 	Found bool
 	// values by lower-case keyword, with the file and line they came from.
 	values map[string]sshdValue
+	// hostKeys are the HostKey lines, all of them (sshd loads every one),
+	// with the path as written.
+	hostKeys []sshdValue
 }
 
 type sshdValue struct {
@@ -212,6 +217,8 @@ func (h *hostFS) sshdFile(c *sshdConfig, file string, data []byte, depth int) bo
 		switch key {
 		case "match":
 			return false // the rest applies only to some connections
+		case "hostkey":
+			c.hostKeys = append(c.hostKeys, sshdValue{Value: val, File: file, Line: n})
 		case "include":
 			if depth > 4 {
 				continue
@@ -303,10 +310,14 @@ func (h *hostFS) sshAccess(accounts []account, logins map[string]*keyUse) []mode
 				if fd, ok := keyFinding(a, f, k, logins[k.Fingerprint]); ok {
 					out = append(out, fd)
 				}
+				if fd, ok := weakKeyFinding(a, f, k); ok {
+					out = append(out, fd)
+				}
 			}
 		}
 	}
-	return out
+	out = append(out, h.weakHostKeys(cfg)...)
+	return append(out, legacyAlgorithms(cfg)...)
 }
 
 // keyFinding grades one authorized key of account a.
