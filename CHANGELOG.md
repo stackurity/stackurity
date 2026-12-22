@@ -6,6 +6,16 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.70
+
+### Added
+
+- **Risky settings export (licensed edition, with the evidence report).** `GET /api/v1/reports/risky-settings` lists the risky settings of every asset as JSON or CSV: plain-text credentials, SSH access and cryptography, GitHub Actions and agent hooks across the whole estate, with each one's status, resolution and latest second check. This is evidence for an audit or a security questionnaire, in one file instead of one asset page at a time. It takes the filters of `GET /config-findings`, returns at most 10000 rows, never includes a credential, and is limited to 30 exports an hour per organisation. The Reports page has a **Download risky settings (CSV)** button. In the Community edition the endpoint answers 402, and the Risky settings page and its API stay free. See [`GET /reports/risky-settings`](docs/api.md#get-reportsrisky-settings).
+
+### Fixed
+
+- **Composer credentials are found when another section of `auth.json` is empty.** Composer writes a section it emptied as `[]` (after `composer config --global --unset`), and the check for `composer-auth-plaintext` then skipped the whole file, so the `http-basic`, `github-oauth` and other credentials in it were not reported. Each section is now read on its own.
+
 ## 0.20.69
 
 ### Security
