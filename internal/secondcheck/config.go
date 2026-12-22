@@ -16,6 +16,7 @@ const (
 	ruleActionUnpinnedSecrets = "gha-action-unpinned-secrets"
 	ruleActionFirstPartyTag   = "gha-action-first-party-tag"
 	rulePRTargetCheckout      = "gha-pull-request-target-checkout"
+	ruleWorkflowRunCheckout   = "gha-workflow-run-checkout"
 	ruleHookRemoteExec        = "agent-hook-remote-exec"
 	ruleMCPRemoteExec         = "mcp-start-remote-exec"
 	ruleHookGitTree           = "agent-hook-git-checkout"
@@ -64,7 +65,7 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 	couldNot := func(r string) Verdict { return Verdict{Verdict: store.VerdictCouldNotCheck, Reason: r} }
 	confirmed := func(r string) Verdict { return Verdict{Verdict: store.VerdictConfirmed, Reason: r} }
 	switch in.Rule {
-	case ruleActionUnpinned, ruleActionUnpinnedSecrets, ruleActionFirstPartyTag, rulePRTargetCheckout:
+	case ruleActionUnpinned, ruleActionUnpinnedSecrets, ruleActionFirstPartyTag, rulePRTargetCheckout, ruleWorkflowRunCheckout:
 		if in.AssetKind == "repository" && !workflowFile.MatchString(in.Path) {
 			return lfp("GitHub runs only .yml and .yaml files directly in .github/workflows, so " + in.Path + " never runs.")
 		}
@@ -98,6 +99,12 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 		}
 		return confirmed(strings.TrimPrefix(in.Subject, "job ") + " still runs on pull_request_target and checks out the pull " +
 			"request's code at " + lineOf(in) + ".")
+	case ruleWorkflowRunCheckout:
+		if !strings.HasPrefix(in.Subject, "job ") || !strings.Contains(in.Why, "workflow_run") {
+			return couldNot("The stored evidence does not name the job and its workflow_run trigger.")
+		}
+		return confirmed(strings.TrimPrefix(in.Subject, "job ") + " still runs on workflow_run and checks out the triggering " +
+			"run's code at " + lineOf(in) + ".")
 	case ruleHookRemoteExec, ruleMCPRemoteExec:
 		cmd := in.Subject
 		if _, after, ok := strings.Cut(cmd, ": "); ok {

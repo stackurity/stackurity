@@ -26,6 +26,7 @@ const (
 	RuleActionUnpinnedSecrets = "gha-action-unpinned-secrets"
 	RuleActionFirstPartyTag   = "gha-action-first-party-tag"
 	RulePRTargetCheckout      = "gha-pull-request-target-checkout"
+	RuleWorkflowRunCheckout   = "gha-workflow-run-checkout"
 )
 
 // maxWorkflows bounds the workflow files read in one repository.
@@ -42,8 +43,23 @@ var (
 	// Inputs that take a key or cloud credentials whatever the secret is called.
 	keyInput = regexp.MustCompile(`(?i)^(key|ssh[-_]?key|ssh[-_]?private[-_]?key|private[-_]?key|aws-secret-access-key|credentials_json|creds|kubeconfig|kube-config)$`)
 	// A checkout of a pull request's own code.
-	prHead     = regexp.MustCompile(`github\.event\.pull_request\.head\.(sha|ref|repo)|github\.head_ref|refs/pull/`)
-	prHeadRun  = regexp.MustCompile(`gh\s+pr\s+checkout|git\s+(fetch|checkout|switch)\b[^\n]*(pull/|github\.event\.pull_request\.head|github\.head_ref)`)
+	prHead    = regexp.MustCompile(`github\.event\.pull_request\.head\.(sha|ref|repo)|github\.head_ref|refs/pull/`)
+	prHeadRun = regexp.MustCompile(`gh\s+pr\s+checkout|git\s+(fetch|checkout|switch)\b[^\n]*(pull/|github\.event\.pull_request\.head|github\.head_ref)`)
+	// A workflow_run job's checkout of the triggering run's code: for a run
+	// started by a pull request from a fork, the fork's code.
+	wrHead    = regexp.MustCompile(`github\.event\.workflow_run\.(head_sha|head_commit|head_repository|pull_requests)`)
+	wrHeadRun = regexp.MustCompile(`gh\s+pr\s+checkout|git\s+(fetch|checkout|switch)\b[^\n]*(pull/|github\.event\.workflow_run\.(head_sha|head_repository|pull_requests))`)
+	// A ref or repository taken from a step's or job's output or the
+	// environment, which a workflow_run job that reads the triggering
+	// run's artifacts fills from what the pull request uploaded.
+	derivedRef = regexp.MustCompile(`\$\{\{[^}]*\b(outputs|env)\.`)
+	// Reads an artifact of the triggering run.
+	wrArtifact = regexp.MustCompile(`(?i)dawidd6/action-download-artifact|((actions/download-artifact|gh\s+run\s+download|listWorkflowRunArtifacts|downloadArtifact)[\s\S]*workflow_run\.id|workflow_run\.id[\s\S]*(actions/download-artifact|gh\s+run\s+download|listWorkflowRunArtifacts|downloadArtifact))`)
+	// A job condition that keeps fork pull requests out of a workflow_run job.
+	wrGuard = regexp.MustCompile(`workflow_run\.event\s*(!=\s*'pull_request(_target)?'|==\s*'(push|schedule|workflow_dispatch|release)')|` +
+		`workflow_run\.head_repository\.(full_name\s*==\s*github\.repository|fork\s*==\s*false)|` +
+		`github\.repository\s*==\s*github\.event\.workflow_run\.head_repository\.full_name|` +
+		`!\s*github\.event\.workflow_run\.head_repository\.fork`)
 	branchName = regexp.MustCompile(`^(main|master|develop|dev|trunk|stable|release|latest|nightly|canary|edge)$|/`)
 )
 
@@ -55,7 +71,7 @@ func RuleDoc(rule string) string {
 	switch rule {
 	case RuleActionUnpinned, RuleActionUnpinnedSecrets, RuleActionFirstPartyTag:
 		return pinDoc
-	case RulePRTargetCheckout:
+	case RulePRTargetCheckout, RuleWorkflowRunCheckout:
 		return "https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/"
 	case RuleAttackToolArtex, RuleAttackToolArtexBackdoor, RuleAttackToolCyberStrikeAI, RuleAttackToolPentAGI, RuleAttackToolHexStrike,
 		RuleAttackToolAdaptixC2, RuleAttackToolSliver:
@@ -86,6 +102,8 @@ func Workflows(dir string) (found []model.ConfigFinding, problems []string) {
 		problems = append(problems, fmt.Sprintf("more than %d workflow files; the first were checked", maxWorkflows))
 		files = files[:maxWorkflows]
 	}
+	byName := map[string]bool{} // workflow name -> runs on pull requests
+	follows := map[string][]string{}
 	for _, f := range files {
 		rel, err := filepath.Rel(dir, f)
 		if err != nil {
@@ -106,9 +124,60 @@ func Workflows(dir string) (found []model.ConfigFinding, problems []string) {
 			problems = append(problems, rel+" is not valid YAML")
 			continue
 		}
+		name, onPR, upstream := workflowTriggers(rel, data)
+		byName[name] = byName[name] || onPR
+		follows[rel] = upstream
 		found = append(found, fs...)
 	}
-	return found, problems
+	// A workflow_run workflow that follows only workflows of this
+	// repository which never run on pull requests checks out code that
+	// was pushed here, not a fork's.
+	kept := found[:0]
+	for _, f := range found {
+		if f.Rule == RuleWorkflowRunCheckout && len(follows[f.Path]) > 0 {
+			fromPR, known := false, true
+			for _, u := range follows[f.Path] {
+				pr, ok := byName[u]
+				known = known && ok
+				fromPR = fromPR || pr
+			}
+			if known && !fromPR {
+				continue
+			}
+		}
+		kept = append(kept, f)
+	}
+	return kept, problems
+}
+
+// workflowTriggers reads a workflow's name (GitHub shows the file's path
+// when it has none), whether it runs on pull requests, and the workflows
+// a workflow_run trigger follows.
+func workflowTriggers(rel string, data []byte) (name string, onPR bool, upstream []string) {
+	name = rel
+	var doc yaml.Node
+	if yaml.Unmarshal(data, &doc) != nil || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return name, false, nil
+	}
+	root := doc.Content[0]
+	if n := get(root, "name"); n != nil && n.Kind == yaml.ScalarNode && strings.TrimSpace(n.Value) != "" {
+		name = strings.TrimSpace(n.Value)
+	}
+	on := get(root, "on")
+	onPR = hasTrigger(on, "pull_request") || hasTrigger(on, "pull_request_target")
+	if wr := get(on, "workflow_run"); wr != nil {
+		if w := get(wr, "workflows"); w != nil {
+			switch w.Kind {
+			case yaml.ScalarNode:
+				upstream = append(upstream, strings.TrimSpace(w.Value))
+			case yaml.SequenceNode:
+				for _, c := range w.Content {
+					upstream = append(upstream, strings.TrimSpace(c.Value))
+				}
+			}
+		}
+	}
+	return name, onPR, upstream
 }
 
 // WorkflowFindings checks one workflow file; rel is how it is named.
@@ -122,6 +191,8 @@ func WorkflowFindings(rel string, data []byte) ([]model.ConfigFinding, error) {
 	}
 	root := doc.Content[0]
 	prt := hasTrigger(get(root, "on"), "pull_request_target")
+	wr := hasTrigger(get(root, "on"), "workflow_run")
+	readsArtifact := wr && wrArtifact.Match(data)
 	wfSecrets := secretsIn(get(root, "env"))
 	var out []model.ConfigFinding
 	seen := map[string]bool{}
@@ -154,6 +225,10 @@ func WorkflowFindings(rel string, data []byte) ([]model.ConfigFinding, error) {
 			continue
 		}
 		prtDone := false
+		wrDone := !wr
+		if c := get(job, "if"); c != nil && wrGuard.MatchString(c.Value) {
+			wrDone = true
+		}
 		for _, st := range steps.Content {
 			if st.Kind != yaml.MappingNode {
 				continue
@@ -169,6 +244,18 @@ func WorkflowFindings(rel string, data []byte) ([]model.ConfigFinding, error) {
 							what+": anyone who opens a pull request can run code with them.",
 						"Build pull request code under the pull_request trigger instead; if this job needs secrets, have it check out only "+
 							"the base branch, or split it into a pull_request job and a workflow_run job that reads only its results."))
+				}
+			}
+			if !wrDone {
+				if line, what := runHeadCheckout(st, u, with, readsArtifact); line > 0 {
+					wrDone = true
+					out = append(out, finding(RuleWorkflowRunCheckout, model.ConfigCI, "workflow_run runs the triggering pull request's code", "high",
+						rel, line, "job "+jobName,
+						"Job "+jobName+" runs on workflow_run, which has this repository's secrets and a token that can write to it, and "+
+							what+": when the run it follows was started by a pull request from a fork, anyone who opens one can run code "+
+							"with them (the gemini-cli and Genesis attacks of December 2026).",
+						"Have this job read only data from the triggering run (results, coverage, a comment to post) and never run its code; "+
+							"if it must, skip fork pull requests with if: github.event.workflow_run.head_repository.full_name == github.repository."))
 				}
 			}
 			if u == nil || u.Kind != yaml.ScalarNode {
@@ -296,6 +383,32 @@ func headCheckout(st, u, with *yaml.Node) (int, string) {
 	}
 	if r := get(st, "run"); r != nil && prHeadRun.MatchString(r.Value) {
 		return r.Line, "its run step checks out the pull request's code"
+	}
+	return 0, ""
+}
+
+// runHeadCheckout reports the line of a step in a workflow_run job that
+// checks out the triggering run's code, and how it does. derived also
+// counts a ref or repository taken from an output or the environment, for
+// a workflow that reads the triggering run's artifacts.
+func runHeadCheckout(st, u, with *yaml.Node, derived bool) (int, string) {
+	if u != nil && strings.HasPrefix(strings.ToLower(u.Value), "actions/checkout@") && with != nil {
+		for _, k := range []string{"ref", "repository"} {
+			v := get(with, k)
+			if v == nil {
+				continue
+			}
+			switch {
+			case wrHead.MatchString(v.Value):
+				return v.Line, "checks out the triggering run's head (" + k + ": " + clip(strings.TrimSpace(v.Value), 120) + ")"
+			case derived && derivedRef.MatchString(v.Value):
+				return v.Line, "checks out a " + k + " read from the triggering run's artifacts (" + k + ": " +
+					clip(strings.TrimSpace(v.Value), 120) + "), which the pull request chose"
+			}
+		}
+	}
+	if r := get(st, "run"); r != nil && wrHeadRun.MatchString(r.Value) {
+		return r.Line, "its run step checks out the triggering pull request's code"
 	}
 	return 0, ""
 }
