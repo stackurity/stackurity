@@ -2564,6 +2564,13 @@ export function agentVersionsExportURL(): string {
   return `/api/v1/reports/agent-versions?${params}`;
 }
 
+/** The download link for the risky settings export (licensed); project scoping follows the switcher. */
+export function riskySettingsExportURL(): string {
+  const params = new URLSearchParams({ format: "csv", status: "all", limit: "10000" });
+  if (activeProject > 0) params.set("project_id", String(activeProject));
+  return `/api/v1/reports/risky-settings?${params}`;
+}
+
 /** The download link for a VEX export; project scoping follows the switcher. */
 export function vexExportURL(format: "openvex" | "cyclonedx", assetID?: number, notes?: boolean): string {
   const params = new URLSearchParams({ format });

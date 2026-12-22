@@ -9165,6 +9165,102 @@
     }
    }
   },
+  "/reports/risky-settings": {
+   "get": {
+    "operationId": "get_reports_risky_settings",
+    "summary": "Every asset's risky settings with status and second check, as JSON or CSV (licensed edition)",
+    "description": "The risky settings of every asset the caller can see, with status and latest second check, as audit evidence (licensed edition, with the evidence report). Filters as GET /config-findings; `limit` is 1 to 10000 (default 1000); `format` is `json` (default) or `csv`. At most 30 an hour per organisation\n\nRole: viewer",
+    "tags": [
+     "Reports"
+    ],
+    "x-stackurity-role": "viewer",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "open (default), resolved or all",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "open",
+        "resolved",
+        "all"
+       ]
+      }
+     },
+     {
+      "name": "severity",
+      "in": "query",
+      "required": false,
+      "description": "high, medium, low or info, or several comma-separated",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "description": "agent_hook, ssh, ci, attack_tool or kernel, or several comma-separated",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "second_check",
+      "in": "query",
+      "required": false,
+      "description": "confirmed, likely_false_positive, fixed, could_not_check or unchecked, or several comma-separated",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "At most this many rows, 1 to 10000 (default 1000)",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10000
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "description": "json (default) or csv",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "csv"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "2XX": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "$ref": "#/components/responses/Error"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
   "/reports/outcomes": {
    "get": {
     "operationId": "get_reports_outcomes",

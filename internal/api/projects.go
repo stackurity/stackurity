@@ -158,6 +158,7 @@ var projectRoutes = map[string]projectScope{
 	"GET /api/v1/reports/evidence-pack":        scopedRead,
 	"GET /api/v1/reports/closures":             scopedRead,
 	"GET /api/v1/reports/agent-versions":       scopedRead,
+	"GET /api/v1/reports/risky-settings":       scopedRead,
 	"GET /api/v1/incidents":                    scopedRead,
 	"GET /api/v1/incidents/{id}":               scopedRead,
 	"GET /api/v1/risk-policy":                  scopedRead,

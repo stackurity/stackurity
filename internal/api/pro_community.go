@@ -38,6 +38,7 @@ func (s *Server) proViewerRoutes(r chi.Router) {
 	r.Get("/reports/evidence-pack", s.needs(license.EvidenceReport))
 	r.Get("/reports/closures", s.needs(license.FixLoop))
 	r.Get("/reports/agent-versions", s.needs(license.Remediation))
+	r.Get("/reports/risky-settings", s.needs(license.EvidenceReport))
 	r.Get("/remediation/plans", s.needs(license.Remediation))
 	r.Get("/assets/{id}/remediation", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, all([]struct{}{})) })
 }

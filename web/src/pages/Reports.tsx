@@ -3,7 +3,7 @@ import { useAuth } from "../auth";
 import { useProject } from "../project";
 import { ProNotice } from "../components/ProNotice";
 import { Link, useSearchParams } from "react-router";
-import { agentVersionsExportURL, api, closuresExportURL, ASSET_STATUSES, EVIDENCE_STATE_LABEL, PRIORITIES, SEVERITIES, type EvidenceReport, type ReportDrift, type ReportException } from "../api";
+import { agentVersionsExportURL, api, closuresExportURL, riskySettingsExportURL, ASSET_STATUSES, EVIDENCE_STATE_LABEL, PRIORITIES, SEVERITIES, type EvidenceReport, type ReportDrift, type ReportException } from "../api";
 import { ProjectFilter } from "../components/AssetPicker";
 import { useLoad } from "../hooks";
 import { absTime, assetKindLabel, durationDays, humanize, percent, plural, utcDay } from "../format";
@@ -66,7 +66,8 @@ export function ReportsPage() {
         <ProNotice feature="evidence_report">
           It turns coverage, findings, time to fix and exceptions into a report for audits and security questionnaires, an audit
           evidence pack (PDF and ZIP) mapped to SOC 2 and ISO 27001 controls, and the proof behind every closed finding (closure
-          proofs, as CSV), and the agent version on every server, with the ones to update.{" "}
+          proofs, as CSV), the agent version on every server, with the ones to update, and every risky setting across the estate with its status
+          and second check (CSV).{" "}
         </ProNotice>
       </>
     );
@@ -109,6 +110,22 @@ function AgentVersions() {
       title="The agent version on every server and which are older than this Stackurity server: the servers to update after an upgrade"
     >
       Download agent versions (CSV)
+    </a>
+  );
+}
+
+/** Every asset's risky settings, open and resolved, with their second check (licensed, with the evidence report). */
+function RiskySettings() {
+  const { has } = useAuth();
+  if (!has("evidence_report")) return null;
+  return (
+    <a
+      className="btn"
+      href={riskySettingsExportURL()}
+      download
+      title="Every risky setting on every asset, open and resolved, with its status and second check: audit evidence in one file"
+    >
+      Download risky settings (CSV)
     </a>
   );
 }
@@ -162,6 +179,7 @@ function EvidenceReportPage() {
             </button>
             <ClosureProofs from={from} to={to} />
             <AgentVersions />
+            <RiskySettings />
           </>
         }
       />
