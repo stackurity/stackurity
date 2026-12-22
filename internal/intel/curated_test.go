@@ -213,6 +213,11 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@1.0.0", true, "3.8.52"},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.52", false, ""},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.55", false, ""},
+		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@1.0.0", true, "1.1.0"},
+		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@0.7.0", true, "1.1.0"},
+		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@1.1.0", false, ""},
+		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@1.2.3", false, ""},
+		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table-postgres@1.0.0", false, ""}, // a sibling package, not affected
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.8.2", true, "26.8.3"},
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@26.4.7", true, "26.8.3"}, // no community fix on older lines
 		{"STACKURITY-CVE-2026-127227", "pkg:maven/org.keycloak/keycloak-services@18.0.2", true, "26.8.3"},
