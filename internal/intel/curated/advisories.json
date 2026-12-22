@@ -1000,5 +1000,26 @@
         "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-87886"
       }
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-154719",
+    "published": "2026-12-22T00:00:00Z",
+    "modified": "2026-12-22T00:00:00Z",
+    "aliases": ["CVE-2026-154719", "GHSA-2q5r-7ggr-9fwf"],
+    "summary": "@remix-run/data-table: unauthenticated SQL injection through the sql tagged-template helper",
+    "details": "@remix-run/data-table before 1.1.0 treats any object with text and values properties as a trusted SQL fragment in its sql tagged-template helper. An unauthenticated attacker can send a JSON request body shaped that way; when the application interpolates it into sql or passes it to db.exec(), the attacker reads, changes or deletes database data. Remix rates it critical (CVSS 3.1 9.1). Fixed in 1.1.0 (16 December 2026); applications that install remix 3.x get the fix with remix 3.3.0, or when their lockfile resolves @remix-run/data-table to 1.1.0 or later. No exploitation is reported. Curated by Stackurity because the advisory is published only in the remix-run/remix repository and is not yet in the GitHub Advisory Database, so OSV's record names a Git commit range over the whole monorepo and no npm package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "@remix-run/data-table"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.1.0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/remix-run/remix/security/advisories/GHSA-2q5r-7ggr-9fwf"},
+      {"type": "FIX", "url": "https://github.com/remix-run/remix/commit/594392f9d39632b43aef74c4a850606dc2b730aa"},
+      {"type": "WEB", "url": "https://github.com/remix-run/remix/releases/tag/data-table%401.1.0"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-154719"}
+    ]
   }
 ]
