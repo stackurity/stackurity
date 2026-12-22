@@ -6,6 +6,18 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.69
+
+### Security
+
+- **@remix-run/data-table CVE-2026-154719 is matched.** `@remix-run/data-table` before 1.1.0 has an unauthenticated SQL injection through its `sql` tagged-template helper (critical, CVSS 9.1, fixed in 1.1.0 on 16 December 2026). The advisory is published only in Remix's repository, and OSV's record names a Git commit range with no npm package, so lock files and `node_modules` with the package showed as clean. A curated record now matches every release before 1.1.0. See [Compatibility](docs/compatibility.md).
+
+### Added
+
+- **GitHub Actions `workflow_run` jobs that run a pull request's code are flagged.** A new high risky setting, `gha-workflow-run-checkout`, reports a `workflow_run` job that checks out the triggering run's code: the head SHA or repository from the event, `gh pr checkout`, or a ref and repository read from the triggering run's artifacts. Such a job has the repository's secrets even when a fork's pull request started the run; the December 2026 attacks on gemini-cli and Genesis used it to reach CI secrets. Jobs guarded against forks, and workflows that follow only push or scheduled workflows of the same repository, are not reported. The second check confirms it like `gha-pull-request-target-checkout`. Repositories and the CLI; free on every plan.
+- **Weak and legacy SSH cryptography on servers is flagged.** On 2 December 2026 the NSA asked for SSH to be inventoried and moved to post-quantum cryptography, and GitHub and GitLab added weak-cryptography alerts and post-quantum SSH keys on 18 December. Four new risky settings cover what a server still accepts: `ssh-key-weak` (an RSA key under 2048 bits in `authorized_keys`, medium; a DSA key, low), `ssh-host-key-weak` (sshd loads an RSA host key under 2048 bits, medium, or a DSA host key, low), `ssh-legacy-algorithms` (sshd_config turns on CBC or RC4 ciphers, SHA-1 key exchanges, MD5 or truncated MACs, `ssh-dss` or `ssh-rsa` signatures, low) and `ssh-kex-no-post-quantum` (a `KexAlgorithms` list that leaves out every post-quantum key exchange, info). Only public keys and sshd_config are read, never private host keys or key material in findings. The second check confirms them like the other SSH rules. See [Weak and legacy SSH cryptography](docs/config-checks.md#weak-and-legacy-ssh-cryptography).
+- **Threat catalogue: the massimotest2028 pull request CI attack.** On 18 and 19 December 2026 one GitHub account used 20 pull requests across 11 projects to run code in CI with secrets loaded, through `workflow_run` jobs in gemini-cli and genesis-world. The attack is in the threat catalogue, so `threat_check` and threat notices cover it. Connected repositories are checked by `gha-workflow-run-checkout` and `gha-pull-request-target-checkout`. Vercel and Netlify preview build settings are not read. See [Threat notices](docs/threat-notices.md).
+
 ## 0.20.68
 
 ### Added
