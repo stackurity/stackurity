@@ -1695,6 +1695,41 @@
         }
       ],
       "min_version": "0.20.66"
+    },
+    {
+      "id": "massimotest2028-ci-pull-requests",
+      "revision": 1,
+      "name": "massimotest2028 pull request CI attack (fork code run by workflow_run jobs with secrets)",
+      "short_name": "massimotest2028 CI pull requests",
+      "aliases": [
+        "massimotest2028",
+        "pwn request",
+        "workflow_run checkout",
+        "gemini-cli ci attack"
+      ],
+      "kind": "campaign",
+      "severity": "high",
+      "summary": "On 18 and 19 December 2026 the GitHub account massimotest2028 opened 20 pull requests across 11 public projects (among them gemini-cli, genesis-world, supabase, excalidraw, trpc, material-ui, chakra-ui and nodejs.org) to get its code run by their CI with secrets loaded. StepSecurity confirmed runs in two: gemini-cli, whose workflow_run job checked out the fork's commit (read from an artifact the pull request's run uploaded) and ran an npm script with GEMINI_API_KEY in its environment, and genesis-world, whose workflow_run job checked out the fork's head and ran its Python build backend during uv pip install. The payloads encrypted what they found into files the victim's own workflow uploaded as artifacts; preview-build variants aimed at Vercel and Netlify sent environment data to ntfy.sh. The account is gone, but any repository whose workflow_run or pull_request_target job builds a pull request's code is open to the same attack. Stop checking out the triggering run's code in workflow_run jobs, keep secrets out of jobs that run fork code, and rotate every secret such a job could read.",
+      "first_seen": "2026-12-18",
+      "published_at": "2026-12-22",
+      "sources": [
+        "https://www.stepsecurity.io/blog/massimotest2028-pull-request-ci-attack"
+      ],
+      "detects": {
+        "config_rules": [
+          "gha-workflow-run-checkout",
+          "gha-pull-request-target-checkout"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "repository",
+          "required": true,
+          "checks": "connected repositories' GitHub Actions workflows are checked for a workflow_run job that checks out the triggering run's code (from the event or from the run's downloaded artifacts, unless the job keeps forks out) and for a pull_request_target job that checks out the pull request's code; Vercel and Netlify preview build settings are not checked",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.69"
     }
   ]
 }
