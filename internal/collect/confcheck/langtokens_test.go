@@ -139,3 +139,28 @@ func TestLangRegistryTokensCapped(t *testing.T) {
 		t.Fatalf("got %d findings, want %d", len(got), maxCredEntries)
 	}
 }
+
+// Composer writes a section it emptied (composer config --global --unset)
+// as [], and people edit auth.json by hand: one section that is not an
+// object must not hide the credentials in the others.
+func TestComposerAuthOtherSectionNotObject(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"etc/passwd": "root:x:0:0:root:/root:/bin/bash\n",
+		"root/.config/composer/auth.json": `{"bitbucket-oauth":[],"gitlab-token":"oops","github-oauth":{"github.com":"` + tokComposer +
+			`"},"http-basic":{"repo.packagist.com":{"username":"deploy","password":"` + composerPW + `"}}}`,
+	})
+	if err := os.Chmod(filepath.Join(root, "root/.config/composer/auth.json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var subjects []string
+	for _, f := range Host(context.Background(), root, nil).Found {
+		if f.Rule == RuleComposerAuth {
+			subjects = append(subjects, f.Subject)
+		}
+	}
+	want := []string{"composer http-basic for repo.packagist.com (root)", "composer github-oauth for github.com (root)"}
+	if fmt.Sprint(subjects) != fmt.Sprint(want) {
+		t.Errorf("composer findings = %q, want %q", subjects, want)
+	}
+}

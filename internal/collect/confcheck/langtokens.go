@@ -186,14 +186,20 @@ func (h *hostFS) composerAuth(a account) []model.ConfigFinding {
 			continue
 		}
 		st, _ := h.regular(p)
-		var c map[string]map[string]json.RawMessage
+		// Each section on its own: Composer writes a section it emptied as
+		// [], and one that is not an object must not hide the others.
+		var c map[string]json.RawMessage
 		if json.Unmarshal(data, &c) != nil {
 			continue
 		}
 		n := 0
 		for _, kind := range composerKinds {
-			hosts := make([]string, 0, len(c[kind]))
-			for host, v := range c[kind] {
+			var section map[string]json.RawMessage
+			if json.Unmarshal(c[kind], &section) != nil {
+				continue
+			}
+			hosts := make([]string, 0, len(section))
+			for host, v := range section {
 				if composerSecret(v) {
 					hosts = append(hosts, host)
 				}
