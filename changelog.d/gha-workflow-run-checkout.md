@@ -1,0 +1,3 @@
+### Added
+
+- **GitHub Actions `workflow_run` jobs that run a pull request's code are flagged.** A new high risky setting, `gha-workflow-run-checkout`, reports a `workflow_run` job that checks out the triggering run's code: the head SHA or repository from the event, `gh pr checkout`, or a ref and repository read from the triggering run's artifacts. Such a job has the repository's secrets even when a fork's pull request started the run; the December 2026 attacks on gemini-cli and Genesis used it to reach CI secrets. Jobs guarded against forks, and workflows that follow only push or scheduled workflows of the same repository, are not reported. The second check confirms it like `gha-pull-request-target-checkout`. Repositories and the CLI; free on every plan.
