@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Asset, Relation } from "../api";
 import { ExposureBadge } from "./Badge";
 import { Card, KeyValues } from "./ui";
+import { isKubernetes } from "../orchestrator";
 
 /** Workload attributes shown in the Kubernetes card rather than as raw attributes. */
 export const WORKLOAD_ATTRS = [
@@ -24,7 +25,10 @@ function muted(text: string) {
   return <span className="muted">{text}</span>;
 }
 
-function assetLinks(items: { id: number; name: string }[], empty: string): ReactNode {
+function assetLinks(
+  items: { id: number; name: string }[],
+  empty: string,
+): ReactNode {
   if (items.length === 0) return muted(empty);
   return (
     <ul className="plain-list">
@@ -44,29 +48,68 @@ function assetLinks(items: { id: number; name: string }[], empty: string): React
  * and the images it runs), a cluster (versions and workload counts) or an
  * image (the workloads running it). Nothing is shown for other assets.
  */
-export function KubernetesCard({ asset, relations }: { asset: Asset; relations: Relation[] }) {
+export function KubernetesCard({
+  asset,
+  relations,
+}: {
+  asset: Asset;
+  relations: Relation[];
+}) {
   const at = asset.attributes ?? {};
   const out = relations.filter((r) => r.from_asset === asset.id);
   const into = relations.filter((r) => r.to_asset === asset.id);
+  // A cluster or workload on another orchestrator (#811) gets no Kubernetes card.
+  if (
+    (asset.kind === "cluster" || asset.kind === "workload") &&
+    !isKubernetes(asset)
+  )
+    return null;
 
   if (asset.kind === "workload") {
-    const cluster = out.filter((r) => r.kind === "runs_on").map((r) => ({ id: r.to_asset, name: r.to_name }));
-    const images = out.filter((r) => r.kind === "deployed_as").map((r) => ({ id: r.to_asset, name: r.to_name }));
-    const replicas = at.replicas ? `${at.ready ?? "?"} of ${at.replicas} ready` : at.pods ? `${at.pods} pods` : "";
+    const cluster = out
+      .filter((r) => r.kind === "runs_on")
+      .map((r) => ({ id: r.to_asset, name: r.to_name }));
+    const images = out
+      .filter((r) => r.kind === "deployed_as")
+      .map((r) => ({ id: r.to_asset, name: r.to_name }));
+    const replicas = at.replicas
+      ? `${at.ready ?? "?"} of ${at.replicas} ready`
+      : at.pods
+        ? `${at.pods} pods`
+        : "";
     return (
       <Card title="Kubernetes workload">
         <KeyValues
           entries={[
-            ["workload", `${at.workload_kind ?? "?"} ${at.workload_name ?? ""}`],
+            [
+              "workload",
+              `${at.workload_kind ?? "?"} ${at.workload_name ?? ""}`,
+            ],
             ["namespace", at.namespace || muted("unknown")],
-            ["cluster", cluster.length ? assetLinks(cluster, "") : at.cluster || muted("unknown")],
-            ...(replicas ? ([["replicas", replicas]] as [string, ReactNode][]) : []),
-            ...(at.schedule ? ([["schedule", <span className="mono">{at.schedule}</span>]] as [string, ReactNode][]) : []),
+            [
+              "cluster",
+              cluster.length
+                ? assetLinks(cluster, "")
+                : at.cluster || muted("unknown"),
+            ],
+            ...(replicas
+              ? ([["replicas", replicas]] as [string, ReactNode][])
+              : []),
+            ...(at.schedule
+              ? ([
+                  ["schedule", <span className="mono">{at.schedule}</span>],
+                ] as [string, ReactNode][])
+              : []),
             [
               "exposure",
               <>
-                <ExposureBadge asset={asset} /> {at.exposed_via && <span className="break">{at.exposed_via}</span>}
-                {!at.exposed_via && at.exposure === "internal" && muted("no LoadBalancer, NodePort, Ingress or host port")}
+                <ExposureBadge asset={asset} />{" "}
+                {at.exposed_via && (
+                  <span className="break">{at.exposed_via}</span>
+                )}
+                {!at.exposed_via &&
+                  at.exposure === "internal" &&
+                  muted("no LoadBalancer, NodePort, Ingress or host port")}
               </>,
             ],
             ["services", at.services || muted("none")],
@@ -77,7 +120,10 @@ export function KubernetesCard({ asset, relations }: { asset: Asset; relations: 
           ]}
         />
         {images.length === 0 && at.images && (
-          <p className="hint">The images are not linked yet; they are linked on the next collection.</p>
+          <p className="hint">
+            The images are not linked yet; they are linked on the next
+            collection.
+          </p>
         )}
       </Card>
     );
@@ -90,16 +136,31 @@ export function KubernetesCard({ asset, relations }: { asset: Asset; relations: 
         <KeyValues
           entries={[
             ["version", at.kubernetes_version || muted("unknown")],
-            ...(at.distribution ? ([["distribution", at.distribution]] as [string, ReactNode][]) : []),
-            ["nodes", at.nodes ? `${at.nodes_ready ?? "?"} of ${at.nodes} ready` : muted("unknown (nodes could not be read)")],
+            ...(at.distribution
+              ? ([["distribution", at.distribution]] as [string, ReactNode][])
+              : []),
+            [
+              "nodes",
+              at.nodes
+                ? `${at.nodes_ready ?? "?"} of ${at.nodes} ready`
+                : muted("unknown (nodes could not be read)"),
+            ],
             [
               "workloads",
               <>
-                <Link to={`/assets?kind=workload&q=${encodeURIComponent(prefix)}`}>{at.workloads ?? "0"}</Link>
+                <Link
+                  to={`/assets?kind=workload&q=${encodeURIComponent(prefix)}`}
+                >
+                  {at.workloads ?? "0"}
+                </Link>
                 {at.exposed_workloads && at.exposed_workloads !== "0" && (
                   <>
                     {", "}
-                    <Link to={`/assets?kind=workload&exposed=true&q=${encodeURIComponent(prefix)}`}>{at.exposed_workloads} exposed</Link>
+                    <Link
+                      to={`/assets?kind=workload&exposed=true&q=${encodeURIComponent(prefix)}`}
+                    >
+                      {at.exposed_workloads} exposed
+                    </Link>
                   </>
                 )}
               </>,
@@ -107,13 +168,18 @@ export function KubernetesCard({ asset, relations }: { asset: Asset; relations: 
             ["images", at.images ?? "0"],
           ]}
         />
-        <p className="hint">Kubelet, container runtime and node OS versions are on the Inventory tab, with the nodes that run each.</p>
+        <p className="hint">
+          Kubelet, container runtime and node OS versions are on the Inventory
+          tab, with the nodes that run each.
+        </p>
       </Card>
     );
   }
 
   if (asset.kind === "image") {
-    const workloads = into.filter((r) => r.kind === "deployed_as").map((r) => ({ id: r.from_asset, name: r.from_name }));
+    const workloads = into
+      .filter((r) => r.kind === "deployed_as")
+      .map((r) => ({ id: r.from_asset, name: r.from_name }));
     if (workloads.length === 0) return null;
     return (
       <Card title="Running in Kubernetes">
@@ -121,7 +187,14 @@ export function KubernetesCard({ asset, relations }: { asset: Asset; relations: 
           entries={[
             ["workloads", assetLinks(workloads, "none")],
             ["exposure", <ExposureBadge asset={asset} />],
-            ...(at.tags ? ([["tags in manifests", <span className="mono break">{at.tags}</span>]] as [string, ReactNode][]) : []),
+            ...(at.tags
+              ? ([
+                  [
+                    "tags in manifests",
+                    <span className="mono break">{at.tags}</span>,
+                  ],
+                ] as [string, ReactNode][])
+              : []),
           ]}
         />
       </Card>
