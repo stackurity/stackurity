@@ -104,6 +104,7 @@ func Workflows(dir string) (found []model.ConfigFinding, problems []string) {
 	}
 	byName := map[string]bool{} // workflow name -> runs on pull requests
 	follows := map[string][]string{}
+	upByName := map[string][]string{} // workflow name -> the workflows its workflow_run follows
 	for _, f := range files {
 		rel, err := filepath.Rel(dir, f)
 		if err != nil {
@@ -127,7 +128,26 @@ func Workflows(dir string) (found []model.ConfigFinding, problems []string) {
 		name, onPR, upstream := workflowTriggers(rel, data)
 		byName[name] = byName[name] || onPR
 		follows[rel] = upstream
+		upByName[name] = append(upByName[name], upstream...)
 		found = append(found, fs...)
+	}
+	// A workflow_run workflow carries its triggering run's head on to the
+	// workflows that follow it (head_sha is the pull request's in each), so
+	// one that follows a pull request workflow, or one not found, counts
+	// as running on pull requests too.
+	for changed := true; changed; {
+		changed = false
+		for name, ups := range upByName {
+			if byName[name] {
+				continue
+			}
+			for _, u := range ups {
+				if pr, ok := byName[u]; !ok || pr {
+					byName[name], changed = true, true
+					break
+				}
+			}
+		}
 	}
 	// A workflow_run workflow that follows only workflows of this
 	// repository which never run on pull requests checks out code that
@@ -164,7 +184,11 @@ func workflowTriggers(rel string, data []byte) (name string, onPR bool, upstream
 		name = strings.TrimSpace(n.Value)
 	}
 	on := get(root, "on")
-	onPR = hasTrigger(on, "pull_request") || hasTrigger(on, "pull_request_target")
+	// pull_request_review and pull_request_review_comment run for fork
+	// pull requests with the pull request's head as the run's head_sha.
+	for _, ev := range []string{"pull_request", "pull_request_target", "pull_request_review", "pull_request_review_comment"} {
+		onPR = onPR || hasTrigger(on, ev)
+	}
 	if wr := get(on, "workflow_run"); wr != nil {
 		if w := get(wr, "workflows"); w != nil {
 			switch w.Kind {
