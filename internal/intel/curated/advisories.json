@@ -1021,5 +1021,27 @@
       {"type": "WEB", "url": "https://github.com/remix-run/remix/releases/tag/data-table%401.1.0"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-154719"}
     ]
+  },
+  {
+    "id": "STACKURITY-GHSA-h42g-x9f9-rgvr",
+    "published": "2026-12-23T00:00:00Z",
+    "modified": "2026-12-23T00:00:00Z",
+    "aliases": ["GHSA-h42g-x9f9-rgvr"],
+    "summary": "Nu Html Checker (vnu): unauthenticated remote code execution in the checker service through request-supplied schemas",
+    "details": "When the Nu Html Checker runs as a web service (nu.validator.servlet.Main, vnu.war or the Docker image), its schema and preset request parameters took arbitrary schema URLs, data: URLs included. A Schematron schema was compiled to XSLT and run by the bundled Saxon 9.1, whose reflexive Java extension functions let an unauthenticated request run any command as the checker's user and read any file it can read. The command-line checker is not affected by itself, but a service that hands untrusted schema URLs to it is. Rated critical (CVSS 3.1 9.8); fixed in 26.12.22 (22 December 2026). Exploited: W3C reports an attacker used it on 19 December 2026 to run commands on the servers behind its HTML validator. Curated by Stackurity because the advisory is published only in the validator/validator repository and is not yet in the GitHub Advisory Database or OSV.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "npm", "name": "vnu-jar"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "26.12.22"}]}]},
+      {"package": {"ecosystem": "Maven", "name": "nu.validator:validator"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "26.12.22"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr"},
+      {"type": "WEB", "url": "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/"},
+      {"type": "WEB", "url": "https://github.com/validator/validator/releases/tag/latest"}
+    ]
   }
 ]
