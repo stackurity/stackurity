@@ -213,6 +213,13 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@1.0.0", true, "3.8.52"},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.52", false, ""},
 		{"STACKURITY-CVE-2026-149132", "pkg:npm/omniroute@3.8.55", false, ""},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:npm/vnu-jar@26.12.17", true, "26.12.22"},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:npm/vnu-jar@21.7.12", true, "26.12.22"}, // the "next" dist-tag
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:npm/vnu-jar@26.12.22", false, ""},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:maven/nu.validator/validator@26.12.12", true, "26.12.22"},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:maven/nu.validator/validator@20.6.30", true, "26.12.22"},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:maven/nu.validator/validator@26.12.22", false, ""},
+		{"STACKURITY-GHSA-h42g-x9f9-rgvr", "pkg:maven/nu.validator/jing-shaded@1.0.0", false, ""}, // bundled in vnu.jar, not the checker
 		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@1.0.0", true, "1.1.0"},
 		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@0.7.0", true, "1.1.0"},
 		{"STACKURITY-CVE-2026-154719", "pkg:npm/%40remix-run/data-table@1.1.0", false, ""},

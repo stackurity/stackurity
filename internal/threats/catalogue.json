@@ -1730,6 +1730,54 @@
         }
       ],
       "min_version": "0.20.69"
+    },
+    {
+      "id": "nu-html-checker-ghsa-h42g-x9f9-rgvr",
+      "revision": 1,
+      "name": "Nu Html Checker service code execution (GHSA-h42g-x9f9-rgvr)",
+      "short_name": "Nu Html Checker GHSA-h42g-x9f9-rgvr",
+      "aliases": [
+        "ghsa-h42g-x9f9-rgvr",
+        "nu html checker",
+        "vnu",
+        "vnu-jar",
+        "vnu.jar",
+        "w3c validator",
+        "nu.validator"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "The Nu Html Checker (vnu), the open-source checker behind W3C's HTML validator, can run as a web service (nu.validator.servlet.Main, vnu.war or its Docker image). Before 26.12.22 the service's schema and preset parameters took any schema URL, data: URLs included, and the bundled Saxon 9.1 ran Schematron schemas with Java extension functions on, so an unauthenticated request could run commands as the checker's user and read its files (GHSA-h42g-x9f9-rgvr, CVSS 9.8, no CVE). W3C reports that an attacker used it on 19 December 2026 to run commands on the servers behind its validator, then moved through its internal systems for 32 hours with SSH keys and passwords found there; every W3C account password was reset. The command-line checker is not affected unless a service passes it untrusted schema URLs. Upgrade to 26.12.22 (22 December 2026). Until then keep the service away from untrusted clients, or have a proxy reject any schema or preset value not in the presets file (POST bodies too). Treat an exposed checker as compromised and rotate what its user could read. Stackurity matches npm vnu-jar and Maven nu.validator:validator; a standalone vnu.jar, vnu.war or the official Docker image is not identified.",
+      "first_seen": "2026-12-19",
+      "published_at": "2026-12-23",
+      "sources": [
+        "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr",
+        "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/"
+      ],
+      "detects": {
+        "cves": [
+          "GHSA-h42g-x9f9-rgvr"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "repository",
+          "required": true,
+          "checks": "connected repositories are checked for a lock file (package-lock.json, yarn.lock, pnpm-lock.yaml) that installs an affected vnu-jar, and, with the Java stack pack, for Maven or Gradle files that resolve an affected nu.validator:validator; whether the checker is run as a web service is not checked",
+          "help": "/help/repositories"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for an affected vnu-jar npm package or nu.validator:validator JAR; the official validator image, whose vnu.jar carries no Maven metadata naming the checker, is not identified",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "host_agent",
+          "checks": "the Stackurity agent on each server reads node_modules and lock files of the applications it finds (with app discovery on), including vnu-jar; a standalone vnu.jar or vnu.war is not identified",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.71"
     }
   ]
 }
