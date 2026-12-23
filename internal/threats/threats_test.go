@@ -60,6 +60,10 @@ func TestEmbedded(t *testing.T) {
 	if !ok || d3.ID != "drupal-cve-2026-154269" || d3.Kind != KindExploitedVuln || strings.Join(d3.Detects.CVEs, ",") != "CVE-2026-154269" {
 		t.Errorf("Find(SA-CORE-2026-020) = %+v, %v", d3, ok)
 	}
+	pm, ok := c.Find("MAL-2026-22228")
+	if !ok || pm.ID != "pymilvus-3-0-6-compromise" || pm.Kind != KindCampaign || strings.Join(pm.Detects.CVEs, ",") != "MAL-2026-22228" {
+		t.Errorf("Find(MAL-2026-22228) = %+v, %v", pm, ok)
+	}
 	m, ok := c.Find("massimotest2028")
 	if !ok || m.ID != "massimotest2028-ci-pull-requests" || m.Kind != KindCampaign ||
 		strings.Join(m.Detects.ConfigRules, ",") != "gha-workflow-run-checkout,gha-pull-request-target-checkout" {
