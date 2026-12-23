@@ -28,6 +28,7 @@ import { GitHubInstallations, InstallOnGitHubButton } from "./GitHubApp";
 import { PlanLimitNote } from "../../components/PlanLimit";
 import { ComplianceEvidenceCard } from "../../components/EvidenceConnectors";
 import { Catalogue, HealthSummary, IntegrationGrid, IntegrationIcon, StatusFilterBar, type CatalogueEntry } from "../../components/IntegrationCards";
+import { sourceLink } from "../../integrationEdit";
 import {
   connectedCounts,
   filterItems,
@@ -95,7 +96,7 @@ function fromSource(i: Integration): HubItem {
     enabled: i.enabled,
     ok: i.last_success,
     error: i.plan_paused ? "Paused: your plan does not include what this integration collects. It resumes when your plan includes it." : i.last_error,
-    to: "/integrations/sources",
+    to: sourceLink(i.id),
     scope: { label: "Organisation" },
     sourceId: i.id,
   };

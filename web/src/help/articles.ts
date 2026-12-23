@@ -2294,14 +2294,15 @@ jobs:
     section: "Settings and administration",
     summary: "Scheduled server-side collection: Git repositories, container images and plugins.",
     where: ["Administration", "Integrations"],
-    keywords: "integration run now schedule plugin",
+    keywords: "integration run now schedule plugin edit change settings configuration",
     body: [
       {
         list: [
           "Engineers can see integrations and **Run now**; admins add, disable or delete them.",
           "Kinds: [Git repository](help:repositories), [Container image](help:container-images), [Plugin](help:cloud-plugins).",
-          "Each row shows status, environment, schedule, secret reference, last attempt, last success and the last error.",
-          "**Integrations ▸ Plugins** (admin) lists installed plugins and what each needs before you use one.",
+          "Each row shows status, environment, schedule, secret reference, last attempt, last success and the last error. **Settings** shows what an integration reads, its schedule and its secret reference (never the secret).",
+          "A plugin integration can be changed in place: **Settings ▸ Edit** (admin) changes its configuration, secret reference, name and schedule, and the plugin checks the new configuration before it is saved. To use another plugin, add a new integration.",
+          "**Integrations ▸ Plugins** (admin) lists installed plugins and what each needs before you use one; **Add integration** on a plugin opens the form with it chosen.",
         ],
       },
     ],
