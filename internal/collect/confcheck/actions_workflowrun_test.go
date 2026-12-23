@@ -1,6 +1,7 @@
 package confcheck
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -161,6 +162,54 @@ func TestWorkflowRunUpstream(t *testing.T) {
 		}
 		if tc.reported && got[0].Path != ".github/workflows/chained_e2e.yml" {
 			t.Errorf("%s: path %q", tc.name, got[0].Path)
+		}
+	}
+}
+
+// The head a pull request started is passed down a chain of workflow_run
+// workflows, and pull request reviews run for forks too: a follower of
+// either is reported (follow-up to #801).
+func TestWorkflowRunUpstreamChainAndReviews(t *testing.T) {
+	const middle = "name: Trigger E2E\non:\n  workflow_run:\n    workflows: [%s]\n    types: [completed]\n" +
+		"jobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+	ci := func(trigger string) string {
+		return "name: CI\non: " + trigger + "\njobs:\n  c:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+	}
+	for _, tc := range []struct {
+		name     string
+		files    map[string]string
+		reported bool
+	}{
+		{"chain from pull_request", map[string]string{
+			".github/workflows/trigger.yml": fmt.Sprintf(middle, `"CI"`),
+			".github/workflows/ci.yml":      ci("[pull_request]"),
+		}, true},
+		{"chain from push only", map[string]string{
+			".github/workflows/trigger.yml": fmt.Sprintf(middle, `"CI"`),
+			".github/workflows/ci.yml":      ci("[push]"),
+		}, false},
+		{"chain from a workflow not found", map[string]string{
+			".github/workflows/trigger.yml": fmt.Sprintf(middle, `"Elsewhere"`),
+		}, true},
+		{"chain that loops", map[string]string{
+			".github/workflows/trigger.yml": fmt.Sprintf(middle, `"Loop"`),
+			".github/workflows/loop.yml": "name: Loop\non:\n  workflow_run:\n    workflows: [\"Trigger E2E\"]\n" +
+				"jobs:\n  l:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+		}, false},
+		{"pull_request_review", map[string]string{
+			".github/workflows/trigger.yml": strings.Replace(ci("[pull_request_review]"), "name: CI", "name: Trigger E2E", 1),
+		}, true},
+		{"pull_request_review_comment", map[string]string{
+			".github/workflows/trigger.yml": strings.Replace(ci("[pull_request_review_comment]"), "name: CI", "name: Trigger E2E", 1),
+		}, true},
+	} {
+		tc.files[".github/workflows/chained_e2e.yml"] = chainedE2E
+		dir := t.TempDir()
+		writeTree(t, dir, tc.files)
+		found, problems := Workflows(dir)
+		got := byRule(found)[RuleWorkflowRunCheckout]
+		if (len(got) == 1) != tc.reported || len(got) > 1 || len(problems) != 0 {
+			t.Errorf("%s: %+v %v", tc.name, got, problems)
 		}
 	}
 }
