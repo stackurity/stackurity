@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   api,
@@ -32,10 +32,12 @@ import {
   CardFooter,
   ChoiceCards,
   Code,
+  CodeBlock,
   EmptyState,
   ErrorBox,
   FieldGroup,
   JobStatus,
+  KeyValues,
   Loading,
   Notice,
   PageHeader,
@@ -43,6 +45,7 @@ import {
   type ChoiceOption,
 } from "../components/ui";
 import { sourcesEmpty } from "../emptyCopy";
+import { editablePlugin, pluginEditBody, sourcesStart } from "../integrationEdit";
 import { confirmAction } from "../components/ConfirmDialog";
 import "../styles/integrations.css";
 
@@ -113,11 +116,12 @@ export function IntegrationsPage() {
   const act = useAction();
   const [msg, setMsg] = useState<string | null>(null);
   const [params] = useSearchParams();
-  // Integrations → Container image / registry opens the choice; Other Git host opens the Git form.
-  const [creating, setCreating] = useState<IntegrationKind | "choose" | "container" | null>(() => {
-    const add = params.get("add");
-    return !admin ? null : add === "container" ? "container" : add === "git" ? "git_repository" : null;
-  });
+  // Integrations → Container image / registry opens the choice; Other Git host opens the Git form; a plugin's
+  // card opens the plugin form with it chosen; a source in the Integrations hub opens its settings.
+  const start = useMemo(() => sourcesStart(params, admin), [params, admin]);
+  const [creating, setCreating] = useState<IntegrationKind | "choose" | "container" | null>(start.creating);
+  const [showId, setShowId] = useState<number | null>(start.show);
+  const [editing, setEditing] = useState(false);
   const [imagesOf, setImagesOf] = useState<Integration | null>(null);
 
   const job = useJobRunner(res.reload);
@@ -193,6 +197,17 @@ export function IntegrationsPage() {
           >
             Run now
           </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              setEditing(false);
+              setShowId(showId === i.id ? null : i.id);
+            }}
+            aria-expanded={showId === i.id}
+          >
+            Settings
+          </button>
           {i.kind === "container_registry" && (
             <button type="button" className="btn btn-sm" onClick={() => setImagesOf(imagesOf?.id === i.id ? null : i)} aria-expanded={imagesOf?.id === i.id}>
               Images
@@ -217,6 +232,7 @@ export function IntegrationsPage() {
     setCreating(null);
     res.reload();
   };
+  const shown = showId === null ? undefined : res.data?.items.find((i) => i.id === showId);
   const empty = sourcesEmpty(admin);
 
   return (
@@ -246,7 +262,22 @@ export function IntegrationsPage() {
       {admin && creating === "container" && <ContainerChooser onPick={setCreating} onCancel={() => setCreating(null)} />}
       {admin && creating === "container_image" && <ImageForm onCancel={() => setCreating(null)} onCreated={done} />}
       {admin && creating === "container_registry" && <RegistryForm integrations={res.data?.items ?? []} onCancel={() => setCreating(null)} onCreated={done} />}
-      {admin && creating === "plugin" && <PluginForm onCancel={() => setCreating(null)} onCreated={done} />}
+      {admin && creating === "plugin" && <PluginForm initialPlugin={start.plugin} onCancel={() => setCreating(null)} onCreated={done} />}
+      {shown && admin && editing && editablePlugin(shown) ? (
+        <PluginForm
+          key={shown.id}
+          existing={shown}
+          onCancel={() => setEditing(false)}
+          onCreated={() => {
+            setEditing(false);
+            setMsg(`Saved the settings of ${shown.name}.`);
+            res.reload();
+          }}
+        />
+      ) : (
+        shown && <SourceSettings integration={shown} canEdit={admin && editablePlugin(shown)} onEdit={() => setEditing(true)} onClose={() => setShowId(null)} />
+      )}
+      {res.data && showId !== null && !shown && <Notice kind="warn">That integration no longer exists; it may have been deleted.</Notice>}
       <ErrorBox error={res.error} title="Could not load integrations" />
       {!res.data && !res.error && <Loading />}
       {res.data && res.data.items.length === 0 && (
@@ -471,6 +502,7 @@ function FormShell({
   submit,
   children,
   plugin,
+  errorTitle = "Could not create integration",
 }: {
   title: string;
   description?: ReactNode;
@@ -482,6 +514,7 @@ function FormShell({
   submit: string;
   children: ReactNode;
   plugin?: boolean;
+  errorTitle?: string;
 }) {
   const problems = plugin ? problemsOf(error) : [];
   return (
@@ -497,7 +530,7 @@ function FormShell({
             </ul>
           </div>
         ) : (
-          <ErrorBox error={error} title="Could not create integration" />
+          <ErrorBox error={error} title={errorTitle} />
         )}
         {localErr && (
           <div className="alert alert-error" role="alert">
@@ -750,17 +783,33 @@ function credentialExample(creds: string[]): string {
   return `{${keys.map((k) => `"${k}": "…"`).join(", ")}}`;
 }
 
-function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: () => void }) {
+/**
+ * Adds a plugin integration, or with existing changes one: its plugin stays,
+ * and only what changed is sent (PATCH /integrations/{id}).
+ */
+function PluginForm({
+  onCancel,
+  onCreated,
+  initialPlugin = "",
+  existing,
+}: {
+  onCancel: () => void;
+  onCreated: () => void;
+  initialPlugin?: string;
+  existing?: Integration;
+}) {
   const plugins = useLoad(() => api.get<PluginList>("/plugins"), []);
   const usable = (plugins.data?.items ?? []).filter((p) => p.metadata && !p.error);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(existing ? String(existing.config.plugin ?? "") : "");
   const selected: InstalledPlugin | undefined = usable.find((p) => p.name === name);
   const schema = useMemo(() => selected?.metadata?.config_schema ?? [], [selected]);
-  const [json, setJson] = useState("{}");
-  const [mode, setMode] = useState<"form" | "json">("form");
-  const [c, setC] = useState<CommonState>({ name: "", schedule: "720", secret_ref: "" });
+  const [json, setJson] = useState(() => (existing ? JSON.stringify(existing.config.config ?? {}, null, 2) : "{}"));
+  const [mode, setMode] = useState<"form" | "json">(existing && existing.config.plugin !== "aws-managed" ? "json" : "form");
+  const [c, setC] = useState<CommonState>(() =>
+    existing ? { name: existing.name, schedule: String(existing.schedule_minutes), secret_ref: existing.secret_ref ?? "" } : { name: "", schedule: "720", secret_ref: "" },
+  );
   const [localErr, setLocalErr] = useState<string | null>(null);
-  const [imageScans, setImageScans] = useState("25");
+  const [imageScans, setImageScans] = useState(() => String(existing?.config.image_scans ?? 25));
   const act = useAction();
   const isAws = name === "aws-managed";
   // Plugins that report images (Kubernetes) have them read by the image scanner.
@@ -784,6 +833,11 @@ function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     setJson(JSON.stringify(templateFor(p?.metadata?.config_schema ?? []), null, 2));
     setMode(n === "aws-managed" ? "form" : "json");
   };
+  // Opened from a plugin's card: choose it once the list has loaded.
+  useEffect(() => {
+    if (!existing && initialPlugin && !name && usable.some((p) => p.name === initialPlugin)) choose(initialPlugin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plugins.data]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -799,6 +853,13 @@ function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
       const n = Number(imageScans);
       if (!Number.isInteger(n) || n < 0 || n > 500) return setLocalErr("Image scans per run must be a whole number from 0 to 500.");
       wrapper.image_scans = n;
+    }
+    if (existing) {
+      const body = pluginEditBody(existing, c, parsed, reportsImages ? (wrapper.image_scans as number) : undefined);
+      if (Object.keys(body).length === 0) return onCreated();
+      const saved = await act.run(() => api.patch<Integration>(`/integrations/${existing.id}`, body));
+      if (saved) onCreated();
+      return;
     }
     const ok = await act.run(() => api.post<Integration>("/integrations", bodyOf("plugin", c, wrapper)));
     if (ok) onCreated();
@@ -818,14 +879,26 @@ function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
 
   return (
     <FormShell
-      title="Add plugin integration"
-      description="Runs a plugin installed on this server on a schedule, for example to list AWS managed services and their versions."
-      onSubmit={submit} onCancel={onCancel} pending={act.pending} localErr={localErr} error={act.error} submit="Validate and create" plugin>
+      title={existing ? `Edit ${existing.name}` : "Add plugin integration"}
+      description={
+        existing
+          ? "Change what the plugin reads, its credentials and its schedule. The plugin checks the new configuration before it is saved; to use another plugin, add a new integration."
+          : "Runs a plugin installed on this server on a schedule, for example to list AWS managed services and their versions."
+      }
+      onSubmit={submit} onCancel={onCancel} pending={act.pending} localErr={localErr} error={act.error}
+      errorTitle={existing ? "Could not save integration" : undefined}
+      submit={existing ? "Validate and save" : "Validate and create"} plugin>
       <ErrorBox error={plugins.error} title="Could not load plugins" />
+      {existing && plugins.data?.enabled && !selected && (
+        <Notice kind="warn">
+          The plugin <Code>{name}</Code> is not installed on this server or cannot be read, so this integration cannot be changed or run. See{" "}
+          <Link to="/integrations/plugins">Integrations → Plugins</Link>.
+        </Notice>
+      )}
       <div className="form-grid">
         <div className="field">
           <label htmlFor="pl-plugin">Plugin</label>
-          <select id="pl-plugin" required value={name} onChange={(e) => choose(e.target.value)}>
+          <select id="pl-plugin" required value={name} disabled={Boolean(existing)} onChange={(e) => choose(e.target.value)}>
             <option value="">Choose…</option>
             {usable.map((p) => (
               <option key={p.name} value={p.name}>
@@ -884,7 +957,7 @@ function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
                 aria-describedby="pl-json-status"
               />
               <p id="pl-json-status" className={jsonErr ? "hint text-bad" : "hint"}>
-                {jsonErr ?? "Valid JSON. The plugin checks it again when you create the integration."}
+                {jsonErr ?? `Valid JSON. The plugin checks it again when you ${existing ? "save" : "create the integration"}.`}
               </p>
             </div>
           )}
@@ -921,6 +994,60 @@ function PluginForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
         </>
       )}
     </FormShell>
+  );
+}
+
+/**
+ * One integration's settings as stored: what it reads, its schedule and the
+ * secret reference (never the secret). Plugin integrations can be edited.
+ */
+function SourceSettings({ integration: i, canEdit, onEdit, onClose }: { integration: Integration; canEdit: boolean; onEdit: () => void; onClose: () => void }) {
+  const pluginConfig = i.kind === "plugin" ? i.config.config ?? {} : null;
+  return (
+    <Card
+      title={`Settings: ${i.name}`}
+      description="What this integration reads and how often. Secrets are shown only as the reference they are read from."
+    >
+      <KeyValues
+        entries={[
+          [
+            "kind",
+            <>
+              <KindBadge kind={i.kind} />
+              {i.kind === "plugin" && (
+                <>
+                  {" "}
+                  <Link className="mono" to="/integrations/plugins">
+                    {String(i.config.plugin ?? "?")}
+                  </Link>
+                </>
+              )}
+            </>,
+          ],
+          ...(i.kind !== "plugin" && targetOf(i) ? ([["reads", <span className="mono break">{targetOf(i)}</span>]] as [string, ReactNode][]) : []),
+          ["runs every", minutesLabel(i.schedule_minutes)],
+          ["secret", i.secret_ref ? <span className="mono">{i.secret_ref}</span> : <span className="muted">none</span>],
+          ...(i.kind === "plugin" && typeof i.config.image_scans === "number" ? ([["image scans per run", String(i.config.image_scans)]] as [string, ReactNode][]) : []),
+        ]}
+      />
+      {pluginConfig && (
+        <>
+          <h3 className="h-sm">Configuration</h3>
+          <CodeBlock label={`Configuration of ${i.name}`} text={JSON.stringify(pluginConfig, null, 2)} />
+        </>
+      )}
+      {!canEdit && i.kind === "plugin" && <p className="hint">Administrators can change these settings.</p>}
+      <CardFooter>
+        <button type="button" className="btn" onClick={onClose}>
+          Close
+        </button>
+        {canEdit && (
+          <button type="button" className="btn btn-primary" onClick={onEdit}>
+            Edit
+          </button>
+        )}
+      </CardFooter>
+    </Card>
   );
 }
 

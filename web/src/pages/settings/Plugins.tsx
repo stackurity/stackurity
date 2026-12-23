@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { api, safeHttpUrl, type InstalledPlugin, type PluginList } from "../../api";
 import { PLUGINS_EMPTY } from "../../emptyCopy";
 import { useLoad } from "../../hooks";
+import { useAuth } from "../../auth";
+import { pluginStartLink } from "../../integrationEdit";
 import { Badge, Chip } from "../../components/Badge";
 import { Card, Code, CodeBlock, EmptyState, ErrorBox, Loading, PageHeader } from "../../components/ui";
 
@@ -26,7 +28,7 @@ function ReviewList({ title, items, empty, hint }: { title: string; items: strin
   );
 }
 
-function PluginCard({ p }: { p: InstalledPlugin }) {
+function PluginCard({ p, admin }: { p: InstalledPlugin; admin: boolean }) {
   const m = p.metadata;
   const home = safeHttpUrl(m?.homepage);
   return (
@@ -37,6 +39,11 @@ function PluginCard({ p }: { p: InstalledPlugin }) {
           {m && <Chip>v{m.version}</Chip>}
           {p.error ? <Badge status="failed" label="broken" /> : <Badge status="ok" label="installed" />}
         </h2>
+        {admin && m && !p.error && (
+          <Link className="btn btn-primary btn-sm" to={pluginStartLink(p.name)}>
+            Add integration<span className="sr-only"> with {m.name}</span>
+          </Link>
+        )}
       </header>
       {p.error && (
         <div className="alert alert-error" role="alert">
@@ -122,6 +129,8 @@ function PluginCard({ p }: { p: InstalledPlugin }) {
 }
 
 export function PluginsPage() {
+  const { can } = useAuth();
+  const admin = can("admin");
   const res = useLoad(() => api.get<PluginList>("/plugins"), []);
   return (
     <>
@@ -151,7 +160,7 @@ export function PluginsPage() {
           </p>
         </EmptyState>
       )}
-      {res.data?.items.map((p) => <PluginCard key={p.name} p={p} />)}
+      {res.data?.items.map((p) => <PluginCard key={p.name} p={p} admin={admin} />)}
       {res.data?.enabled && res.data.items.length > 0 && (
         <p className="hint">Use a plugin under <Link to="/integrations/sources">Integrations → Add integration → Plugin</Link>. Protocol and authoring guide: docs/plugins.md.</p>
       )}

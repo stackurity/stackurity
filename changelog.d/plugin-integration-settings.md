@@ -1,0 +1,3 @@
+### Added
+
+- **Plugin integrations can be viewed and edited.** Each source under Integrations → Sources has a **Settings** panel that shows what it reads, its schedule and its secret reference, and an administrator can **Edit** a plugin integration's configuration, credentials reference, name and schedule instead of deleting and adding it again; the plugin validates the new configuration before it is saved. Clicking a source in the Integrations overview opens its settings, and **Add integration** on a plugin's card under Integrations → Plugins opens the form with that plugin chosen. See [Writing a collector plugin](docs/plugins.md#installing).

@@ -175,4 +175,6 @@ To use one, go to **Integrations → Add → Plugin**, or call the API:
 {"kind": "plugin", "config": {"plugin": "my-plugin", "config": {...}}, "secret_ref": "file:/run/secrets/my-plugin.json", "schedule_minutes": 360}
 ```
 
+**Add integration** on the plugin's card under **Integrations → Plugins** opens the same form with the plugin chosen. To change an integration later, open **Settings** on its row under **Integrations → Sources** and click **Edit**: the configuration, secret reference, name and schedule can be changed, and the plugin's `validate` runs on the new configuration before it is saved (`PATCH /api/v1/integrations/{id}` with the changed fields). The plugin itself cannot be changed; add a new integration for another one.
+
 The protocol and metadata format are versioned. A breaking change gets a new `protocol_version`, and Stackurity keeps supporting the previous version for at least one minor release.
