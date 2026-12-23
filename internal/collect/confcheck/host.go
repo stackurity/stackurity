@@ -19,7 +19,9 @@ import (
 // archived but not loaded (shirudo.go), and the backdoor the poisoned
 // ExtendThemes WordPress notices install (wpfeedbackdoor.go), and GitHub
 // CLI tokens and Git credentials kept in plain text in each account's
-// home (gitcreds.go). Nothing is run; files are only read.
+// home (gitcreds.go), and package signing keys their vendor revoked as
+// compromised that APT or DNF still trusts (signingkeys.go). Nothing is
+// run; files are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
 	accounts := h.accounts()
@@ -39,6 +41,9 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.plaintextGitTokens(accounts)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.revokedSigningKeys()...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.kernelModules()...)

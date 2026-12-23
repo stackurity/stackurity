@@ -28,6 +28,7 @@ const (
 	rulePythonStartupHook     = "python-startup-hook-exec"
 	ruleGHCLIToken            = "gh-cli-token-plaintext"
 	ruleGitCredentials        = "git-credentials-plaintext"
+	ruleRevokedSigningKey     = "revoked-package-signing-key"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -178,6 +179,11 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return lfp("Python runs only .pth lines that start with \"import\", and the stored line does not.")
 		}
 		return confirmed("The line in " + lineOf(in) + " still runs at every Python start and decodes, downloads or runs code.")
+	case ruleRevokedSigningKey:
+		if in.AssetKind != "host" || !strings.Contains(in.Subject, "signing key ") {
+			return couldNot("Nothing was stored to say which server and key the finding is about.")
+		}
+		return confirmed(in.Path + " still held or named the revoked " + in.Subject + " at the last scan; the vendor says it is compromised.")
 	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
 		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {

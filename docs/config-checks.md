@@ -284,6 +284,21 @@ To fix one, log out as that account (`cargo logout`, `gem signout`, `composer co
 
 These findings also use the GitHub Actions and tokens category (`ci`).
 
+### Revoked package signing keys still trusted
+
+APT and DNF install any package signed by a key they trust. When a vendor revokes its signing key because it was compromised, a server that still trusts the old key accepts packages signed by whoever holds it. Redis replaced its packages.redis.io key on 16 December 2026, after attackers ran code in its GitHub Actions on 14 December, and says the old key "has been compromised and is revoked" ([Redis incident report](https://redis.io/blog/security-incident-redis-development-systems-122026/), [APT install page](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/)).
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `revoked-package-signing-key` | The revoked key is in APT's global trust store, `/etc/apt/trusted.gpg` or a `.gpg`/`.asc` file in `/etc/apt/trusted.gpg.d`, which every APT source trusts. |
+| medium | `revoked-package-signing-key` | The revoked key is in a keyring in `/usr/share/keyrings`, `/etc/apt/keyrings` or `/etc/pki/rpm-gpg`, or written inline in a deb822 source's `Signed-By`, or a `.repo` file in `/etc/yum.repos.d` still has the old key's URL as its `gpgkey`. |
+
+The catalogue has one key so far: Redis's `5F4349D6BF53AA0C` (fingerprint `5431 8FA4 052D 1E61 A6B6 F7BB 5F43 49D6 BF53 AA0C`). Keyrings may be binary or ASCII-armoured; the agent only reads each key's fingerprint and trusts nothing in it. Keys already imported into the RPM database (`gpg-pubkey-bf53aa0c`) are not read, because that needs `rpm` and the agent runs nothing; a `.repo` file that still names the old key's URL is reported instead. Container images and repositories are not checked for these.
+
+To fix one, follow the vendor's steps: for Redis, delete the file (or `sudo apt-key del 5F4349D6BF53AA0C` for `/etc/apt/trusted.gpg`; `sudo rpm -e gpg-pubkey-bf53aa0c` on RPM systems), install the new key from `https://packages.redis.io/keys/deb` or `https://packages.redis.io/keys/rpm`, and change any script or Dockerfile that downloads `https://packages.redis.io/gpg`.
+
+These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
+
 ## Second check
 
 Each finding also gets a second, independent check that re-reads the stored evidence and gives a verdict with a one-sentence reason: **confirmed**, **likely false positive** (a hook command that is commented out, a workflow file GitHub never runs, an action pinned to a full commit, `PermitRootLogin` not `yes`), **fixed** (a complete check no longer finds it) or **could not check**. See [Verification](verification.md#second-check-of-leaked-keys-and-risky-settings).
