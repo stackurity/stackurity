@@ -1604,6 +1604,53 @@
       "min_version": "0.20.66"
     },
     {
+      "id": "pymilvus-3-0-6-compromise",
+      "revision": 1,
+      "name": "pymilvus 3.0.6 credential stealer (compromised PyPI release)",
+      "short_name": "pymilvus 3.0.6 compromise",
+      "aliases": [
+        "pymilvus",
+        "pymilvus 3.0.6",
+        "mal-2026-22228",
+        "milvus python sdk compromise",
+        "sre-ci-robot"
+      ],
+      "kind": "campaign",
+      "severity": "critical",
+      "summary": "On 22 December 2026 a commit pushed straight to pymilvus's master branch by the sre-ci-robot account was released as pymilvus 3.0.6, and the project's own trusted-publishing workflow uploaded it to PyPI, where it was live from about 07:24 to 07:56 UTC. A 3.1.0rc122 build went to TestPyPI. Importing the package runs a credential stealer that gathers environment variables (including /proc/1/environ), shell history, cloud, Git and Vault credentials and AI coding-agent tokens, and sends them to 131.162.125.176:8080/collect. Socket found bugs that stop the shipped code from sending anything and no confirmed exfiltration, but treat any host or image that installed it as exposed. 3.0.5 is clean. Pin pymilvus==3.0.5, rebuild virtual environments and images, purge package mirrors and caches, and rotate every credential reachable from a machine that imported 3.0.6. Stackurity matches the release through OSV's malicious-package record MAL-2026-22228.",
+      "first_seen": "2026-12-22",
+      "published_at": "2026-12-23",
+      "sources": [
+        "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer",
+        "https://socket.dev/blog/pymilvus-compromise",
+        "https://osv.dev/vulnerability/MAL-2026-22228"
+      ],
+      "detects": {
+        "cves": [
+          "MAL-2026-22228"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads the Python packages installed in virtual environments and site-packages, and the lock files of the applications it finds, and reports pymilvus 3.0.6",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for pymilvus 3.0.6 among their installed Python packages",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for lock files (pinned requirements, poetry.lock, Pipfile.lock, uv.lock) that resolve pymilvus 3.0.6; an unpinned requirement is not resolved",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.71"
+    },
+    {
       "id": "php-mod-php-cve-2026-151113",
       "revision": 1,
       "name": "PHP Apache module (mod_php) memory corruption (CVE-2026-151113, CVE-2026-150630)",
