@@ -1,0 +1,3 @@
+### Added
+
+- **Collector plugins can report clusters and workloads that are not Kubernetes.** A `cluster` or `workload` asset with the attribute `orchestrator` (for example `nomad`) is labelled with that name ("Nomad workload", "Nomad cluster") on the asset page and in the asset list, and the Kubernetes details card is no longer shown for it. Without the attribute, or with `kubernetes`, nothing changes. The value must be 1 to 32 lower-case letters, digits or hyphens and is accepted only on `cluster` and `workload` assets. The asset kind filter now says "Cluster" instead of "Kubernetes cluster". Free on every plan. See [Writing a collector plugin](docs/plugins.md#rules-for-good-plugins) (#811).

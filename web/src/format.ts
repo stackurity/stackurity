@@ -13,7 +13,10 @@ export function absTime(iso: string | null | undefined): string {
   });
 }
 
-export function relTime(iso: string | null | undefined, now = Date.now()): string {
+export function relTime(
+  iso: string | null | undefined,
+  now = Date.now(),
+): string {
   if (!iso) return "never";
   const t = new Date(iso).getTime();
   if (isNaN(t)) return iso;
@@ -38,7 +41,11 @@ export function componentName(namespace: string, name: string): string {
   return namespace ? `${namespace}/${name}` : name;
 }
 
-export function plural(n: number, word: string, pluralWord = word + "s"): string {
+export function plural(
+  n: number,
+  word: string,
+  pluralWord = word + "s",
+): string {
   return `${n.toLocaleString()} ${n === 1 ? word : pluralWord}`;
 }
 
@@ -88,7 +95,7 @@ export const ASSET_KIND_LABEL: Record<string, string> = {
   application: "Application",
   managed_service: "Managed service",
   sbom: "SBOM",
-  cluster: "Kubernetes cluster",
+  cluster: "Cluster",
   workload: "Workload",
 };
 
@@ -104,7 +111,7 @@ export const ASSET_KIND_GROUP: Record<string, string> = {
   image: "Container images",
   managed_service: "Managed services",
   sbom: "SBOMs",
-  cluster: "Kubernetes clusters",
+  cluster: "Clusters",
   workload: "Workloads",
 };
 
@@ -121,7 +128,16 @@ export const ASSET_KIND_SHORT: Record<string, string> = {
 };
 
 /** The order kinds are grouped in: servers, then what runs on them, then the rest. */
-const KIND_ORDER = ["host", "application", "repository", "image", "workload", "cluster", "managed_service", "sbom"];
+const KIND_ORDER = [
+  "host",
+  "application",
+  "repository",
+  "image",
+  "workload",
+  "cluster",
+  "managed_service",
+  "sbom",
+];
 
 interface NamedAsset {
   id: number;
@@ -139,7 +155,9 @@ interface NamedAsset {
  * an application's path, the environment or the id. "removed" is added for
  * an application that is gone from its host.
  */
-export function assetDistinctions<T extends NamedAsset>(list: T[]): Map<number, string> {
+export function assetDistinctions<T extends NamedAsset>(
+  list: T[],
+): Map<number, string> {
   const byName = new Map<string, T[]>();
   for (const a of list) byName.set(a.name, [...(byName.get(a.name) ?? []), a]);
   const out = new Map<number, string>();
@@ -148,11 +166,17 @@ export function assetDistinctions<T extends NamedAsset>(list: T[]): Map<number, 
     const parts: string[] = [];
     if (same.length > 1) {
       const sameKind = same.filter((x) => x.kind === a.kind);
-      if (sameKind.length < same.length) parts.push(ASSET_KIND_SHORT[a.kind] ?? humanize(a.kind));
+      if (sameKind.length < same.length)
+        parts.push(ASSET_KIND_SHORT[a.kind] ?? humanize(a.kind));
       if (sameKind.length > 1) {
         const dir = a.kind === "application" ? a.attributes?.app_dir : "";
         const envs = new Set(sameKind.map((x) => x.environment ?? ""));
-        parts.push(dir || (envs.size === sameKind.length && a.environment ? a.environment : `#${a.id}`));
+        parts.push(
+          dir ||
+            (envs.size === sameKind.length && a.environment
+              ? a.environment
+              : `#${a.id}`),
+        );
       }
     }
     if (a.collection_status === "removed") parts.push("removed");
@@ -162,23 +186,31 @@ export function assetDistinctions<T extends NamedAsset>(list: T[]): Map<number, 
 }
 
 /** "commmerceblog (Repository)": the name with what tells it apart, if anything does. */
-export function assetLabel(a: NamedAsset, distinctions: Map<number, string>): string {
+export function assetLabel(
+  a: NamedAsset,
+  distinctions: Map<number, string>,
+): string {
   const d = distinctions.get(a.id);
   return d ? `${a.name} (${d})` : a.name;
 }
 
 /** Assets grouped by kind, in a stable kind order, names sorted within each. */
-export function groupAssetsByKind<T extends NamedAsset>(list: T[]): { kind: string; label: string; items: T[] }[] {
+export function groupAssetsByKind<T extends NamedAsset>(
+  list: T[],
+): { kind: string; label: string; items: T[] }[] {
   const groups = new Map<string, T[]>();
   for (const a of list) groups.set(a.kind, [...(groups.get(a.kind) ?? []), a]);
   const kinds = [...groups.keys()].sort((x, y) => {
-    const ix = KIND_ORDER.indexOf(x), iy = KIND_ORDER.indexOf(y);
+    const ix = KIND_ORDER.indexOf(x),
+      iy = KIND_ORDER.indexOf(y);
     return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy) || x.localeCompare(y);
   });
   return kinds.map((k) => ({
     kind: k,
     label: ASSET_KIND_GROUP[k] ?? humanize(k),
-    items: [...groups.get(k)!].sort((x, y) => x.name.localeCompare(y.name) || x.id - y.id),
+    items: [...groups.get(k)!].sort(
+      (x, y) => x.name.localeCompare(y.name) || x.id - y.id,
+    ),
   }));
 }
 
@@ -188,9 +220,16 @@ export function groupAssetsByKind<T extends NamedAsset>(list: T[]): { kind: stri
  */
 export function utcDay(day: string | null | undefined): string {
   if (!day) return "";
-  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00Z` : day);
+  const d = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00Z` : day,
+  );
   if (isNaN(d.getTime())) return day;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /** A probability (0–1) as a percentage with at most one decimal: 0.1 → "10%", 0.00042 → "0.042%". */
@@ -198,16 +237,23 @@ export function percent(p: number): string {
   const pc = p * 100;
   if (pc > 0 && pc < 0.1) return `${Number(pc.toPrecision(2))}%`;
   // Never round a probability below 1 up to a certainty (0.99999 is 99.99%).
-  if (p < 1 && Math.round(pc * 10) / 10 >= 100) return `${Math.floor(pc * 100) / 100}%`;
+  if (p < 1 && Math.round(pc * 10) / 10 >= 100)
+    return `${Math.floor(pc * 100) / 100}%`;
   return `${Math.round(pc * 10) / 10}%`;
 }
 
 /** An EPSS score for a cell or badge, with its percentile and day for the tooltip. */
-export function epssTitle(score: number, percentile?: number | null, date?: string | null, cve?: string | null): string {
+export function epssTitle(
+  score: number,
+  percentile?: number | null,
+  date?: string | null,
+  cve?: string | null,
+): string {
   let t = cve
     ? `FIRST EPSS ${percent(score)} for ${cve}, the highest-scored CVE this issue covers: the chance it is exploited in the next 30 days`
     : `FIRST EPSS ${percent(score)}: the chance this CVE is exploited in the next 30 days`;
-  if (percentile != null) t += `, higher than ${percent(percentile)} of scored CVEs`;
+  if (percentile != null)
+    t += `, higher than ${percent(percentile)} of scored CVEs`;
   if (date) t += ` (scores of ${date.slice(0, 10)})`;
   return t;
 }

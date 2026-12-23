@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -17,6 +18,13 @@ const (
 	MaxFieldLen       = 2048
 	MaxEvidenceFields = 32
 )
+
+// AttrOrchestrator names what a cluster or workload asset runs on when it
+// is not Kubernetes, such as "nomad" (a collector plugin sets it). Without
+// it, or set to "kubernetes", cluster and workload mean Kubernetes.
+const AttrOrchestrator = "orchestrator"
+
+var orchestratorName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
 
 type ValidationError struct{ Problems []string }
 
@@ -62,6 +70,13 @@ func (b *ObservationBatch) Validate() error {
 	for k, v := range b.Asset.Attributes {
 		if long(k) || long(v) {
 			add("asset.attributes[%q] too long", k)
+		}
+	}
+	if v, ok := b.Asset.Attributes[AttrOrchestrator]; ok {
+		if b.Asset.Kind != AssetCluster && b.Asset.Kind != AssetWorkload {
+			add("asset.attributes[%q] is only for cluster and workload assets", AttrOrchestrator)
+		} else if !orchestratorName.MatchString(v) {
+			add("asset.attributes[%q] must be 1-32 lower-case letters, digits or hyphens, such as nomad", AttrOrchestrator)
 		}
 	}
 	if b.ObservedAt.IsZero() || b.ObservedAt.After(time.Now().Add(10*time.Minute)) {
