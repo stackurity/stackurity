@@ -29,6 +29,7 @@ const (
 	ruleGHCLIToken            = "gh-cli-token-plaintext"
 	ruleGitCredentials        = "git-credentials-plaintext"
 	ruleRevokedSigningKey     = "revoked-package-signing-key"
+	ruleMTWizard              = "movabletype-install-wizard"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -184,6 +185,11 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("Nothing was stored to say which server and key the finding is about.")
 		}
 		return confirmed(in.Path + " still held or named the revoked " + in.Subject + " at the last scan; the vendor says it is compromised.")
+	case ruleMTWizard:
+		if in.AssetKind != "host" || path.Base(in.Path) != "mt-wizard.cgi" {
+			return couldNot("Nothing was stored to say which server and file the finding is about.")
+		}
+		return confirmed(in.Path + " was still on the server at the last scan; the vendor's workaround for the exploited CVE-2026-125615 is to delete it.")
 	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
 		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {
