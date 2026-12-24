@@ -1562,6 +1562,48 @@
       "min_version": "0.20.65"
     },
     {
+      "id": "movabletype-cve-2026-125615",
+      "revision": 1,
+      "name": "Movable Type installation wizard command injection (CVE-2026-125615) and Data API disclosure (CVE-2026-144980)",
+      "short_name": "Movable Type CVE-2026-125615",
+      "aliases": [
+        "cve-2026-125615",
+        "cve-2026-144980",
+        "movable type",
+        "movabletype",
+        "mt-wizard.cgi",
+        "jvn73624238",
+        "jvn87281170"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "Movable Type's installation wizard, mt-wizard.cgi, has an unauthenticated OS command injection (CVE-2026-125615, CVSS 9.8) in every release since 3.3, PowerCMS too. Six Apart fixed it on 1 December 2026 in 9.3.2, 9.0.12 and 8.8.8 (Premium 9.3.2, 9.0.12, 2.20) and has seen attacks; end-of-life branches get no fix. Its workaround is to delete mt-wizard.cgi, which only the first installation needs. On 22 December Six Apart released 9.3.3, 9.0.13 and 8.8.9 (Premium 9.3.3, 9.0.13, 2.21) for four more flaws in every release since 5.1: the Data API's listing endpoints return hidden information to anyone (CVE-2026-144980, attacks seen), the listing framework can run code (CVE-2026-139968) and run unintended SQL (CVE-2026-154040), and password reset mails can carry injected text (CVE-2026-150519). CISA added CVE-2026-125615 and CVE-2026-144980 to its Known Exploited Vulnerabilities catalogue on 23 December 2026. Upgrade to 9.3.3, 9.0.13 or 8.8.9, delete mt-wizard.cgi, and until you can upgrade turn off the Data API or restrict access to mt.cgi and mt-data-api.cgi; check access logs for unusual requests to mt-data-api.cgi. Stackurity reports an mt-wizard.cgi left on a Linux server; the Movable Type release is not read yet, so the CVEs themselves are not matched.",
+      "first_seen": "2026-12-01",
+      "published_at": "2026-12-24",
+      "sources": [
+        "https://movabletype.org/news/2026/12/mt-932-released.html",
+        "https://jvn.jp/en/jp/JVN73624238/",
+        "https://movabletype.org/news/2026/12/mt-933-released.html",
+        "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html",
+        "https://jvn.jp/en/jp/JVN87281170/",
+        "https://www.cisa.gov/news-events/alerts/2026/12/23/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+      ],
+      "detects": {
+        "config_rules": [
+          "movabletype-install-wizard"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; the Movable Type release is not read, so CVE-2026-144980 and the other Data API flaws are not detected, and container images and repositories are not checked",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.71"
+    },
+    {
       "id": "nodejs-cve-2026-143945",
       "revision": 1,
       "name": "Node.js 26 JSON.parse memory corruption (CVE-2026-143945)",
