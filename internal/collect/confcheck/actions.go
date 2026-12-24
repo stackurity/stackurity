@@ -86,6 +86,8 @@ func RuleDoc(rule string) string {
 		return WPFeedBackdoorDoc
 	case RuleMTWizard:
 		return MTWizardDoc
+	case RuleGitFilterHiddenScript, RuleOtterCandyFiles:
+		return GitFilterLureDoc
 	}
 	return ""
 }

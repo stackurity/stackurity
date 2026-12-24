@@ -1825,6 +1825,44 @@
         }
       ],
       "min_version": "0.20.71"
+    },
+    {
+      "id": "ottercandy-git-filter-lures",
+      "revision": 1,
+      "name": "OtterCandy fake coding tests (Git filter lure, Contagious Interview)",
+      "short_name": "OtterCandy Git filter lures",
+      "aliases": [
+        "ottercandy",
+        "contagious interview",
+        "waterplum",
+        "git filter lure",
+        "git clean filter",
+        "unixkernalloader",
+        "fake coding test"
+      ],
+      "kind": "campaign",
+      "severity": "high",
+      "summary": "North Korea's Contagious Interview operators send developers a fake job-interview coding test as a zip or Fossil repository that carries its own .git folder. Its .git/info/attributes assigns every file to a filter, and its .git/config makes that filter's clean command a script inside the .git folder ([filter \"ltr\"] clean = .git/ltr). Git runs clean filters by itself, so the first git status or git diff in the folder runs the script, which downloads OtterCandy, a cross-platform Node.js stealer and remote access tool that records keystrokes and the clipboard and takes browser sessions and wallet data. No Git hook is used and git clone never copies .git/config, so only a folder that arrived whole does this. Security Alliance reported it on 10 December 2026. On Linux OtterCandy writes ~/.config/autostart/unixkernalloader.desktop, ~/.vs_cache (main.js, key-agent.js) and ~/.cache/rt (d.js, w.sh, a private Node runtime). Do not run Git in a coding test you were sent; delete it. If it ran, treat the account as compromised and rotate its SSH keys, tokens and wallet keys from another machine.",
+      "first_seen": "2026-12-10",
+      "published_at": "2026-12-24",
+      "sources": [
+        "https://radar.securityalliance.org/tracing-contagious-interviews-git-and-clickfix-attacks-to-the-same-ottercandy-infrastructure/"
+      ],
+      "detects": {
+        "config_rules": [
+          "git-filter-hidden-script",
+          "ottercandy-stealer-files"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server or workstation reads .git/config in each login account's home and application folders, two levels down, for a filter that runs a script inside .git, and looks for the files OtterCandy writes in each home; Windows and macOS machines, container images and repositories are not checked",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.71"
     }
   ]
 }
