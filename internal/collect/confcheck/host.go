@@ -20,7 +20,8 @@ import (
 // ExtendThemes WordPress notices install (wpfeedbackdoor.go), and GitHub
 // CLI tokens and Git credentials kept in plain text in each account's
 // home (gitcreds.go), and package signing keys their vendor revoked as
-// compromised that APT or DNF still trusts (signingkeys.go). Nothing is
+// compromised that APT or DNF still trusts (signingkeys.go), and Movable
+// Type's installation wizard left in a web root (mtwizard.go). Nothing is
 // run; files are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
@@ -38,6 +39,9 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.wpFeedBackdoor(appDirs)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.mtWizard(accounts, appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.plaintextGitTokens(accounts)...)

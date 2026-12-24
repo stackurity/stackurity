@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -296,6 +296,20 @@ APT and DNF install any package signed by a key they trust. When a vendor revoke
 The catalogue has one key so far: Redis's `5F4349D6BF53AA0C` (fingerprint `5431 8FA4 052D 1E61 A6B6 F7BB 5F43 49D6 BF53 AA0C`). Keyrings may be binary or ASCII-armoured; the agent only reads each key's fingerprint and trusts nothing in it. Keys already imported into the RPM database (`gpg-pubkey-bf53aa0c`) are not read, because that needs `rpm` and the agent runs nothing; a `.repo` file that still names the old key's URL is reported instead. Container images and repositories are not checked for these.
 
 To fix one, follow the vendor's steps: for Redis, delete the file (or `sudo apt-key del 5F4349D6BF53AA0C` for `/etc/apt/trusted.gpg`; `sudo rpm -e gpg-pubkey-bf53aa0c` on RPM systems), install the new key from `https://packages.redis.io/keys/deb` or `https://packages.redis.io/keys/rpm`, and change any script or Dockerfile that downloads `https://packages.redis.io/gpg`.
+
+These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
+
+### Movable Type installation wizard
+
+Movable Type's installation wizard, `mt-wizard.cgi`, has an unauthenticated OS command injection (CVE-2026-125615) in every release since 3.3. Six Apart fixed it on 1 December 2026 in Movable Type 9.3.2, 9.0.12 and 8.8.8 (Premium 9.3.2, 9.0.12 and 2.20), says attacks have been seen, and gives no fix for the end-of-life branches. Its workaround is to delete `mt-wizard.cgi`, which only the first installation needs ([Six Apart](https://movabletype.org/news/2026/12/mt-932-released.html), [JVN#73624238](https://jvn.jp/en/jp/JVN73624238/)). CISA added it to the Known Exploited Vulnerabilities catalogue on 23 December 2026.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `movabletype-install-wizard` | An `mt-wizard.cgi` that loads `MT::App::Wizard`, or that sits beside `mt.cgi` or `lib/MT.pm`. Reported whatever the release, because a fixed release does not need the wizard either. |
+
+**On a server**, the agent looks in each application directory it reports, in `/var/www`, `/srv/www`, `/usr/lib/cgi-bin`, `/var/www/cgi-bin` and `/usr/local/apache2/cgi-bin`, and in `public_html`, `www` and `htdocs` in each login account's home, down to three folders below each (skipping hidden folders and folders such as `node_modules`, `vendor`, `mt-static` and `wp-content`). It lists directories and reads the first 4 KB of `mt-wizard.cgi`; after 5,000 directories the check is reported as incomplete. Whether the web server serves the file is not checked. Container images and repositories are not checked for it, and the Movable Type release is not read yet, so the CVE itself is not matched.
+
+To fix one, delete the file and upgrade Movable Type. If the site ran a vulnerable release with the wizard reachable, look for files and accounts nobody on your team added.
 
 These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
 

@@ -84,6 +84,8 @@ func RuleDoc(rule string) string {
 		return PythonStartupDoc
 	case RuleWPFeedBackdoorMuPlugin, RuleWPFeedBackdoorFakePluginName:
 		return WPFeedBackdoorDoc
+	case RuleMTWizard:
+		return MTWizardDoc
 	}
 	return ""
 }
