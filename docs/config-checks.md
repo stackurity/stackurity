@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -312,6 +312,21 @@ Movable Type's installation wizard, `mt-wizard.cgi`, has an unauthenticated OS c
 To fix one, delete the file and upgrade Movable Type. If the site ran a vulnerable release with the wizard reachable, look for files and accounts nobody on your team added.
 
 These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
+
+### Git filter lures
+
+North Korea's "Contagious Interview" operators send developers a fake job-interview coding test as a zip or Fossil repository that carries its own `.git` folder. Its `.git/info/attributes` assigns every file to a filter, and its `.git/config` defines that filter's `clean` command as a script inside the `.git` folder (`[filter "ltr"]` with `clean = .git/ltr`). Git runs a clean filter by itself on `git status`, `git diff`, `git add` and checkouts, so the first `git status` in the folder runs the script, which installs OtterCandy, a cross-platform Node.js stealer and remote access tool. No hook is used, and `git clone` never copies `.git/config`, so only a folder that arrived whole does this ([Security Alliance, 10 December 2026](https://radar.securityalliance.org/tracing-contagious-interviews-git-and-clickfix-attacks-to-the-same-ottercandy-infrastructure/)).
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `git-filter-hidden-script` | A `[filter "…"]` section of a working tree's `.git/config` has a `clean`, `smudge` or `process` command that runs a file inside a `.git` folder (`.git/ltr`, `./.git/x`, `$GIT_DIR/x`, or an absolute path through `/.git/`). Real filters such as Git LFS, git-crypt and nbstripout run an installed program, so they are not reported. One finding per command. |
+| high | `ottercandy-stealer-files` | A home holds the files OtterCandy writes on Linux: `~/.config/autostart/unixkernalloader.desktop`, `~/.vs_cache` with both `main.js` and `key-agent.js`, or `~/.cache/rt` with `d.js` and its `w.sh` or `n/bin/node`. One finding per set. |
+
+**On a server**, the agent looks at each login account's home, the folders up to two levels under it (skipping hidden folders and `node_modules`), and each application directory it reports and two levels under it; after 2,000 folders under one of these the check is reported as incomplete. It reads `.git/config` (up to 1 MiB) where `.git` is a folder, and checks only whether OtterCandy's files exist. Container images and repositories are not checked: a repository that Stackurity clones gets a fresh `.git/config`.
+
+To fix one, do not run Git in that folder again: delete the filter section and the `filter=` lines from `.git/info/attributes`, or delete the folder. If Git already ran there, or OtterCandy's files are present, treat the account as compromised: stop its `node` processes, delete `~/.vs_cache`, `~/.cache/rt` and the autostart entry, and rotate the SSH keys, tokens, passwords and wallet keys it could read, from another machine.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
 ## Second check
 

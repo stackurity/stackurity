@@ -64,6 +64,11 @@ func TestEmbedded(t *testing.T) {
 	if !ok || pm.ID != "pymilvus-3-0-6-compromise" || pm.Kind != KindCampaign || strings.Join(pm.Detects.CVEs, ",") != "MAL-2026-22228" {
 		t.Errorf("Find(MAL-2026-22228) = %+v, %v", pm, ok)
 	}
+	oc, ok := c.Find("OtterCandy")
+	if !ok || oc.ID != "ottercandy-git-filter-lures" || oc.Kind != KindCampaign ||
+		strings.Join(oc.Detects.ConfigRules, ",") != "git-filter-hidden-script,ottercandy-stealer-files" {
+		t.Errorf("Find(OtterCandy) = %+v, %v", oc, ok)
+	}
 	m, ok := c.Find("massimotest2028")
 	if !ok || m.ID != "massimotest2028-ci-pull-requests" || m.Kind != KindCampaign ||
 		strings.Join(m.Detects.ConfigRules, ",") != "gha-workflow-run-checkout,gha-pull-request-target-checkout" {
