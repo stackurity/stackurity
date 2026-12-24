@@ -53,3 +53,11 @@ test("other kinds are never orchestrated, whatever their attributes", () => {
   assert.equal(isKubernetes(asset("host")), false);
   assert.equal(orchestratedKindLabel(asset("image", "nomad")), null);
 });
+
+test("an orchestrator named like an object property is shown as sent (follow-up to #823)", () => {
+  for (const v of ["constructor", "tostring", "valueof", "hasownproperty"]) {
+    assert.equal(orchestratorName(v), v);
+  }
+  assert.equal(orchestratorName("constructor"), "constructor");
+  assert.equal(orchestratedKindLabel(asset("workload", "constructor")), "constructor workload");
+});

@@ -28,7 +28,8 @@ export function orchestratorOf(a: OrchestratedAsset): string | null {
 
 /** How an orchestrator is written: a known product's name, otherwise the value as sent. */
 export function orchestratorName(v: string): string {
-  return KNOWN[v] ?? v;
+  // Own keys only: "constructor" passes the server's pattern and is on every object's prototype.
+  return Object.hasOwn(KNOWN, v) ? KNOWN[v] : v;
 }
 
 /** True when the asset is a Kubernetes cluster or workload (the Kubernetes card applies). */
