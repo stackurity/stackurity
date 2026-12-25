@@ -498,7 +498,7 @@ func TestLeakWorkflow(t *testing.T) {
 	if due() {
 		t.Error("a just-checked removed key is due a second check")
 	}
-	if l, err =s.MarkLeakRotated(ctx, high.ID, &uid, "revoked at the database after the fact"); err != nil ||
+	if l, err = s.MarkLeakRotated(ctx, high.ID, &uid, "revoked at the database after the fact"); err != nil ||
 		l.Status != "resolved" || l.Resolution != "gone" || l.State != store.LeakVerifiedGone || l.RotatedAt == nil {
 		t.Errorf("rotated after removal: %+v %v", l, err)
 	}
