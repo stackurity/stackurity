@@ -61,7 +61,7 @@ type Leak struct {
 	RotatedByName string     `json:"rotated_by_name"`
 	RotationNote  string     `json:"rotation_note"`
 	// State is what people see (LeakState*): needs_rotation, waiting_check,
-	// still_found, verified_gone or dismissed.
+	// still_found, verified_gone, removed_not_rotated or dismissed.
 	State string `json:"state"`
 	// ValueSignals are what the collector's value check read in the value
 	// (placeholder, test_mode_key, checksum_invalid...), with the version
@@ -151,15 +151,24 @@ func (l *Leak) fill() {
 // The states a leak is shown in. A rotated leak waits for a scan: a
 // complete one that no longer sees the key verifies it gone; one that still
 // sees it after the rotation shows it still found (the file still has it).
+// A key a complete scan no longer sees that nobody marked rotated is
+// removed_not_rotated: deleting a key from a file does not stop it working,
+// so it is not shown as verified gone until someone says it was revoked.
 const (
-	LeakNeedsRotation = "needs_rotation"
-	LeakWaitingCheck  = "waiting_check"
-	LeakStillFound    = "still_found"
-	LeakVerifiedGone  = "verified_gone"
-	LeakDismissed     = "dismissed"
+	LeakNeedsRotation     = "needs_rotation"
+	LeakWaitingCheck      = "waiting_check"
+	LeakStillFound        = "still_found"
+	LeakVerifiedGone      = "verified_gone"
+	LeakRemovedNotRotated = "removed_not_rotated"
+	LeakDismissed         = "dismissed"
 )
 
-const leakStateSQL = `CASE WHEN l.resolution = 'dismissed' THEN 'dismissed' WHEN l.resolution = 'gone' THEN 'verified_gone'
+// LeakStatesText lists the values the state filter takes, for errors and
+// API descriptions.
+const LeakStatesText = "needs_rotation, waiting_check, still_found, verified_gone, removed_not_rotated, dismissed or overdue"
+
+const leakStateSQL = `CASE WHEN l.resolution = 'dismissed' THEN 'dismissed'
+	WHEN l.resolution = 'gone' AND l.rotated_at IS NULL THEN 'removed_not_rotated' WHEN l.resolution = 'gone' THEN 'verified_gone'
 	WHEN l.rotated_at IS NULL THEN 'needs_rotation' WHEN l.last_seen > l.rotated_at THEN 'still_found' ELSE 'waiting_check' END`
 
 // leakOverdueSQL: open, past its deadline, and not rotated (or found again
@@ -352,10 +361,10 @@ func (f LeakFilter) where() (*where, error) {
 	case "":
 	case "overdue":
 		w.conds = append(w.conds, leakOverdueSQL)
-	case LeakNeedsRotation, LeakWaitingCheck, LeakStillFound, LeakVerifiedGone, LeakDismissed:
+	case LeakNeedsRotation, LeakWaitingCheck, LeakStillFound, LeakVerifiedGone, LeakRemovedNotRotated, LeakDismissed:
 		w.add("("+leakStateSQL+") = ?", f.State)
 	default:
-		return nil, fmt.Errorf("state must be needs_rotation, waiting_check, still_found, verified_gone, dismissed or overdue: %w", ErrInvalid)
+		return nil, fmt.Errorf("state must be %s: %w", LeakStatesText, ErrInvalid)
 	}
 	if f.Severity != "" {
 		w.add("l.severity = ANY(?)", strings.Split(f.Severity, ","))
@@ -434,7 +443,10 @@ type LeakSummary struct {
 	Overdue        int64 `json:"overdue"`
 	WaitingCheck   int64 `json:"waiting_check"`
 	VerifiedGone30 int64 `json:"verified_gone_30d"`
-	Unassigned     int64 `json:"unassigned"`
+	// RemovedNotRotated30 left the file in the last 30 days without being
+	// marked rotated: gone from the file, maybe still working.
+	RemovedNotRotated30 int64 `json:"removed_not_rotated_30d"`
+	Unassigned          int64 `json:"unassigned"`
 	// LikelyFalsePositive counts open leaks the second check found likely
 	// not to be real keys; they are in the counts above too.
 	LikelyFalsePositive int64 `json:"likely_false_positive"`
@@ -452,11 +464,12 @@ func (s *Store) SummariseLeaks(ctx context.Context, f LeakFilter) (LeakSummary, 
 		  count(*) FILTER (WHERE l.status = 'open' AND l.last_seen > l.rotated_at),
 		  count(*) FILTER (WHERE `+leakOverdueSQL+`),
 		  count(*) FILTER (WHERE l.status = 'open' AND l.last_seen <= l.rotated_at),
-		  count(*) FILTER (WHERE l.resolution = 'gone' AND l.resolved_at > now() - interval '30 days'),
+		  count(*) FILTER (WHERE l.resolution = 'gone' AND l.rotated_at IS NOT NULL AND l.resolved_at > now() - interval '30 days'),
+		  count(*) FILTER (WHERE l.resolution = 'gone' AND l.rotated_at IS NULL AND l.resolved_at > now() - interval '30 days'),
 		  count(*) FILTER (WHERE l.status = 'open' AND l.assignee_user_id IS NULL AND l.assignee_team_id IS NULL),
 		  count(*) FILTER (WHERE l.status = 'open' AND l.recheck_verdict = 'likely_false_positive')
 		FROM leaks l JOIN assets a ON a.id = l.asset_id`+w.sql()+andMerged(w), w.args...).
-		Scan(&out.NeedsRotation, &out.StillFound, &out.Overdue, &out.WaitingCheck, &out.VerifiedGone30, &out.Unassigned,
+		Scan(&out.NeedsRotation, &out.StillFound, &out.Overdue, &out.WaitingCheck, &out.VerifiedGone30, &out.RemovedNotRotated30, &out.Unassigned,
 			&out.LikelyFalsePositive)
 	return out, err
 }
@@ -495,14 +508,20 @@ func (s *Store) AssignLeak(ctx context.Context, id int64, user, team *int64) (*L
 // it as gone; one that still sees it shows it still found. A leak found only
 // in the Git history is dismissed at once, with a note saying so: a scan will
 // always see the old key there, so no scan can verify it gone.
+//
+// A leak already removed from its file without being marked rotated
+// (removed_not_rotated) can be marked once too: it stays resolved and is
+// then verified gone, since the scan already saw the file without it, and
+// its second check runs again so its reason stops saying nobody did.
 func (s *Store) MarkLeakRotated(ctx context.Context, id int64, userID *int64, note string) (*Leak, error) {
 	tag, err := s.Pool.Exec(ctx, `UPDATE leaks SET rotated_at = now(), rotated_by = $2, rotation_note = $3,
-		  status = CASE WHEN exposure = 'git_history' THEN 'resolved' ELSE status END,
-		  resolution = CASE WHEN exposure = 'git_history' THEN 'dismissed' ELSE resolution END,
-		  resolution_note = CASE WHEN exposure = 'git_history' THEN '`+historyRotatedNote+`' ELSE resolution_note END,
-		  resolved_by = CASE WHEN exposure = 'git_history' THEN $2 ELSE resolved_by END,
-		  resolved_at = CASE WHEN exposure = 'git_history' THEN now() ELSE resolved_at END
-		WHERE id = $1 AND status = 'open'`, id, userID, note)
+		  status = CASE WHEN status = 'open' AND exposure = 'git_history' THEN 'resolved' ELSE status END,
+		  resolution = CASE WHEN status = 'open' AND exposure = 'git_history' THEN 'dismissed' ELSE resolution END,
+		  resolution_note = CASE WHEN status = 'open' AND exposure = 'git_history' THEN '`+historyRotatedNote+`' ELSE resolution_note END,
+		  resolved_by = CASE WHEN status = 'open' AND exposure = 'git_history' THEN $2 ELSE resolved_by END,
+		  resolved_at = CASE WHEN status = 'open' AND exposure = 'git_history' THEN now() ELSE resolved_at END,
+		  recheck_at = CASE WHEN status = 'open' THEN recheck_at END
+		WHERE id = $1 AND (status = 'open' OR (resolution = 'gone' AND rotated_at IS NULL))`, id, userID, note)
 	if err != nil {
 		return nil, err
 	}
@@ -510,7 +529,7 @@ func (s *Store) MarkLeakRotated(ctx context.Context, id int64, userID *int64, no
 		if _, err := s.GetLeak(ctx, id); err != nil {
 			return nil, err
 		}
-		return nil, fmt.Errorf("only an open leak can be marked rotated: %w", ErrConflict)
+		return nil, fmt.Errorf("only an open leak, or one removed from its file and not yet marked rotated, can be marked rotated: %w", ErrConflict)
 	}
 	return s.GetLeak(ctx, id)
 }

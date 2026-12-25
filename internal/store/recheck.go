@@ -31,7 +31,7 @@ const (
 // Raise one whenever its rules change: every row is then checked again on
 // the next runs, and a changed verdict is added to the history.
 const (
-	LeakCheckRules   = "leaks/1"
+	LeakCheckRules   = "leaks/2"
 	ConfigCheckRules = "config/1"
 )
 
@@ -117,20 +117,22 @@ type LeakRecheckInput struct {
 	ValueChecker string
 	ValueSignals []string
 	Scan         *RecheckScan
+	// RotatedAt is when someone marked the key rotated; nil when nobody did.
+	RotatedAt *time.Time
 }
 
 // LeakRecheckCandidates returns up to limit leaks due a second check, of
 // one asset or (0) all.
 func (s *Store) LeakRecheckCandidates(ctx context.Context, assetID int64, limit int) ([]LeakRecheckInput, error) {
 	return collectRechecks(ctx, s, `SELECT l.id, l.asset_id, a.kind, l.rule, l.path, l.name, l.severity, l.exposure, l.status,
-		  l.resolution, l.resolved_at, l.last_seen, l.value_checker, l.value_signals, sc.complete, sc.reason, sc.scanned_at
+		  l.resolution, l.resolved_at, l.rotated_at, l.last_seen, l.value_checker, l.value_signals, sc.complete, sc.reason, sc.scanned_at
 		FROM leaks l JOIN assets a ON a.id = l.asset_id AND a.merged_into IS NULL
 		LEFT JOIN leak_scans sc ON sc.asset_id = l.asset_id AND sc.collector_id = l.collector_id
 		WHERE ($2 = 0 OR l.asset_id = $2) AND `+recheckDue("l", LeakCheckRules)+`
 		ORDER BY l.recheck_at NULLS FIRST, l.id LIMIT $1`, limit, assetID,
 		func(c *LeakRecheckInput) []any {
 			return []any{&c.ID, &c.AssetID, &c.AssetKind, &c.Rule, &c.Path, &c.Name, &c.Severity, &c.Exposure, &c.Status,
-				&c.Resolution, &c.ResolvedAt, &c.LastSeen, &c.ValueChecker, &c.ValueSignals}
+				&c.Resolution, &c.ResolvedAt, &c.RotatedAt, &c.LastSeen, &c.ValueChecker, &c.ValueSignals}
 		},
 		func(c *LeakRecheckInput, sc *RecheckScan) { c.Scan = sc })
 }

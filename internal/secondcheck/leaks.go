@@ -113,7 +113,7 @@ func exampleFile(p string) string {
 func CheckLeak(in store.LeakRecheckInput) Verdict {
 	file := in.Path
 	inputs := map[string]any{"rule": in.Rule, "path": in.Path, "status": in.Status, "resolution": in.Resolution,
-		"last_seen": in.LastSeen, "value_checker": in.ValueChecker, "value_signals": nonNil(in.ValueSignals)}
+		"rotated_at": in.RotatedAt, "last_seen": in.LastSeen, "value_checker": in.ValueChecker, "value_signals": nonNil(in.ValueSignals)}
 	if in.Scan != nil {
 		inputs["scan"] = in.Scan
 	}
@@ -124,6 +124,12 @@ func CheckLeak(in store.LeakRecheckInput) Verdict {
 
 func checkLeak(in store.LeakRecheckInput, file string) Verdict {
 	if v, ok := gone(in.Status, in.Resolution, in.ResolvedAt, in.LastSeen, in.Scan, "the key", file); ok {
+		// Deleted is not revoked: the file no longer has the key, but
+		// unless someone revoked it where it was issued it still works.
+		if v.Verdict == store.VerdictFixed && in.RotatedAt == nil {
+			v.Reason = strings.TrimSuffix(v.Reason, ".") +
+				"; nobody has marked it rotated, and deleting a key from a file does not revoke it."
+		}
 		return v
 	}
 	has := func(s string) bool { return slices.Contains(in.ValueSignals, s) }

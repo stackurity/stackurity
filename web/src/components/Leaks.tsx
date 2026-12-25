@@ -208,6 +208,8 @@ export function LeaksTable({ leaks, showAsset, onChanged }: { leaks: Leak[]; sho
         items.push({ label: "Check again", onSelect: () => void checkAgain(l) });
       }
       if (security) items.push({ label: "Dismiss…", onSelect: () => void dismiss(l) });
+    } else if (l.state === "removed_not_rotated" && engineer) {
+      items.push({ label: "Mark as rotated…", onSelect: () => setPanel({ id: l.id, kind: "rotate" }) });
     } else if (l.resolution === "dismissed" && security) {
       items.push({ label: "Open again", onSelect: () => void reopen(l) });
     }
@@ -253,6 +255,7 @@ export function LeaksTable({ leaks, showAsset, onChanged }: { leaks: Leak[]; sho
         <>
           <LeakStateBadge state={l.state} />
           {l.state === "still_found" && <div className="small text-bad">{LEAK_STATE.still_found.hint}</div>}
+          {l.state === "removed_not_rotated" && <div className="small">{LEAK_STATE.removed_not_rotated.hint}</div>}
           {l.rotated_at && l.status === "open" && (
             <div className="small muted">
               Rotated <RelativeTime iso={l.rotated_at} />
@@ -370,6 +373,14 @@ export function LeakSummaryStrip({ s }: { s: LeakSummary }) {
         sub="Rotated; a scan will confirm"
       />
       <StatTile label="Verified gone" value={s.verified_gone_30d.toLocaleString()} tone="good" sub="In the last 30 days" />
+      {s.removed_not_rotated_30d > 0 && (
+        <StatTile
+          label="Removed, not marked rotated"
+          value={s.removed_not_rotated_30d.toLocaleString()}
+          tone="warn"
+          sub="Gone from the file in the last 30 days; deleting a key does not revoke it"
+        />
+      )}
     </div>
   );
 }
@@ -427,6 +438,7 @@ const STATE_FILTERS: { value: string; label: string }[] = [
   { value: "still_found", label: LEAK_STATE.still_found.label },
   { value: "waiting_check", label: LEAK_STATE.waiting_check.label },
   { value: "overdue", label: "Overdue" },
+  { value: "removed_not_rotated", label: LEAK_STATE.removed_not_rotated.label },
 ];
 
 /** Leaked keys, for the whole organisation or one asset, in three views. */

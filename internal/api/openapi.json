@@ -16763,7 +16763,7 @@
       "name": "state",
       "in": "query",
       "required": false,
-      "description": "needs_rotation, waiting_check, still_found, verified_gone, dismissed or overdue",
+      "description": "needs_rotation, waiting_check, still_found, verified_gone, removed_not_rotated, dismissed or overdue",
       "schema": {
        "type": "string"
       }
@@ -16847,7 +16847,7 @@
    "get": {
     "operationId": "get_leaks_summary",
     "summary": "Counts of leaked keys by what needs doing",
-    "description": "How many leaked keys need rotation, are still found after rotation, are overdue, wait for a check, were verified gone in the last 30 days and have no owner\n\nRole: viewer",
+    "description": "How many leaked keys need rotation, are still found after rotation, are overdue, wait for a check, were verified gone in the last 30 days, left their file in the last 30 days without being marked rotated, and have no owner\n\nRole: viewer",
     "tags": [
      "Findings and fixes"
     ],

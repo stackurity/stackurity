@@ -37,7 +37,7 @@ function render(c: ComponentType<any>, props: any): string {
   return renderToStaticMarkup(h(MemoryRouter, null, h(c, props)));
 }
 
-const sum = { needs_rotation: 2, still_found: 1, overdue: 1, waiting_check: 4, verified_gone_30d: 6, unassigned: 2, likely_false_positive: 0 };
+const sum = { needs_rotation: 2, still_found: 1, overdue: 1, waiting_check: 4, verified_gone_30d: 6, removed_not_rotated_30d: 0, unassigned: 2, likely_false_positive: 0 };
 
 test("summary strip: need rotation counts still found, then overdue, waiting and verified gone", () => {
   const html = render(L.LeakSummaryStrip, { s: sum });
@@ -46,6 +46,17 @@ test("summary strip: need rotation counts still found, then overdue, waiting and
   assert.match(html, /Overdue<\/div><div class="tile-value">1</);
   assert.match(html, /Waiting for check<\/div><div class="tile-value">4</);
   assert.match(html, /Verified gone<\/div><div class="tile-value">6<\/div><div class="tile-sub">In the last 30 days/);
+  assert.doesNotMatch(html, /Removed, not marked rotated/);
+});
+
+test("summary strip: keys removed from their file but never marked rotated are a warning of their own", () => {
+  const html = render(L.LeakSummaryStrip, { s: { ...sum, removed_not_rotated_30d: 3 } });
+  assert.match(html, /Removed, not marked rotated<\/div><div class="tile-value">3</);
+  assert.match(html, /deleting a key does not revoke it/);
+  assert.match(html, /Verified gone<\/div><div class="tile-value">6</);
+  const badge = render(L.LeakStateBadge, { state: "removed_not_rotated" });
+  assert.match(badge, /Removed, not marked rotated/);
+  assert.match(badge, /warn/);
 });
 
 test("still found after rotation is a clear, bad state", () => {

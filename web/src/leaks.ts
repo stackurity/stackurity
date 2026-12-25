@@ -22,7 +22,12 @@ export const LEAK_STATE: Record<LeakState, { label: string; tone: "bad" | "warn"
   verified_gone: {
     label: "Verified gone",
     tone: "good",
-    hint: "A complete scan no longer finds the key.",
+    hint: "Marked as rotated, and a complete scan no longer finds the key.",
+  },
+  removed_not_rotated: {
+    label: "Removed, not marked rotated",
+    tone: "warn",
+    hint: "A complete scan no longer finds the key, but nobody marked it as rotated. Deleting a key from a file does not stop it working: revoke it where it was issued, then mark it as rotated.",
   },
   dismissed: {
     label: "Dismissed",
