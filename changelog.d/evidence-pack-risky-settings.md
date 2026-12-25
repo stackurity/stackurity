@@ -1,3 +1,0 @@
-### Added
-
-- **The audit evidence pack lists risky settings** (licensed edition). Every risky setting open at some time in the audit period, such as an agent hook, SSH access, a GitHub Actions workflow or a credential stored in plain text, is listed with its asset, file, severity, when it was found and whether it was gone or dismissed (with the reason) by the end of the period. Counts are open by severity, found, gone and dismissed. The list is in `pack.json` (`risky_settings`), the PDF and `risky-settings.csv` in the ZIP, and is evidence for SOC 2 CC7.1 and ISO 27001 A.8.9. Credentials are never included. See [the audit evidence pack](docs/api.md#audit-evidence-pack).
