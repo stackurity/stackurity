@@ -524,7 +524,10 @@ var tools = map[string]tool{
 			"likely_false_positive (a placeholder, a documented sample, a test-mode key, a token whose checksum does not match, " +
 			"or a file that is documentation, a template or a test; listed, and raises no alert unless flagged only for its file), fixed (no longer found) or " +
 			"could_not_check, with a one-sentence reason and the rules' version; null before it ran. " +
-			"With asset_id, scans says whether that asset's last key scan was complete: no scan means its files were never checked.",
+			"With asset_id, scans says whether that asset's last key scan was complete: no scan means its files were never checked. " +
+			"summary counts the leaks of the same asset_id and severity whatever the state, status and second_check: " +
+			"needs_rotation, still_found, overdue, waiting_check, verified_gone_30d, removed_not_rotated_30d (left their file in " +
+			"the last 30 days without being marked rotated: they may still work), unassigned and likely_false_positive.",
 		schema: obj(map[string]any{
 			"asset_id":     num("Limit to one asset"),
 			"severity":     str("Comma-separated: critical, high, medium, low"),
@@ -549,8 +552,13 @@ var tools = map[string]tool{
 				Scans []map[string]any `json:"scans,omitempty"`
 			}
 			path := "/api/v1/leaks?"
+			// The summary takes the asset and severity, not the list's state
+			// filters: it is the overall picture the list is a slice of.
+			sq := url.Values{}
+			set(sq, "severity", a["severity"])
 			if id, ok := intArg(a["asset_id"]); ok && id > 0 {
 				path = "/api/v1/assets/" + strconv.Itoa(id) + "/leaks?"
+				sq.Set("asset_id", strconv.Itoa(id))
 			}
 			if err := api.Do(ctx, "GET", path+q.Encode(), nil, nil, &res); err != nil {
 				return nil, err
@@ -562,6 +570,11 @@ var tools = map[string]tool{
 			if res.Scans != nil {
 				out["scans"] = res.Scans
 			}
+			var sum map[string]any
+			if err := api.Do(ctx, "GET", "/api/v1/leaks/summary?"+sq.Encode(), nil, nil, &sum); err != nil {
+				return nil, err
+			}
+			out["summary"] = sum
 			return out, nil
 		},
 	},

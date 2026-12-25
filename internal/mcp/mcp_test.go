@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http/httptest"
@@ -15,10 +16,17 @@ import (
 	"github.com/stackurity/stackurity/internal/client"
 )
 
-type fakeAPI struct{ paths []string }
+type fakeAPI struct {
+	paths []string
+	// failPrefix: requests whose path starts with it fail.
+	failPrefix string
+}
 
 func (f *fakeAPI) Do(_ context.Context, method, path string, _ io.Reader, _ map[string]string, out any) error {
 	f.paths = append(f.paths, method+" "+path)
+	if f.failPrefix != "" && strings.HasPrefix(path, f.failPrefix) {
+		return errors.New("503 Service Unavailable")
+	}
 	var body string
 	switch {
 	case strings.HasPrefix(path, "/api/v1/findings?"):
@@ -30,6 +38,9 @@ func (f *fakeAPI) Do(_ context.Context, method, path string, _ io.Reader, _ map[
 			{"id":"3:no_fix","kind":"no_fix","asset_id":3,"finding_count":1,"top_priority":"P2","no_fix_advice":{"sections":[{"kind":"renamed",
 			"title":"Fixed under another name","issues":1,"items":[{"component":"babel-traverse","version":"6.26.0","issues":["CVE-2023-45133"],
 			"text":"Fixed in @babel/traverse 7.23.2","move_to":"@babel/traverse","fixed_version":"7.23.2"}]}]}}],"total":2}`
+	case strings.HasPrefix(path, "/api/v1/leaks/summary?"):
+		body = `{"needs_rotation":1,"still_found":0,"overdue":1,"waiting_check":0,"verified_gone_30d":3,"removed_not_rotated_30d":2,
+			"unassigned":1,"likely_false_positive":0}`
 	case strings.HasPrefix(path, "/api/v1/leaks?"):
 		body = `{"items":[{"id":4,"title":"GitHub token","severity":"critical","state":"still_found","assignee_email":"ravi@x.io",
 			"due_at":"2026-11-07T10:00:00Z","overdue":true,"rotated_at":"2026-11-06T09:00:00Z"}],"total":1}`
@@ -492,7 +503,8 @@ func TestInviteNeverReturnsTheLink(t *testing.T) {
 func TestListLeaksWorkflow(t *testing.T) {
 	api := &fakeAPI{}
 	out := callTool(t, &Server{API: api, Version: "t"}, "list_leaks", map[string]any{"state": "still_found", "severity": "critical,high"})
-	if len(api.paths) != 1 || api.paths[0] != "GET /api/v1/leaks?limit=50&severity=critical%2Chigh&state=still_found" {
+	if len(api.paths) != 2 || api.paths[0] != "GET /api/v1/leaks?limit=50&severity=critical%2Chigh&state=still_found" ||
+		api.paths[1] != "GET /api/v1/leaks/summary?severity=critical%2Chigh" {
 		t.Errorf("requests = %v", api.paths)
 	}
 	leaks, _ := out["leaks"].([]any)
@@ -505,13 +517,35 @@ func TestListLeaksWorkflow(t *testing.T) {
 	}
 }
 
+// list_leaks also gives the counts of GET /leaks/summary for the same asset
+// and severity (not the list's state), so an assistant sees keys removed
+// from their file but never marked rotated without listing every state.
+func TestListLeaksSummary(t *testing.T) {
+	api := &fakeAPI{}
+	out := callTool(t, &Server{API: api, Version: "t"}, "list_leaks", map[string]any{"asset_id": 9.0, "severity": "critical", "state": "needs_rotation"})
+	if len(api.paths) != 2 || api.paths[0] != "GET /api/v1/assets/9/leaks?limit=50&severity=critical&state=needs_rotation" ||
+		api.paths[1] != "GET /api/v1/leaks/summary?asset_id=9&severity=critical" {
+		t.Errorf("requests = %v", api.paths)
+	}
+	sum, _ := out["summary"].(map[string]any)
+	if sum["removed_not_rotated_30d"] != 2.0 || sum["needs_rotation"] != 1.0 {
+		t.Errorf("summary: %v", out["summary"])
+	}
+	// The summary failing fails the tool rather than leaving counts out.
+	bad := &fakeAPI{failPrefix: "/api/v1/leaks/summary"}
+	if out := callTool(t, &Server{API: bad, Version: "t"}, "list_leaks", map[string]any{}); out["error"] == nil {
+		t.Errorf("summary error swallowed: %v", out)
+	}
+}
+
 // list_leaks and list_risky_settings pass the second check filter.
 func TestListLeaksSecondCheckFilter(t *testing.T) {
 	api := &fakeAPI{}
 	callTool(t, &Server{API: api, Version: "t"}, "list_leaks", map[string]any{"second_check": "likely_false_positive"})
 	callTool(t, &Server{API: api, Version: "t"}, "list_risky_settings", map[string]any{"second_check": "confirmed,unchecked"})
-	if len(api.paths) != 2 || api.paths[0] != "GET /api/v1/leaks?limit=50&second_check=likely_false_positive" ||
-		api.paths[1] != "GET /api/v1/config-findings?limit=50&second_check=confirmed%2Cunchecked" {
+	if len(api.paths) != 3 || api.paths[0] != "GET /api/v1/leaks?limit=50&second_check=likely_false_positive" ||
+		api.paths[1] != "GET /api/v1/leaks/summary?" ||
+		api.paths[2] != "GET /api/v1/config-findings?limit=50&second_check=confirmed%2Cunchecked" {
 		t.Errorf("requests = %v", api.paths)
 	}
 }
