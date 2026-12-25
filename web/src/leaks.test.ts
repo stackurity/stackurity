@@ -6,6 +6,11 @@ test("every state has a plain label and says what it means", () => {
   assert.equal(LEAK_STATE.waiting_check.label, "Rotated, waiting for check");
   assert.equal(LEAK_STATE.still_found.label, "Still found after rotation");
   assert.match(LEAK_STATE.still_found.hint, /still found the key in the file/);
+  // Deleted is not revoked: a key gone from the file that nobody marked as
+  // rotated is a warning, not "verified gone".
+  assert.equal(LEAK_STATE.removed_not_rotated.tone, "warn");
+  assert.match(LEAK_STATE.removed_not_rotated.hint, /does not stop it working/);
+  assert.equal(LEAK_STATE.verified_gone.tone, "good");
   for (const s of Object.values(LEAK_STATE)) assert.ok(s.hint.endsWith("."), s.label);
 });
 
@@ -22,7 +27,7 @@ test("rotation steps by kind of key, with the provider's guide where there is on
 });
 
 test("the work line counts what needs rotating, overdue and waiting", () => {
-  const zero = { needs_rotation: 0, still_found: 0, overdue: 0, waiting_check: 0, verified_gone_30d: 4, unassigned: 0, likely_false_positive: 0 };
+  const zero = { needs_rotation: 0, still_found: 0, overdue: 0, waiting_check: 0, verified_gone_30d: 4, removed_not_rotated_30d: 2, unassigned: 0, likely_false_positive: 0 };
   assert.equal(leakWorkLine(zero), "");
   assert.equal(leakWorkLine({ ...zero, needs_rotation: 1 }), "1 needs rotation");
   assert.equal(

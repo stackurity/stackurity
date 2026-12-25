@@ -516,7 +516,9 @@ var tools = map[string]tool{
 			"files, where they belong; severity critical,high returns what needs action. The value itself is never " +
 			"stored or shown. The fix is to rotate the key (revoke it and issue a new one), then remove it from the file. " +
 			"Each leak has its state (needs_rotation; waiting_check: marked rotated, waiting for a scan; still_found: a scan " +
-			"after the rotation still saw the key in the file; verified_gone; dismissed), owner (assignee_email, assignee_team), " +
+			"after the rotation still saw the key in the file; verified_gone: marked rotated and no longer in the file; " +
+			"removed_not_rotated: no longer in the file but nobody marked it rotated, so it may still work: deleting a key " +
+			"does not revoke it; dismissed), owner (assignee_email, assignee_team), " +
 			"due_at and overdue. " +
 			"second_check is the independent second check's verdict: confirmed (looks like a real key, still found), " +
 			"likely_false_positive (a placeholder, a documented sample, a test-mode key, a token whose checksum does not match, " +
@@ -527,7 +529,7 @@ var tools = map[string]tool{
 			"asset_id":     num("Limit to one asset"),
 			"severity":     str("Comma-separated: critical, high, medium, low"),
 			"status":       str("open (the default), resolved (gone or dismissed) or all"),
-			"state":        str("needs_rotation, waiting_check, still_found, verified_gone, dismissed or overdue"),
+			"state":        str("needs_rotation, waiting_check, still_found, verified_gone, removed_not_rotated, dismissed or overdue"),
 			"second_check": str(secondCheckArg),
 			"limit":        num("At most this many (default 50, max 200)"),
 		}),

@@ -138,7 +138,8 @@ What each state means:
 | Needs rotation | Open and not marked rotated. |
 | Rotated, waiting for check | Marked rotated; no scan has seen the key since. |
 | Still found after rotation | A scan after it was marked rotated still found the key in the file. Remove it from the file and check again. |
-| Verified gone | A complete scan no longer finds the key. |
+| Verified gone | Marked rotated, and a complete scan no longer finds the key. |
+| Removed, not marked rotated | A complete scan no longer finds the key, but nobody marked it rotated. Deleting a key from a file does not stop it working, and copies of the file, backups and clones still have it: revoke it where it was issued, then mark it rotated. It can be marked rotated after it has gone, once; it is then verified gone. |
 | Dismissed | Kept on purpose (see below). |
 
 Open critical and high leaks are also listed at the top of **Fixes**, and the dashboard counts those that need rotation and those overdue. Assigning, marking rotated and checking again are recorded in the activity log.
@@ -153,7 +154,7 @@ A leak a complete scan no longer sees is resolved as gone, and opens again if a 
 
 - [`GET /leaks`](api.md#get-leaks): leaked keys across the organisation, filterable by `status`, `state`, `severity` (comma-separated, e.g. `critical,high`), owner and `asset_id`.
 - [`GET /assets/{id}/leaks`](api.md#get-assetsidleaks): one asset's, with its last key scans.
-- [`GET /leaks/summary`](api.md#get-leakssummary): how many need rotation, are overdue, wait for a check and were verified gone in the last 30 days, and how many are likely false positives.
+- [`GET /leaks/summary`](api.md#get-leakssummary): how many need rotation, are overdue, wait for a check, were verified gone in the last 30 days and left their file in the last 30 days without being marked rotated, and how many are likely false positives.
 - [`GET /leaks/{id}/second-checks`](api.md#get-leaksidsecond-checks): every verdict of the second check. `GET /leaks` takes `second_check` to filter by verdict.
 - [`POST /leaks/{id}/assign`](api.md#post-leaksidassign), [`POST /leaks/{id}/rotated`](api.md#post-leaksidrotated) and [`POST /leaks/{id}/check-again`](api.md#post-leaksidcheck-again).
 - [`POST /leaks/{id}/dismiss`](api.md#post-leaksiddismiss) and [`POST /leaks/{id}/undismiss`](api.md#post-leaksidundismiss).

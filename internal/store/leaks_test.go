@@ -458,6 +458,62 @@ func TestLeakWorkflow(t *testing.T) {
 	if _, err := s.AssignLeak(ctx, high.ID, &bUser.ID, nil); err == nil {
 		t.Error("A assigned a leak to B's user")
 	}
+
+	// Deleted is not revoked: a key that leaves the file without anyone
+	// marking it rotated is removed_not_rotated, not verified gone, and is
+	// counted apart.
+	time.Sleep(10 * time.Millisecond)
+	if _, err := s.Ingest(ctx, leakBatch("web-1", mid, true, leak("c", "/srv/app/.env", "low")), 0); err != nil {
+		t.Fatal(err)
+	}
+	removed := byPath()["/srv/app/db.js"]
+	if removed.Status != "resolved" || removed.State != store.LeakRemovedNotRotated || removed.Overdue {
+		t.Errorf("removed without rotation: status %s state %s overdue %v", removed.Status, removed.State, removed.Overdue)
+	}
+	if sum, _ = s.SummariseLeaks(ctx, store.LeakFilter{}); sum.VerifiedGone30 != 1 || sum.RemovedNotRotated30 != 1 {
+		t.Errorf("summary removed, not rotated: %+v", sum)
+	}
+	if got, _, err := s.ListLeaks(ctx, store.LeakFilter{State: store.LeakRemovedNotRotated}); err != nil || len(got) != 1 || got[0].ID != high.ID {
+		t.Errorf("removed_not_rotated filter: %+v %v", got, err)
+	}
+	// It can still be marked rotated afterwards; it stays resolved and is
+	// then verified gone, and its second check is due again. Once only.
+	if _, err := s.RecordLeakRechecks(ctx, []store.RecheckResult{{ID: high.ID, AssetID: high.AssetID, Verdict: store.VerdictFixed,
+		Reason: "No longer present; nobody has marked it rotated.", Checker: store.LeakCheckRules}}); err != nil {
+		t.Fatal(err)
+	}
+	due := func() bool {
+		t.Helper()
+		cs, err := s.LeakRecheckCandidates(ctx, high.AssetID, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cs {
+			if c.ID == high.ID {
+				return true
+			}
+		}
+		return false
+	}
+	if due() {
+		t.Error("a just-checked removed key is due a second check")
+	}
+	if l, err =s.MarkLeakRotated(ctx, high.ID, &uid, "revoked at the database after the fact"); err != nil ||
+		l.Status != "resolved" || l.Resolution != "gone" || l.State != store.LeakVerifiedGone || l.RotatedAt == nil {
+		t.Errorf("rotated after removal: %+v %v", l, err)
+	}
+	if !due() {
+		t.Error("rotating a removed key did not make its second check due again")
+	}
+	if sum, _ = s.SummariseLeaks(ctx, store.LeakFilter{}); sum.VerifiedGone30 != 2 || sum.RemovedNotRotated30 != 0 {
+		t.Errorf("summary after rotating a removed key: %+v", sum)
+	}
+	if _, err := s.MarkLeakRotated(ctx, high.ID, &uid, ""); !errors.Is(err, store.ErrConflict) {
+		t.Errorf("rotated a removed key twice: %v", err)
+	}
+	if _, err := s.MarkLeakRotated(other, high.ID, nil, ""); err == nil {
+		t.Error("B rotated A's removed leak")
+	}
 }
 
 func TestLeakDueDays(t *testing.T) {

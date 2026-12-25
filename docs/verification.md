@@ -63,13 +63,13 @@ High-impact findings are checked a second time by `internal/secondcheck`, a sepa
 
 ## Second check of leaked keys and risky settings
 
-[Leaked keys](leaked-keys.md) and [risky settings](config-checks.md) get a second check too, from `internal/secondcheck` (`leaks.go`, `config.go`). Like the check of vulnerabilities it is a separate, deliberately simple reading: it imports nothing from the detectors (`internal/collect/leaks`, `internal/collect/confcheck`), and re-reads what they stored. It is deterministic: fixed rules, no language model. Each leak and setting gets a **verdict** with a one-sentence **reason** and the version of the rules that gave it (`leaks/1`, `config/1`):
+[Leaked keys](leaked-keys.md) and [risky settings](config-checks.md) get a second check too, from `internal/secondcheck` (`leaks.go`, `config.go`). Like the check of vulnerabilities it is a separate, deliberately simple reading: it imports nothing from the detectors (`internal/collect/leaks`, `internal/collect/confcheck`), and re-reads what they stored. It is deterministic: fixed rules, no language model. Each leak and setting gets a **verdict** with a one-sentence **reason** and the version of the rules that gave it (`leaks/2`, `config/1`):
 
 | Verdict | Meaning |
 |---|---|
 | `confirmed` | It holds: a key that looks real and was still found at the last scan; a setting still in effect as stored. |
 | `likely_false_positive` | Not a real key, or a setting that never takes effect. Still listed (collapsed on the dashboard). Raises no alert when the value says so; a leak flagged only for its file still alerts (see **Alerts**). |
-| `fixed` | A complete scan no longer finds it. For a key that was real, rotating it is still the fix: copies of the file keep it. |
+| `fixed` | A complete scan no longer finds it. For a key that was real, rotating it is still the fix: copies of the file keep it. For a leaked key nobody marked rotated, the reason says so (`leaks/2`): deleting a key does not revoke it. |
 | `could_not_check` | What the check needs was not read: a scan that did not read everything, a collector older than the value check, evidence it cannot parse. Never treated as confirmed or as false. |
 
 **Leaked keys.** The value never reaches the server, so the part of the check that needs it runs in the collector while it reads the file: `internal/secondcheck/valuecheck` (`value/1`) returns only signals from a fixed list, which the database enforces (migration `0120`), and the collector sends them with the leak (`value_check`, for servers listing the `leak_value_checks` feature):

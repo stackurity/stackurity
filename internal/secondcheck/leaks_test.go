@@ -37,11 +37,23 @@ func TestCheckLeak(t *testing.T) {
 		{"in host docs", leakIn("/usr/share/doc/app/README"), store.VerdictLikelyFalsePositive, "test or docs file"},
 		// A token whose checksum matches was issued: in a test file too.
 		{"issued token in a test", leakIn("tests/conftest.py", "checksum_valid"), store.VerdictConfirmed, "checksum matches"},
-		{"gone", func() store.LeakRecheckInput {
+		{"gone after rotation", func() store.LeakRecheckInput {
+			in := leakIn("deploy.sh")
+			in.Status, in.Resolution, in.ResolvedAt, in.RotatedAt = "resolved", "gone", &resolved, &seen
+			return in
+		}(), store.VerdictFixed, "a complete scan on 20 Nov 2026"},
+		// Deleted is not revoked: fixed in the file, but the reason says
+		// nobody marked the key rotated.
+		{"gone, never marked rotated", func() store.LeakRecheckInput {
 			in := leakIn("deploy.sh")
 			in.Status, in.Resolution, in.ResolvedAt = "resolved", "gone", &resolved
 			return in
-		}(), store.VerdictFixed, "a complete scan on 20 Nov 2026"},
+		}(), store.VerdictFixed, "nobody has marked it rotated, and deleting a key from a file does not revoke it"},
+		{"open, not seen by a complete scan, never marked rotated", func() store.LeakRecheckInput {
+			in := leakIn("deploy.sh")
+			in.Scan = &store.RecheckScan{Complete: true, ScannedAt: resolved}
+			return in
+		}(), store.VerdictFixed, "nobody has marked it rotated"},
 		{"not seen by an incomplete scan", func() store.LeakRecheckInput {
 			in := leakIn("deploy.sh")
 			in.Scan = &store.RecheckScan{Complete: false, Reason: "file limit reached", ScannedAt: resolved}
@@ -64,6 +76,9 @@ func TestCheckLeak(t *testing.T) {
 		}
 		if !strings.HasSuffix(v.Reason, ".") || len(v.Reason) > 1000 {
 			t.Errorf("%s: the reason is not one sentence: %q", c.name, v.Reason)
+		}
+		if c.in.RotatedAt != nil && strings.Contains(v.Reason, "nobody has marked it rotated") {
+			t.Errorf("%s: a rotated key is said not to be: %q", c.name, v.Reason)
 		}
 		if v.Inputs["path"] != c.in.Path {
 			t.Errorf("%s: inputs %v", c.name, v.Inputs)

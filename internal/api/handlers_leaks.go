@@ -53,9 +53,10 @@ func leakFilter(r *http.Request) (store.LeakFilter, error) {
 		return f, badRequest(secondCheckFilterHelp)
 	}
 	switch f.State {
-	case "", "overdue", store.LeakNeedsRotation, store.LeakWaitingCheck, store.LeakStillFound, store.LeakVerifiedGone, store.LeakDismissed:
+	case "", "overdue", store.LeakNeedsRotation, store.LeakWaitingCheck, store.LeakStillFound, store.LeakVerifiedGone,
+		store.LeakRemovedNotRotated, store.LeakDismissed:
 	default:
-		return f, badRequest("state must be needs_rotation, waiting_check, still_found, verified_gone, dismissed or overdue")
+		return f, badRequest("state must be " + store.LeakStatesText)
 	}
 	if f.Severity != "" {
 		for _, sev := range strings.Split(f.Severity, ",") {

@@ -2783,7 +2783,7 @@ export interface Leak {
   second_check: SecondCheckVerdict | null;
 }
 
-export type LeakState = "needs_rotation" | "waiting_check" | "still_found" | "verified_gone" | "dismissed";
+export type LeakState = "needs_rotation" | "waiting_check" | "still_found" | "verified_gone" | "removed_not_rotated" | "dismissed";
 
 /** GET /leaks/summary: counts for the summary strip, Fixes and the dashboard. */
 export interface LeakSummary {
@@ -2792,6 +2792,8 @@ export interface LeakSummary {
   overdue: number;
   waiting_check: number;
   verified_gone_30d: number;
+  /** Gone from their file in the last 30 days without being marked rotated: maybe still working. */
+  removed_not_rotated_30d: number;
   unassigned: number;
   /** Open leaks the second check found likely not real keys (in the counts above too). */
   likely_false_positive: number;
