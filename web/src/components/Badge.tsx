@@ -478,7 +478,13 @@ export function AssetKindCell({
   const sub = p.cloud ? `${kind} · ${p.cloud}` : kind;
   return (
     <span className="asset-kind" title={`${p.label} · ${sub}`}>
-      <PlatformMark logo={p.logo} />
+      {p.logo ? (
+        <PlatformMark logo={p.logo} />
+      ) : (
+        <span className="platform-mark">
+          <IconPackage size={16} />
+        </span>
+      )}
       <span className="asset-kind-text">
         <span className="asset-kind-platform">{p.label}</span>
         <span className="small muted">{sub}</span>

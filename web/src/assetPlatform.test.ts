@@ -36,6 +36,15 @@ test("cloud services, images and Kubernetes", () => {
   assert.equal(assetPlatform({ kind: "workload" })?.logo, "kubernetes");
 });
 
+test("a cluster or workload on another orchestrator is named after it, without the Kubernetes mark (#832)", () => {
+  assert.deepEqual(assetPlatform({ kind: "workload", attributes: { orchestrator: "nomad" } }), { label: "Nomad" });
+  assert.deepEqual(assetPlatform({ kind: "cluster", attributes: { orchestrator: "k3s-edge" } }), { label: "k3s-edge" });
+  assert.deepEqual(assetPlatform({ kind: "cluster", attributes: { orchestrator: "constructor" } }), { label: "constructor" });
+  // "kubernetes", or no orchestrator, is Kubernetes as before.
+  assert.deepEqual(assetPlatform({ kind: "workload", attributes: { orchestrator: "kubernetes" } }), { logo: "kubernetes", label: "Kubernetes" });
+  assert.deepEqual(assetPlatform({ kind: "cluster", attributes: null }), { logo: "kubernetes", label: "Kubernetes" });
+});
+
 test("hosts on a cloud name it next to their OS", () => {
   assert.deepEqual(
     assetPlatform({ kind: "host", attributes: { os: "ubuntu", os_version: "24.04", cloud_provider: "digitalocean", cloud_service: "Droplet" } }),
@@ -76,7 +85,7 @@ test("every mark the mapping can name exists", () => {
           for (const cloud_provider of ["", "aws", "azure", "gcp", "digitalocean", "oracle", "hetzner", "linode", "vultr", "alibaba"])
             for (const attributes of [{ os, os_name: os, git_url, cloud_provider }, { cloud_provider }]) {
               const p = assetPlatform({ kind, provider, attributes });
-              if (p) assert.ok(PLATFORM_LOGOS[p.logo], `${kind}/${os}/${provider}/${cloud_provider}: ${p.logo}`);
+              if (p?.logo) assert.ok(PLATFORM_LOGOS[p.logo], `${kind}/${os}/${provider}/${cloud_provider}: ${p.logo}`);
             }
         }
 });

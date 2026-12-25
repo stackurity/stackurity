@@ -1,8 +1,10 @@
+import { orchestratorName, orchestratorOf } from "./orchestrator.ts";
 import type { PlatformLogo } from "./platformLogos.ts";
 
 /** What an asset runs on or lives in, as people name it: "Ubuntu 24.04", "GitHub", "AWS". */
 export interface AssetPlatform {
-  logo: PlatformLogo;
+  /** Absent when there is no mark for it (a cluster on Nomad): a plain icon is shown. */
+  logo?: PlatformLogo;
   label: string;
   /** For a host the agent found on a cloud: "DigitalOcean Droplet", "AWS EC2". */
   cloud?: string;
@@ -112,8 +114,11 @@ export function assetPlatform(a: PlatformInput): AssetPlatform | null {
     case "image":
       return { logo: "docker", label: "Container image" };
     case "cluster":
-    case "workload":
-      return { logo: "kubernetes", label: "Kubernetes" };
+    case "workload": {
+      // A collector plugin for another orchestrator names it (#811, #832).
+      const o = orchestratorOf({ kind: a.kind, attributes: a.attributes ?? null });
+      return o ? { label: orchestratorName(o) } : { logo: "kubernetes", label: "Kubernetes" };
+    }
     default:
       return null;
   }
