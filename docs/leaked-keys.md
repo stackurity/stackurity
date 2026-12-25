@@ -158,6 +158,6 @@ A leak a complete scan no longer sees is resolved as gone, and opens again if a 
 - [`GET /leaks/{id}/second-checks`](api.md#get-leaksidsecond-checks): every verdict of the second check. `GET /leaks` takes `second_check` to filter by verdict.
 - [`POST /leaks/{id}/assign`](api.md#post-leaksidassign), [`POST /leaks/{id}/rotated`](api.md#post-leaksidrotated) and [`POST /leaks/{id}/check-again`](api.md#post-leaksidcheck-again).
 - [`POST /leaks/{id}/dismiss`](api.md#post-leaksiddismiss) and [`POST /leaks/{id}/undismiss`](api.md#post-leaksidundismiss).
-- `list_leaks` for AI assistants ([AI assistants](ai-assistants.md)), read-only, with each leak's second check verdict and a `second_check` filter.
+- `list_leaks` for AI assistants ([AI assistants](ai-assistants.md)), read-only, with each leak's second check verdict, a `second_check` filter and the summary counts, including keys removed from their file but never marked rotated.
 
 Collectors send leaks in the batch's `leaks` field ([ObservationBatch](api.md#observationbatch)), only to servers whose `GET /meta` lists the `leaks` feature.
