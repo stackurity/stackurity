@@ -20,7 +20,6 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ### Fixed
 
-- **The audit evidence pack no longer calls a leaked key verified gone just because it left its file** (licensed edition). A key a complete scan no longer found but that nobody had marked rotated by the end of the period is now `removed_not_rotated` in `pack.json`, `leaked-keys.csv` and the PDF, and is counted apart (`leaked_keys.removed_not_rotated`), as on the Leaked keys page: deleting a key from a file does not revoke it. `verified_gone` counts only keys that were marked rotated.
 - **The Assets list names a cluster's or workload's own orchestrator in the Kind column.** A cluster or workload whose collector plugin sets the `orchestrator` attribute (for example `nomad`) was still shown there as Kubernetes, with the Kubernetes mark. It now shows the orchestrator's name ("Nomad", or the value as sent) with a plain icon (#832).
 - **An orchestrator named `constructor` is labelled as sent.** A collector plugin that set a cluster's or workload's `orchestrator` attribute to `constructor` (or another name every JavaScript object has) got the badge "function Object() { [native code] } workload" on the asset page and in the Assets list.
 
