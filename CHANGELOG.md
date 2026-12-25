@@ -6,6 +6,23 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.72
+
+### Added
+
+- **The audit evidence pack lists risky settings** (licensed edition). Every risky setting open at some time in the audit period, such as an agent hook, SSH access, a GitHub Actions workflow or a credential stored in plain text, is listed with its asset, file, severity, when it was found and whether it was gone or dismissed (with the reason) by the end of the period. Counts are open by severity, found, gone and dismissed. The list is in `pack.json` (`risky_settings`), the PDF and `risky-settings.csv` in the ZIP, and is evidence for SOC 2 CC7.1 and ISO 27001 A.8.9. Credentials are never included. See [the audit evidence pack](docs/api.md#audit-evidence-pack).
+- **MCP's `list_leaks` gives the leaked-key counts with the list.** Its answer has a `summary`: the counts of `GET /leaks/summary` for the same asset and severity (needs rotation, still found, overdue, waiting for a check, verified gone and removed without being marked rotated in the last 30 days, unassigned, likely false positives). An assistant asked "what do I still need to do about leaked keys?" sees keys that left their file without being revoked, without having to ask for every state in turn. See [AI assistants](docs/ai-assistants.md).
+- **Threat catalogue: Movable Type CVE-2026-125615 and CVE-2026-144980.** CISA added both to the Known Exploited Vulnerabilities catalogue on 23 December 2026: the installation wizard's unauthenticated command injection (fixed in 9.3.2, 9.0.12 and 8.8.8) and the Data API's disclosure of hidden information (fixed in 9.3.3, 9.0.13 and 8.8.9 on 22 December). The catalogue entry `movabletype-cve-2026-125615` names them and the `movabletype-install-wizard` risky setting, so asking about Movable Type shows which servers still have the wizard and that the release itself is not read yet.
+
+### Changed
+
+- **A leaked key deleted from its file is no longer shown as "Verified gone" unless someone marked it rotated.** Removing a key from a file does not stop it working: copies, backups and clones keep it, and only the service that issued it can revoke it. A key that a complete scan no longer finds, and that nobody marked rotated, now has its own state, **Removed, not marked rotated** (`removed_not_rotated` in `GET /leaks`, its `state` filter and `list_leaks`), shown as a warning with what to do, and counted apart in `GET /leaks/summary` (`removed_not_rotated_30d`; `verified_gone_30d` now counts only keys marked rotated). Such a key can still be marked rotated after it has gone, once; it then becomes verified gone. The second check's reason for these keys says nobody marked them rotated (rules `leaks/2`; every leak is checked again once).
+
+### Fixed
+
+- **The Assets list names a cluster's or workload's own orchestrator in the Kind column.** A cluster or workload whose collector plugin sets the `orchestrator` attribute (for example `nomad`) was still shown there as Kubernetes, with the Kubernetes mark. It now shows the orchestrator's name ("Nomad", or the value as sent) with a plain icon (#832).
+- **An orchestrator named `constructor` is labelled as sent.** A collector plugin that set a cluster's or workload's `orchestrator` attribute to `constructor` (or another name every JavaScript object has) got the badge "function Object() { [native code] } workload" on the asset page and in the Assets list.
+
 ## 0.20.71
 
 ### Security
