@@ -90,6 +90,8 @@ func RuleDoc(rule string) string {
 		return GitFilterLureDoc
 	case RulePAMExecHiddenScript, RuleAdalFlowFiles:
 		return PAMExecDoc
+	case RulePyxcpBinary:
+		return PyxcpDoc
 	}
 	return ""
 }

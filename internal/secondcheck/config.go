@@ -32,6 +32,7 @@ const (
 	ruleMTWizard              = "movabletype-install-wizard"
 	rulePAMExecHidden         = "pam-exec-hidden-script"
 	ruleAdalFlowFiles         = "adalflow-persistence-files"
+	rulePyxcpBinary           = "pyxcp-dropped-binary"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -207,6 +208,14 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("Nothing was stored to say which server and file the finding is about.")
 		}
 		return confirmed(in.Path + " (" + in.Subject + ") was still on the server at the last scan; the compromised adalflow releases leave it.")
+	case rulePyxcpBinary:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case path.Base(in.Path) != "pyxcp-tcg.bin":
+			return couldNot("The stored path " + quote(in.Path) + " is not the file the pyxcp payload writes.")
+		}
+		return confirmed(in.Path + " was still on the server at the last scan; the compromised pyxcp releases download it and run it as python3-config.")
 	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
 		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {

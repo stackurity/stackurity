@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -342,6 +342,18 @@ Nine releases of the `adalflow` package on PyPI (1.1.5 to 1.1.13, published on 2
 To fix a PAM finding, check who added the line and what the program does, from a root shell you already have open: a broken PAM line can lock you out, so do not log out first. If nobody on your team added it, delete the line, treat the server as compromised and rotate every credential it holds. For the adalflow files, rebuild the server or remove every file in the list above, pin `adalflow==1.1.4`, and rotate the credentials the server and its users could read, from another machine.
 
 These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
+
+### pyxcp downloaded binary
+
+pyxcp 0.31.1 and 0.31.2 on PyPI (published on 9 December 2026 from the maintainer's compromised repository, OSV `MAL-2026-22224`) carry a launcher in their native extension that runs on import: after a random delay it downloads a Linux binary from `dl.deployreport.io` over plain HTTP, writes it to `/tmp/pyxcp-tcg.bin` and runs it under the name `python3-config` ([Socket, 23 December 2026](https://socket.dev/blog/pyxcp-compromise)). The releases themselves are matched as malicious packages; this rule reports the binary, which shows the payload ran and stays after pyxcp is uninstalled.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `pyxcp-dropped-binary` | A regular file `/tmp/pyxcp-tcg.bin`, or the same file in a service's private temporary folder (`/tmp/systemd-private-*/tmp`, where systemd's `PrivateTmp=` puts a service's `/tmp`). |
+
+**On a server**, the agent only checks that the file exists (it is never read or run), in `/tmp` and in up to 200 `systemd-private-*` folders. A process named `python3-config` is not checked, and the file is gone after a reboot clears `/tmp`. Container images and repositories are not checked.
+
+To fix it, treat the server as compromised: stop any `python3-config` process that is not Python's own tool, keep a copy of the file for investigation and delete it, pin `pyxcp==0.31.0`, rebuild virtual environments and images, block `dl.deployreport.io`, and rotate the credentials the server and its users could read, from another machine. The finding uses the attack tool category, so agents send it only to servers that list `config_attack_tools` in `GET /meta`, and the [threat check](threat-notices.md) for pyxcp reports it as found.
 
 ## Second check
 
