@@ -23,7 +23,9 @@ import (
 // compromised that APT or DNF still trusts (signingkeys.go), and Movable
 // Type's installation wizard left in a web root (mtwizard.go), and Git
 // filters that run a script hidden in a .git folder and the files of the
-// OtterCandy stealer they install (ottercandy.go). Nothing is run; files
+// OtterCandy stealer they install (ottercandy.go), and PAM hooks that run
+// a program from a hidden or temporary folder and the files the
+// compromised adalflow releases leave (pamexec.go). Nothing is run; files
 // are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
@@ -47,6 +49,10 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.gitFilterLures(accounts, appDirs)...)
+	}
+	if ctx.Err() == nil {
+		found = append(found, h.pamExecHooks()...)
+		found = append(found, h.adalFlowFiles(accounts, appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.plaintextGitTokens(accounts)...)

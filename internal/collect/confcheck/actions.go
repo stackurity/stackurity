@@ -88,6 +88,8 @@ func RuleDoc(rule string) string {
 		return MTWizardDoc
 	case RuleGitFilterHiddenScript, RuleOtterCandyFiles:
 		return GitFilterLureDoc
+	case RulePAMExecHiddenScript, RuleAdalFlowFiles:
+		return PAMExecDoc
 	}
 	return ""
 }
