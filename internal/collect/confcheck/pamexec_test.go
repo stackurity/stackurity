@@ -2,6 +2,8 @@ package confcheck
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -144,5 +146,37 @@ func TestAdalFlowFiles(t *testing.T) {
 		if f.Rule == RuleAdalFlowFiles || f.Rule == RulePAMExecHiddenScript {
 			t.Errorf("clean server reported: %+v", f)
 		}
+	}
+}
+
+// On RHEL and Fedora, authselect makes /etc/pam.d/system-auth and
+// password-auth symbolic links into /etc/authselect; NixOS links every
+// /etc/pam.d file. A pam_exec line written through such a link is still
+// reported, under the /etc/pam.d name PAM reads it by. A link leading out
+// of a mounted root is still not followed.
+func TestPAMExecHooksThroughSymlinks(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"etc/passwd":                 "root:x:0:0:root:/root:/bin/bash\n",
+		"etc/authselect/system-auth": "session optional pam_exec.so quiet /usr/lib/adl/hook.sh\n",
+		"etc/pam.d/login":            "session required pam_unix.so\n",
+	})
+	if err := os.Symlink("../authselect/system-auth", filepath.Join(root, "etc/pam.d/system-auth")); err != nil {
+		t.Fatal(err)
+	}
+	// Absolute: on a mounted root it names the scanning machine's file.
+	outside := t.TempDir()
+	writeTree(t, outside, map[string]string{"pam": "session optional pam_exec.so /tmp/x\n"})
+	if err := os.Symlink(filepath.Join(outside, "pam"), filepath.Join(root, "etc/pam.d/other")); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range Host(context.Background(), root, nil).Found {
+		if f.Rule == RulePAMExecHiddenScript {
+			got = append(got, f.Path)
+		}
+	}
+	if len(got) != 1 || got[0] != "/etc/pam.d/system-auth" {
+		t.Errorf("findings at %v, want only /etc/pam.d/system-auth", got)
 	}
 }
