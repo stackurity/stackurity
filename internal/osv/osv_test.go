@@ -351,8 +351,16 @@ func TestRateMaliciousPackage(t *testing.T) {
 	if r := Rate(&ghsa); r.Level != "critical" || r.Source != "malicious_package" {
 		t.Errorf("record with origins = %+v", r)
 	}
+	// Stackurity's curated copy of a MAL- record is malicious too.
+	var curated Vulnerability
+	_ = json.Unmarshal([]byte(`{"id":"STACKURITY-MAL-2026-22224","aliases":["MAL-2026-22224"]}`), &curated)
+	if r := Rate(&curated); r.Level != "critical" || r.Source != "malicious_package" {
+		t.Errorf("curated MAL- record = %+v", r)
+	}
 	// Ordinary records are untouched.
 	for _, raw := range []string{
+		`{"id":"STACKURITY-CVE-2026-61500","aliases":["CVE-2026-61500"]}`,
+		`{"id":"XMAL-1"}`,
 		`{"id":"GHSA-y","database_specific":{"severity":"LOW"}}`,
 		`{"id":"GHSA-z","database_specific":{"malicious-packages-origins":[]}}`,
 		`{"id":"CVE-2026-1","database_specific":"not an object"}`,

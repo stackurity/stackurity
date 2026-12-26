@@ -6,6 +6,12 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.73
+
+### Added
+
+- **PAM hooks that run a program from a hidden or temporary folder, and the files the compromised adalflow releases leave, are flagged on Linux servers.** Nine adalflow releases on PyPI (1.1.5 to 1.1.13, 24 December 2026, OSV `MAL-2026-22343`) ran a credential stealer on import and, as root, added a `pam_exec` line to `/etc/pam.d/common-session` that runs `/usr/lib/adl/hook.sh` at every login, `sudo` and cron job (StepSecurity). A new high risky setting, `pam-exec-hidden-script`, reports a `pam_exec.so` line in `/etc/pam.d` or `/etc/pam.conf` whose program sits in a temporary folder, a hidden folder, a home folder, `/usr/share/doc` or `/usr/lib/adl`. A second, `adalflow-persistence-files`, reports the payload's agent, its `dbus-session-helper` service and cron entry, `zzzz_adlrt.pth` in site-packages and crontab lines tagged `# adalflow`, which stay after the package is uninstalled. Files are only read. See [Risky settings](docs/config-checks.md#pam-session-hooks).
+
 ## 0.20.72
 
 ### Added
