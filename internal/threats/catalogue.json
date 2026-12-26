@@ -1694,7 +1694,7 @@
     },
     {
       "id": "pyxcp-0-31-compromise",
-      "revision": 1,
+      "revision": 2,
       "name": "pyxcp 0.31.1 and 0.31.2 downloader (compromised PyPI releases)",
       "short_name": "pyxcp 0.31 compromise",
       "aliases": [
@@ -1717,13 +1717,16 @@
       "detects": {
         "cves": [
           "MAL-2026-22224"
+        ],
+        "config_rules": [
+          "pyxcp-dropped-binary"
         ]
       },
       "needs": [
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each server reads the Python packages installed in virtual environments and site-packages, and the lock files of the applications it finds, and reports pyxcp 0.31.1 or 0.31.2; the downloaded /tmp/pyxcp-tcg.bin and the python3-config process are not checked",
+          "checks": "the Stackurity agent on each server reads the Python packages installed in virtual environments and site-packages, and the lock files of the applications it finds, and reports pyxcp 0.31.1 or 0.31.2, and the binary they download, /tmp/pyxcp-tcg.bin (also in systemd's private /tmp folders); the python3-config process is not checked",
           "help": "/help/add-server"
         },
         {

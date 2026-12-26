@@ -345,3 +345,12 @@ func TestAssess(t *testing.T) {
 		t.Error("Worsened")
 	}
 }
+
+// The pyxcp entry detects the downloaded binary as well as the package.
+func TestPyxcpDetectsDroppedBinary(t *testing.T) {
+	px, ok := Embedded().Find("pyxcp-tcg.bin")
+	if !ok || px.ID != "pyxcp-0-31-compromise" || px.Revision < 2 ||
+		strings.Join(px.Detects.ConfigRules, ",") != "pyxcp-dropped-binary" {
+		t.Errorf("Find(pyxcp-tcg.bin) = %+v, %v", px, ok)
+	}
+}
