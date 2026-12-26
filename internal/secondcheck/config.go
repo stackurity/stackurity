@@ -30,6 +30,8 @@ const (
 	ruleGitCredentials        = "git-credentials-plaintext"
 	ruleRevokedSigningKey     = "revoked-package-signing-key"
 	ruleMTWizard              = "movabletype-install-wizard"
+	rulePAMExecHidden         = "pam-exec-hidden-script"
+	ruleAdalFlowFiles         = "adalflow-persistence-files"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -190,6 +192,21 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("Nothing was stored to say which server and file the finding is about.")
 		}
 		return confirmed(in.Path + " was still on the server at the last scan; the vendor's workaround for the exploited CVE-2026-125615 is to delete it.")
+	case rulePAMExecHidden:
+		switch {
+		case in.AssetKind != "host" || in.Subject == "":
+			return couldNot("Nothing was stored to say which server and PAM line the finding is about.")
+		case commentedOut(in.Subject):
+			return lfp("The stored PAM line is commented out, so PAM does not run it.")
+		case !strings.Contains(in.Subject, "pam_exec.so"):
+			return couldNot("The stored line " + quote(in.Subject) + " does not load pam_exec.")
+		}
+		return confirmed("The PAM line in " + lineOf(in) + " still ran a program from a hidden, temporary or home folder at the last scan.")
+	case ruleAdalFlowFiles:
+		if in.AssetKind != "host" || in.Subject == "" {
+			return couldNot("Nothing was stored to say which server and file the finding is about.")
+		}
+		return confirmed(in.Path + " (" + in.Subject + ") was still on the server at the last scan; the compromised adalflow releases leave it.")
 	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
 		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {

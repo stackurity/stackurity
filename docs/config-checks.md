@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -325,6 +325,21 @@ North Korea's "Contagious Interview" operators send developers a fake job-interv
 **On a server**, the agent looks at each login account's home, the folders up to two levels under it (skipping hidden folders and `node_modules`), and each application directory it reports and two levels under it; after 2,000 folders under one of these the check is reported as incomplete. It reads `.git/config` (up to 1 MiB) where `.git` is a folder, and checks only whether OtterCandy's files exist. Container images and repositories are not checked: a repository that Stackurity clones gets a fresh `.git/config`.
 
 To fix one, do not run Git in that folder again: delete the filter section and the `filter=` lines from `.git/info/attributes`, or delete the folder. If Git already ran there, or OtterCandy's files are present, treat the account as compromised: stop its `node` processes, delete `~/.vs_cache`, `~/.cache/rt` and the autostart entry, and rotate the SSH keys, tokens, passwords and wallet keys it could read, from another machine.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
+
+### PAM session hooks
+
+Nine releases of the `adalflow` package on PyPI (1.1.5 to 1.1.13, published on 24 December 2026 and removed by PyPI about two hours later) ran a credential stealer on `import adalflow` (OSV `MAL-2026-22343`). Running as root on Linux, the payload stayed on the server: it added a `pam_exec` line to `/etc/pam.d/common-session` and `common-session-noninteractive` that runs `/usr/lib/adl/hook.sh` as root at every login, `sudo` and cron job, and installed a `dbus-session-helper` systemd service and `cron.d` entry, a hidden copy in `/usr/share/doc/libpam-runtime/.adl`, and `_adlrt.py` with `zzzz_adlrt.pth` in site-packages. These stay after the package is uninstalled ([StepSecurity, 24 December 2026](https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack)). The compromised releases themselves are matched as malicious packages through OSV.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `pam-exec-hidden-script` | A line in `/etc/pam.d/*` or `/etc/pam.conf` loads `pam_exec.so` with a program (or a script passed to a shell) in a temporary folder (`/tmp`, `/var/tmp`, `/dev/shm`, `/run/user`), a hidden folder or file, a home folder, `/usr/share/doc`, or `/usr/lib/adl`. Hooks kept in `/usr/local/bin`, `/usr/local/sbin`, `/etc` or `/usr/lib` are not reported. Commented-out lines are skipped. One finding per line. |
+| high | `adalflow-persistence-files` | The files the adalflow payload leaves: `/usr/lib/adl/agent` or `hook.sh`, `/usr/share/doc/libpam-runtime/.adl`, a `dbus-session-helper` service or `cron.d` entry that runs something from an `adl` folder, `zzzz_adlrt.pth` or `_adlrt.py` in a site-packages folder, `~/.cache/.adl` in a home, or a user crontab with lines tagged `# adalflow`. |
+
+**On a server**, the agent reads the files in `/etc/pam.d` (up to 300, 256 KiB each) and `/etc/pam.conf`, and the user crontabs in `/var/spool/cron/crontabs` and `/var/spool/cron` (up to 500). It looks in the same site-packages folders as the Python startup hook check. Container images and repositories are not checked.
+
+To fix a PAM finding, check who added the line and what the program does, from a root shell you already have open: a broken PAM line can lock you out, so do not log out first. If nobody on your team added it, delete the line, treat the server as compromised and rotate every credential it holds. For the adalflow files, rebuild the server or remove every file in the list above, pin `adalflow==1.1.4`, and rotate the credentials the server and its users could read, from another machine.
 
 These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
