@@ -1,0 +1,3 @@
+### Security
+
+- **pyxcp 0.31.2 is reported as a malicious release, like 0.31.1.** pyxcp 0.31.1 and 0.31.2 were published to PyPI on 9 December 2026 from the maintainer's compromised GitHub repositories, and on import download and run a Linux binary as `/tmp/pyxcp-tcg.bin` ([Socket](https://socket.dev/blog/pyxcp-compromise)). OSV's malicious-package record `MAL-2026-22224` lists only 0.31.1, so Stackurity now ships a curated copy, `STACKURITY-MAL-2026-22224`, that lists both and is filed under the same id. Curated copies of malicious-package records are rated `critical`, like OSV's own. The threat is in the catalogue as `pyxcp-0-31-compromise`. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).

@@ -40,7 +40,13 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 		if v.Modified.IsZero() || v.Published.IsZero() || v.Summary == "" || v.Details == "" {
 			t.Errorf("%s: needs published, modified, summary and details", v.ID)
 		}
-		if r := osv.Rate(v); r.Score <= 0 {
+		// A curated copy of a malicious-package record (STACKURITY-MAL-)
+		// is rated critical as malicious and lists the published
+		// versions: it has no CVSS score and no fixed release.
+		malicious := osv.IsMalicious(v)
+		if r := osv.Rate(v); malicious && r.Level != "critical" {
+			t.Errorf("%s: malicious record rated %+v", v.ID, r)
+		} else if !malicious && r.Score <= 0 {
 			t.Errorf("%s: no score from its severity %v", v.ID, v.Severity)
 		}
 		if len(v.References) == 0 {
@@ -90,7 +96,11 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 					fixed = fixed || e.Fixed != ""
 				}
 			}
-			if !fixed {
+			if malicious {
+				if len(a.Versions) == 0 || len(a.Ranges) > 0 {
+					t.Errorf("%s: %s must list the malicious versions and no ranges", v.ID, a.Package.Name)
+				}
+			} else if !fixed {
 				t.Errorf("%s: %s has no fixed version", v.ID, a.Package.Name)
 			}
 		}
@@ -236,6 +246,10 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.6.1", false, ""},
 		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-protobuf@1.1.0", false, ""}, // before the codegen decoder
 		{"STACKURITY-CVE-2026-138352", "pkg:maven/org.apache.pinot/pinot-core@1.6.0", false, ""},     // the decoder is in pinot-protobuf
+		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.31.2", true, ""},                             // not in OSV's MAL-2026-22224
+		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.31.1", true, ""},
+		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.31.0", false, ""}, // the last clean release
+		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.30.6", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {

@@ -106,10 +106,12 @@ func Rate(v *Vulnerability) Rating {
 }
 
 // IsMalicious reports whether v records a malicious package version rather
-// than a flaw: an OSV MAL- id, or the malicious-packages origins OSV adds to
-// the database_specific of the records it imports from OpenSSF.
+// than a flaw: an OSV MAL- id, Stackurity's curated copy of one
+// (STACKURITY-MAL-, internal/intel/curated, for a malicious release the
+// upstream record does not list yet), or the malicious-packages origins OSV
+// adds to the database_specific of the records it imports from OpenSSF.
 func IsMalicious(v *Vulnerability) bool {
-	if strings.HasPrefix(v.ID, "MAL-") {
+	if strings.HasPrefix(strings.TrimPrefix(v.ID, "STACKURITY-"), "MAL-") {
 		return true
 	}
 	if len(v.DatabaseSpecific) == 0 {

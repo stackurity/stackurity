@@ -1043,5 +1043,20 @@
       {"type": "WEB", "url": "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/"},
       {"type": "WEB", "url": "https://github.com/validator/validator/releases/tag/latest"}
     ]
+  },
+  {
+    "id": "STACKURITY-MAL-2026-22224",
+    "published": "2026-12-26T00:00:00Z",
+    "modified": "2026-12-26T00:00:00Z",
+    "aliases": ["MAL-2026-22224"],
+    "summary": "Malicious code in pyxcp (PyPI): 0.31.1 and 0.31.2 download and run a Linux binary on import",
+    "details": "pyxcp 0.31.1 and 0.31.2 were published to PyPI on 9 December 2026 from the maintainer's compromised GitHub repository, through its trusted-publishing workflow, and carry valid attestations. A launcher compiled into the native extension runs on import: after a random delay it starts a detached process that downloads /updates/linux64/latest from dl.deployreport.io port 8897 over plain HTTP, writes it to /tmp/pyxcp-tcg.bin and runs it under the name python3-config. Both releases have been removed from PyPI; 0.31.0 is the last clean release. OSV's MAL-2026-22224 lists only 0.31.1. Curated by Stackurity so that 0.31.2, which Socket's analysis names as malicious too, is reported; withdraw this record once the upstream record lists it.",
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "pyxcp"}, "versions": ["0.31.1", "0.31.2"]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://osv.dev/vulnerability/MAL-2026-22224"},
+      {"type": "WEB", "url": "https://socket.dev/blog/pyxcp-compromise"}
+    ]
   }
 ]
