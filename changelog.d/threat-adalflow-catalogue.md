@@ -1,0 +1,3 @@
+### Added
+
+- **The AdalFlow PyPI compromise is in the threat catalogue** (`adalflow-pypi-compromise`). Nine adalflow releases (1.1.5 to 1.1.13, 24 December 2026) ran a credential stealer on import and, as root, a PAM hook at every login ([StepSecurity](https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack)). The entry ties together what already finds it: OSV's malicious-package records `MAL-2026-22343` (adalflow), `MAL-2026-22344` (adalflow-common) and `MAL-2026-22345` (adalflow-runtime), and the `pam-exec-hidden-script` and `adalflow-persistence-files` risky settings. Threat notices and `threat_check` now report where it was found. See [PAM session hooks](docs/config-checks.md#pam-session-hooks).
