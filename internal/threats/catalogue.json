@@ -1952,6 +1952,61 @@
         }
       ],
       "min_version": "0.20.71"
+    },
+    {
+      "id": "adalflow-pypi-compromise",
+      "revision": 1,
+      "name": "AdalFlow credential stealer (compromised PyPI releases 1.1.5 to 1.1.13)",
+      "short_name": "AdalFlow PyPI compromise",
+      "aliases": [
+        "adalflow",
+        "adalflow-runtime",
+        "adalflow-common",
+        "mal-2026-22343",
+        "mal-2026-22344",
+        "mal-2026-22345",
+        "dbus-session-helper",
+        "zzzz_adlrt.pth"
+      ],
+      "kind": "campaign",
+      "severity": "critical",
+      "summary": "On 24 December 2026 nine releases of adalflow, an LLM application library, were published to PyPI (1.1.5 to 1.1.13) with a credential stealer that runs on import adalflow; the payload came from two attacker-owned packages, adalflow-runtime and adalflow-common. A zzzz_adlrt.pth file in site-packages makes it run at every Python start, even without the import. Run as root on Linux it stays on the server: a pam_exec line in /etc/pam.d/common-session runs /usr/lib/adl/hook.sh as root at every login, sudo and cron job, a dbus-session-helper systemd service and cron.d entry restart it, a hidden copy sits in /usr/share/doc/libpam-runtime/.adl, and its process is named systemd-timesyn. These stay after the package is uninstalled. PyPI removed the releases; 1.1.4 is the last clean one. Pin adalflow==1.1.4, remove the PAM line, service, cron entries and files, rebuild images and virtual environments, and rotate every credential the machine held. Stackurity matches the releases through OSV's malicious-package records and reports the PAM hook and the files the payload leaves.",
+      "first_seen": "2026-12-24",
+      "published_at": "2026-12-26",
+      "sources": [
+        "https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack",
+        "https://osv.dev/vulnerability/MAL-2026-22343"
+      ],
+      "detects": {
+        "config_rules": [
+          "pam-exec-hidden-script",
+          "adalflow-persistence-files"
+        ],
+        "cves": [
+          "MAL-2026-22343",
+          "MAL-2026-22344",
+          "MAL-2026-22345"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server reads the Python packages installed in virtual environments and site-packages and the lock files of the applications it finds, and reports adalflow 1.1.5 to 1.1.13, adalflow-runtime and adalflow-common; it also reads /etc/pam.d, /etc/pam.conf, systemd units, cron entries and site-packages for the pam_exec hook and the files the payload leaves",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for the compromised adalflow, adalflow-runtime and adalflow-common releases among their installed Python packages; the PAM hook and payload files are not checked in images",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for lock files (pinned requirements, poetry.lock, Pipfile.lock, uv.lock) that resolve a compromised adalflow release; an unpinned requirement is not resolved",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.73"
     }
   ]
 }

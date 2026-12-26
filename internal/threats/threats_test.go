@@ -71,6 +71,14 @@ func TestEmbedded(t *testing.T) {
 	if !ok || pm.ID != "pymilvus-3-0-6-compromise" || pm.Kind != KindCampaign || strings.Join(pm.Detects.CVEs, ",") != "MAL-2026-22228" {
 		t.Errorf("Find(MAL-2026-22228) = %+v, %v", pm, ok)
 	}
+	for _, q := range []string{"MAL-2026-22343", "MAL-2026-22345", "adalflow"} {
+		af, ok := c.Find(q)
+		if !ok || af.ID != "adalflow-pypi-compromise" || af.Kind != KindCampaign ||
+			strings.Join(af.Detects.ConfigRules, ",") != "pam-exec-hidden-script,adalflow-persistence-files" ||
+			strings.Join(af.Detects.CVEs, ",") != "MAL-2026-22343,MAL-2026-22344,MAL-2026-22345" {
+			t.Errorf("Find(%s) = %+v, %v", q, af, ok)
+		}
+	}
 	for _, q := range []string{"MAL-2026-22224", "pyxcp"} {
 		px, ok := c.Find(q)
 		if !ok || px.ID != "pyxcp-0-31-compromise" || px.Kind != KindCampaign || strings.Join(px.Detects.CVEs, ",") != "MAL-2026-22224" {
