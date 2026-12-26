@@ -3,6 +3,7 @@ package confcheck
 import (
 	"bufio"
 	"bytes"
+	"io/fs"
 	"path"
 	"sort"
 	"strconv"
@@ -72,7 +73,11 @@ const (
 func (h *hostFS) pamExecHooks() []model.ConfigFinding {
 	var files []string
 	for _, e := range h.readDir("/etc/pam.d") {
-		if e.Type().IsRegular() {
+		// Symbolic links too: authselect (RHEL, Fedora) links system-auth
+		// and password-auth into /etc/authselect, and NixOS links every
+		// file. h.read follows them safely (not out of a mounted root, and
+		// only to a regular file).
+		if t := e.Type(); t.IsRegular() || t&fs.ModeSymlink != 0 {
 			files = append(files, path.Join("/etc/pam.d", e.Name()))
 		}
 	}
