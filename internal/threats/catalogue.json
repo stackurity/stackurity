@@ -1693,6 +1693,53 @@
       "min_version": "0.20.71"
     },
     {
+      "id": "pyxcp-0-31-compromise",
+      "revision": 1,
+      "name": "pyxcp 0.31.1 and 0.31.2 downloader (compromised PyPI releases)",
+      "short_name": "pyxcp 0.31 compromise",
+      "aliases": [
+        "pyxcp",
+        "pyxcp 0.31.1",
+        "pyxcp 0.31.2",
+        "mal-2026-22224",
+        "pyxcp-tcg.bin",
+        "deployreport.io"
+      ],
+      "kind": "campaign",
+      "severity": "critical",
+      "summary": "pyxcp 0.31.1 and 0.31.2, a Python library for the XCP automotive measurement protocol, were published to PyPI on 9 December 2026 from the maintainer's compromised GitHub repositories. The project's trusted-publishing workflow ran on any push to master or develop, so the releases carry valid attestations. A launcher compiled into the native extension runs on import: after a random delay it starts a detached process that downloads a Linux binary from dl.deployreport.io port 8897 over plain HTTP, writes it to /tmp/pyxcp-tcg.bin and runs it under the name python3-config. Socket reported it on 23 December 2026 and found the same attacker's Windows executable in dozens of unrelated GitHub repositories. Both releases are gone from PyPI and 0.31.0 is the last clean one. Pin pyxcp==0.31.0, rebuild virtual environments and images, and treat any machine that imported 0.31.1 or 0.31.2 as compromised: look for /tmp/pyxcp-tcg.bin and processes named python3-config, and rotate what it could reach. OSV's malicious-package record MAL-2026-22224 lists only 0.31.1; Stackurity's curated copy reports 0.31.2 too.",
+      "first_seen": "2026-12-09",
+      "published_at": "2026-12-26",
+      "sources": [
+        "https://socket.dev/blog/pyxcp-compromise",
+        "https://osv.dev/vulnerability/MAL-2026-22224"
+      ],
+      "detects": {
+        "cves": [
+          "MAL-2026-22224"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server reads the Python packages installed in virtual environments and site-packages, and the lock files of the applications it finds, and reports pyxcp 0.31.1 or 0.31.2; the downloaded /tmp/pyxcp-tcg.bin and the python3-config process are not checked",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "container images (from the agent's Docker access or a connected registry) are checked for pyxcp 0.31.1 or 0.31.2 among their installed Python packages",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for lock files (pinned requirements, poetry.lock, Pipfile.lock, uv.lock) that resolve pyxcp 0.31.1 or 0.31.2; an unpinned requirement is not resolved",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.74"
+    },
+    {
       "id": "php-mod-php-cve-2026-151113",
       "revision": 1,
       "name": "PHP Apache module (mod_php) memory corruption (CVE-2026-151113, CVE-2026-150630)",
