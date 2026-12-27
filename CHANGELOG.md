@@ -6,6 +6,23 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.74
+
+### Security
+
+- **The server image requires curl 8.24.0 and BusyBox 1.38.0-r12.** `libcurl`, which `git` uses for repository scanning, must now be 8.24.0-r0 or later (from Alpine edge; Alpine 3.24 has 8.23.0-r0), which fixes nine high advisories: [CVE-2026-111484](https://osv.dev/vulnerability/CVE-2026-111484), CVE-2026-111878, CVE-2026-111950, CVE-2026-111951, CVE-2026-111952, CVE-2026-111954, CVE-2026-124334, CVE-2026-125700 and CVE-2026-125701. `busybox`, `busybox-binsh` and `ssl_client` must be 1.38.0-r12 or later (was 1.38.0-r9), which fixes [CVE-2026-124747](https://osv.dev/vulnerability/CVE-2026-124747) (high). An image build that would ship older packages now fails. The 0.20.73 images on GHCR and Docker Hub already had the fixed packages; the licensed image built for Stackurity Cloud was built from a cached layer and did not.
+- **pyxcp 0.31.2 is reported as a malicious release, like 0.31.1.** pyxcp 0.31.1 and 0.31.2 were published to PyPI on 9 December 2026 from the maintainer's compromised GitHub repositories, and on import download and run a Linux binary as `/tmp/pyxcp-tcg.bin` ([Socket](https://socket.dev/blog/pyxcp-compromise)). OSV's malicious-package record `MAL-2026-22224` lists only 0.31.1, so Stackurity now ships a curated copy, `STACKURITY-MAL-2026-22224`, that lists both and is filed under the same id. Curated copies of malicious-package records are rated `critical`, like OSV's own. The threat is in the catalogue as `pyxcp-0-31-compromise`. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **The binary the compromised pyxcp releases download is flagged on Linux servers.** pyxcp 0.31.1 and 0.31.2 (OSV `MAL-2026-22224`) download a Linux binary to `/tmp/pyxcp-tcg.bin` on import and run it as `python3-config`. A new high risky setting, `pyxcp-dropped-binary`, reports that file, also in systemd's private `/tmp` folders, which shows the payload ran and stays after the package is removed. The file is never read or run. The pyxcp threat check now reports it as found. See [Risky settings](docs/config-checks.md#pyxcp-downloaded-binary).
+- **The AdalFlow PyPI compromise is in the threat catalogue** (`adalflow-pypi-compromise`). Nine adalflow releases (1.1.5 to 1.1.13, 24 December 2026) ran a credential stealer on import and, as root, a PAM hook at every login ([StepSecurity](https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack)). The entry ties together what already finds it: OSV's malicious-package records `MAL-2026-22343` (adalflow), `MAL-2026-22344` (adalflow-common) and `MAL-2026-22345` (adalflow-runtime), and the `pam-exec-hidden-script` and `adalflow-persistence-files` risky settings. Threat notices and `threat_check` now report where it was found. See [PAM session hooks](docs/config-checks.md#pam-session-hooks).
+- **The anacron backdoor is in the threat catalogue** (`anacron-backdoor-cve-2026-159651`). anacron 2.3-46 to 2.3-53 carried hidden code that runs a matching `/tmp/anacron-*` file as root, reported by Google Security on 23 December 2026 ([oss-security](https://www.openwall.com/lists/oss-security/2026/12/24/12)). It reached Debian testing and unstable and Ubuntu 26.10, and is fixed in 2.3-53.1 and 2.3-50ubuntu1.1 ([USN-9926-1](https://ubuntu.com/security/notices/USN-9926-1)). Stackurity already matches CVE-2026-159651 through the Debian and Ubuntu advisories; threat notices and `threat_check` now report where it was found. Debian testing and unstable servers report no release number and are not matched yet.
+
+### Fixed
+
+- **The PAM hook check reads `/etc/pam.d` files that are symbolic links.** On RHEL and Fedora, authselect makes `system-auth` and `password-auth` links into `/etc/authselect` (NixOS links every PAM file), and `pam-exec-hidden-script` skipped them, so a `pam_exec` line added there was not reported. Links are followed as other host checks follow them: on a mounted root, not out of it.
+
 ## 0.20.73
 
 ### Added
