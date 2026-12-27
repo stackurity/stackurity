@@ -1,3 +1,0 @@
-### Added
-
-- **The anacron backdoor is in the threat catalogue** (`anacron-backdoor-cve-2026-159651`). anacron 2.3-46 to 2.3-53 carried hidden code that runs a matching `/tmp/anacron-*` file as root, reported by Google Security on 23 December 2026 ([oss-security](https://www.openwall.com/lists/oss-security/2026/12/24/12)). It reached Debian testing and unstable and Ubuntu 26.10, and is fixed in 2.3-53.1 and 2.3-50ubuntu1.1 ([USN-9926-1](https://ubuntu.com/security/notices/USN-9926-1)). Stackurity already matches CVE-2026-159651 through the Debian and Ubuntu advisories; threat notices and `threat_check` now report where it was found. Debian testing and unstable servers report no release number and are not matched yet.
