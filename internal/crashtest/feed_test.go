@@ -93,11 +93,14 @@ func TestFeedImportCrash(t *testing.T) {
 	if j.Attempts != 3 {
 		t.Errorf("job attempts = %d, want 3", j.Attempts)
 	}
-	if n := e.int(`SELECT count(*) FROM advisories`); n != 2002+30001 {
+	// Curated records (STACKURITY-*) of the feed's ecosystem are stored by the
+	// same sync; they come from the binary, not the archive, so leave them out.
+	if n := e.int(`SELECT count(*) FROM advisories WHERE id NOT LIKE 'STACKURITY-%'`); n != 2002+30001 {
 		t.Errorf("advisories = %d, want %d (old records kept, new ones added once)", n, 2002+30001)
 	}
-	if n := e.int(`SELECT records FROM feeds WHERE name = 'osv:Debian'`); n != 2002+30001 {
-		t.Errorf("feed records = %d", n)
+	curated := e.int(`SELECT count(*) FROM advisories WHERE id LIKE 'STACKURITY-%'`)
+	if n := e.int(`SELECT records FROM feeds WHERE name = 'osv:Debian'`); n != 2002+30001+curated {
+		t.Errorf("feed records = %d, want %d (%d of them curated)", n, 2002+30001+curated, curated)
 	}
 	newCursor := e.str(`SELECT cursor FROM feeds WHERE name = 'osv:Debian'`)
 	c0, _ := time.Parse(time.RFC3339Nano, cursor)
