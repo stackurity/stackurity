@@ -100,7 +100,7 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 				if len(a.Versions) == 0 || len(a.Ranges) > 0 {
 					t.Errorf("%s: %s must list the malicious versions and no ranges", v.ID, a.Package.Name)
 				}
-			} else if !fixed {
+			} else if !fixed && !fixedOnOtherRelease(v, a) {
 				t.Errorf("%s: %s has no fixed version", v.ID, a.Package.Name)
 			}
 		}
@@ -250,6 +250,23 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.31.1", true, ""},
 		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.31.0", false, ""}, // the last clean release
 		{"STACKURITY-MAL-2026-22224", "pkg:pypi/pyxcp@0.30.6", false, ""},
+		// Proxmox VE's own Debian packages (PSA-2026-00144-1): fixed for
+		// Proxmox VE 9 (trixie) only; VE 8 (bookworm) and 7 (bullseye) have
+		// no fixed build, so they are affected with no fixed version.
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/debian/spiceterm@3.4.2?arch=amd64&distro=debian-13", true, "3.4.3"},
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/debian/spiceterm@3.4.0?arch=amd64&distro=debian-13", true, "3.4.3"},
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/debian/spiceterm@3.4.3?arch=amd64&distro=debian-13", false, ""},
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/debian/spiceterm@3.3.1?arch=amd64&distro=debian-12", true, ""},
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/debian/spiceterm@3.2-2?arch=amd64&distro=debian-11", true, ""},
+		{"STACKURITY-CVE-2026-157312", "pkg:deb/ubuntu/spiceterm@3.4.2?arch=amd64&distro=ubuntu-24.04", false, ""}, // Proxmox VE is Debian only
+		{"STACKURITY-CVE-2026-157311", "pkg:deb/debian/spiceterm@3.4.2?arch=amd64&distro=debian-13", true, "3.4.3"},
+		{"STACKURITY-CVE-2026-157313", "pkg:deb/debian/spiceterm@3.4.3?arch=amd64&distro=debian-13", false, ""},
+		{"STACKURITY-CVE-2026-157310", "pkg:deb/debian/vncterm@1.9.2?arch=amd64&distro=debian-13", true, "1.9.3"},
+		{"STACKURITY-CVE-2026-157310", "pkg:deb/debian/vncterm@1.9.3?arch=amd64&distro=debian-13", false, ""},
+		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/vncterm@1.9.2?arch=amd64&distro=debian-13", true, "1.9.3"},
+		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/vncterm@1.8.2?arch=amd64&distro=debian-12", true, ""},
+		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/vncterm@1.9.3?arch=amd64&distro=debian-13", false, ""},
+		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/libvncserver1@0.9.15%2Bdfsg-1?arch=amd64&distro=debian-13&upstream=libvncserver", false, ""}, // Debian's own build, matched by Debian's records
 	} {
 		v := byID[c.id]
 		if v == nil {
@@ -550,4 +567,29 @@ func TestCuratedVendorBuildsSelected(t *testing.T) {
 			}
 		}
 	}
+}
+
+// fixedOnOtherRelease reports whether a, a package of one distribution
+// release (Debian:12), is fixed by v on another release of that distribution
+// (Debian:13). A vendor that fixes only its current release (Proxmox VE 9,
+// not 8) leaves the older releases affected with no fixed version, as the
+// distributions' own records do for a package they have not fixed.
+func fixedOnOtherRelease(v *osv.Vulnerability, a osv.Affected) bool {
+	base := osv.BaseEcosystem(a.Package.Ecosystem)
+	if base == a.Package.Ecosystem || purlTypesFor(base) == nil {
+		return false
+	}
+	for _, o := range v.Affected {
+		if o.Package.Name != a.Package.Name || o.Package.Ecosystem == a.Package.Ecosystem || osv.BaseEcosystem(o.Package.Ecosystem) != base {
+			continue
+		}
+		for _, r := range o.Ranges {
+			for _, e := range r.Events {
+				if e.Fixed != "" {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
