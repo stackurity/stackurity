@@ -1058,5 +1058,126 @@
       {"type": "ADVISORY", "url": "https://osv.dev/vulnerability/MAL-2026-22224"},
       {"type": "WEB", "url": "https://socket.dev/blog/pyxcp-compromise"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-157312",
+    "published": "2026-12-27T00:00:00Z",
+    "modified": "2026-12-27T00:00:00Z",
+    "aliases": ["CVE-2026-157312"],
+    "summary": "Proxmox VE spiceterm before 3.4.3: integer overflow in the SPICE console resize lets a console user run code as root on the host",
+    "details": "spiceterm, the root-run program behind SPICE terminal consoles on Proxmox VE hosts, computes its cell buffer size in 32-bit integers from the width and height a client sends in a VD_AGENT_MONITORS_CONFIG message, so oversized values wrap and overflow the heap. A user with VM.Console on a container (the built-in PVEVMUser role has it) can run code as root on the host. Proxmox VE ships spiceterm from its own Debian repository, which Debian's advisories do not cover, so Proxmox VE hosts showed it as clean. Fixed in spiceterm 3.4.3 for Proxmox VE 9 (Debian 13); on 27 Dec 2026 Proxmox's repositories had no fixed build for Proxmox VE 8 (Debian 12, spiceterm up to 3.3.1) or 7 (Debian 11), so those hosts are reported with no fixed version: the fix is the move to Proxmox VE 9. Proxmox advisory PSA-2026-00144-1 (22 Dec 2026). No exploitation is reported and it is not in CISA's KEV catalogue. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "3.4.3"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
+      {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157312"},
+      {"type": "WEB", "url": "https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-157311",
+    "published": "2026-12-27T00:00:00Z",
+    "modified": "2026-12-27T00:00:00Z",
+    "aliases": ["CVE-2026-157311"],
+    "summary": "Proxmox VE spiceterm before 3.4.3: out-of-bounds write in the CSI escape sequence parser",
+    "details": "spiceterm's CSI escape sequence parser does not bound the parameters of DCH and ICH sequences, so a guest or console user who prints crafted escape sequences to a VM or container console can read and write heap memory of the root-run spiceterm process. Proxmox VE ships spiceterm from its own Debian repository, which Debian's advisories do not cover, so Proxmox VE hosts showed it as clean. Fixed in spiceterm 3.4.3 for Proxmox VE 9 (Debian 13); on 27 Dec 2026 Proxmox's repositories had no fixed build for Proxmox VE 8 (Debian 12, spiceterm up to 3.3.1) or 7 (Debian 11), so those hosts are reported with no fixed version: the fix is the move to Proxmox VE 9. Proxmox advisory PSA-2026-00144-1 (22 Dec 2026). No exploitation is reported and it is not in CISA's KEV catalogue. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:L/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:H/SC:L/SI:L/SA:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "3.4.3"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
+      {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157311"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-157313",
+    "published": "2026-12-27T00:00:00Z",
+    "modified": "2026-12-27T00:00:00Z",
+    "aliases": ["CVE-2026-157313"],
+    "summary": "Proxmox VE spiceterm before 3.4.3: heap out-of-bounds read through oversized clipboard messages",
+    "details": "spiceterm's vmc_write() trusts the size a VD_AGENT_CLIPBOARD message declares, so a user with VM.Console permission can make the root-run process send host memory back to the console client. Proxmox VE ships spiceterm from its own Debian repository, which Debian's advisories do not cover, so Proxmox VE hosts showed it as clean. Fixed in spiceterm 3.4.3 for Proxmox VE 9 (Debian 13); on 27 Dec 2026 Proxmox's repositories had no fixed build for Proxmox VE 8 (Debian 12, spiceterm up to 3.3.1) or 7 (Debian 11), so those hosts are reported with no fixed version: the fix is the move to Proxmox VE 9. Proxmox advisory PSA-2026-00144-1 (22 Dec 2026). No exploitation is reported and it is not in CISA's KEV catalogue. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:L"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:L/SC:L/SI:N/SA:L"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "3.4.3"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "spiceterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
+      {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157313"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-157310",
+    "published": "2026-12-27T00:00:00Z",
+    "modified": "2026-12-27T00:00:00Z",
+    "aliases": ["CVE-2026-157310"],
+    "summary": "Proxmox VE vncterm before 1.9.3: out-of-bounds write in the CSI escape sequence parser",
+    "details": "vncterm's CSI escape sequence parser does not bound the parameters of DCH and ICH sequences, so a guest or console user who prints crafted escape sequences to a VM or container console can read and write heap memory of the vncterm process on the host. Proxmox VE ships vncterm from its own Debian repository, which Debian's advisories do not cover, so Proxmox VE hosts showed it as clean. Fixed in vncterm 1.9.3 for Proxmox VE 9 (Debian 13); on 27 Dec 2026 Proxmox's repositories had no fixed build for Proxmox VE 8 (Debian 12, vncterm up to 1.8.2) or 7 (Debian 11), so those hosts are reported with no fixed version: the fix is the move to Proxmox VE 9. Proxmox advisory PSA-2026-00144-1 (22 Dec 2026). No exploitation is reported and it is not in CISA's KEV catalogue. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:L/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:H/SC:L/SI:L/SA:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.9.3"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
+      {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157310"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-157866",
+    "published": "2026-12-27T00:00:00Z",
+    "modified": "2026-12-27T00:00:00Z",
+    "aliases": ["CVE-2026-157866"],
+    "summary": "Proxmox VE vncterm before 1.9.3: LibVNCServer Tight encoder heap overflow (unauthenticated VNC clients)",
+    "details": "LibVNCServer through 0.9.15 overflows a heap buffer in its Tight encoder when a connected client sets an inconsistent pixel format (8 or 16 bits per pixel with depth 24) and selects Tight or TightPNG encoding. Proxmox's advisory lists vncterm, which serves VNC consoles reachable through port 8006, as affected and fixed in 1.9.3. Distribution packages of libvncserver are matched by their own distribution's advisories; this record covers only Proxmox's vncterm. Proxmox VE ships vncterm from its own Debian repository, which Debian's advisories do not cover, so Proxmox VE hosts showed it as clean. Fixed in vncterm 1.9.3 for Proxmox VE 9 (Debian 13); on 27 Dec 2026 Proxmox's repositories had no fixed build for Proxmox VE 8 (Debian 12, vncterm up to 1.8.2) or 7 (Debian 11), so those hosts are reported with no fixed version: the fix is the move to Proxmox VE 9. Proxmox advisory PSA-2026-00144-1 (22 Dec 2026). No exploitation is reported and it is not in CISA's KEV catalogue. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.9.3"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "vncterm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
+      {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157866"}
+    ]
   }
 ]

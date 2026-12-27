@@ -242,7 +242,9 @@ func TestDatabaseOutageDuringFeedSync(t *testing.T) {
 	})
 	j := e.job(`id = $1`, sync.ID)
 	e.logf("sync done after the outage: attempt %d, last error %q", j.Attempts, j.LastError)
-	if n := e.int(`SELECT count(*) FROM advisories`); n != 202+20001 {
+	// Curated records (STACKURITY-*) of the feed's ecosystem are stored by the
+	// same sync; they come from the binary, not the archive, so leave them out.
+	if n := e.int(`SELECT count(*) FROM advisories WHERE id NOT LIKE 'STACKURITY-%'`); n != 202+20001 {
 		t.Errorf("advisories = %d, want %d", n, 202+20001)
 	}
 	if f := e.str(`SELECT last_error FROM feeds WHERE name = 'osv:Debian'`); f != "" {
