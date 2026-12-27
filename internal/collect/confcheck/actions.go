@@ -92,6 +92,8 @@ func RuleDoc(rule string) string {
 		return PAMExecDoc
 	case RulePyxcpBinary:
 		return PyxcpDoc
+	case RuleAnacronTrigger:
+		return AnacronDoc
 	}
 	return ""
 }

@@ -33,6 +33,7 @@ const (
 	rulePAMExecHidden         = "pam-exec-hidden-script"
 	ruleAdalFlowFiles         = "adalflow-persistence-files"
 	rulePyxcpBinary           = "pyxcp-dropped-binary"
+	ruleAnacronTrigger        = "anacron-backdoor-trigger"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -216,6 +217,14 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("The stored path " + quote(in.Path) + " is not the file the pyxcp payload writes.")
 		}
 		return confirmed(in.Path + " was still on the server at the last scan; the compromised pyxcp releases download it and run it as python3-config.")
+	case ruleAnacronTrigger:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case path.Dir(in.Path) != "/tmp" || !strings.HasPrefix(path.Base(in.Path), "anacron-"):
+			return couldNot("The stored path " + quote(in.Path) + " is not a /tmp/anacron-* file the anacron backdoor runs.")
+		}
+		return confirmed(in.Path + " was still on the server at the last scan; the anacron backdoor (CVE-2026-159651) runs such a file as root when its hash matches. Its content was not read.")
 	case ruleGHCLIToken, ruleGitCredentials, ruleNPMToken, rulePyPIToken, ruleDockerConfig,
 		ruleCargoToken, ruleRubyGemsKey, ruleComposerAuth:
 		if in.AssetKind != "host" || in.Subject == "" {

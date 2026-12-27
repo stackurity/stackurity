@@ -2013,7 +2013,7 @@
     },
     {
       "id": "anacron-backdoor-cve-2026-159651",
-      "revision": 1,
+      "revision": 2,
       "name": "Backdoor in anacron 2.3-46 to 2.3-53 (CVE-2026-159651)",
       "short_name": "anacron backdoor",
       "aliases": [
@@ -2024,7 +2024,7 @@
       ],
       "kind": "campaign",
       "severity": "high",
-      "summary": "Google Security found a backdoor in Debian's anacron packaging during an audit and reported it on 23 December 2026. A December 2025 change, \"add support for checking scripts\" (2.3-46), hid code that runs a 4096-byte /tmp/anacron-XXXXXXX file as root when its SHA-256 matches a hard-coded value, and hides that job from anacron's log. Any local user who has the matching content can become root; the payload is not known and no use in the wild is reported. Affected: anacron 2.3-46 to 2.3-53, which reached Debian testing and unstable (forky, sid) and Ubuntu 26.10 (2.3-50ubuntu1); Debian 12 and 13 and the Ubuntu LTS releases are not affected. Fixed in Debian 2.3-53.1 and Ubuntu 2.3-50ubuntu1.1 (USN-9926-1, 25 December). Update anacron, then check /tmp for anacron-* files on shared machines. Stackurity matches the CVE through the Debian and Ubuntu advisories in OSV.",
+      "summary": "Google Security found a backdoor in Debian's anacron packaging during an audit and reported it on 23 December 2026. A December 2025 change, \"add support for checking scripts\" (2.3-46), hid code that runs a 4096-byte /tmp/anacron-XXXXXXX file as root when its SHA-256 matches a hard-coded value, and hides that job from anacron's log. Any local user who has the matching content can become root; the payload is not known and no use in the wild is reported. Affected: anacron 2.3-46 to 2.3-53, which reached Debian testing and unstable (forky, sid) and Ubuntu 26.10 (2.3-50ubuntu1); Debian 12 and 13 and the Ubuntu LTS releases are not affected. Fixed in Debian 2.3-53.1 and Ubuntu 2.3-50ubuntu1.1 (USN-9926-1, 25 December). Update anacron, then check /tmp for anacron-* files on shared machines. Stackurity matches the CVE through the Debian and Ubuntu advisories in OSV, and its agent reports 4096-byte /tmp/anacron-* files.",
       "first_seen": "2026-12-23",
       "published_at": "2026-12-27",
       "sources": [
@@ -2035,13 +2035,16 @@
       "detects": {
         "cves": [
           "CVE-2026-159651"
+        ],
+        "config_rules": [
+          "anacron-backdoor-trigger"
         ]
       },
       "needs": [
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each Linux server reads the installed Debian and Ubuntu packages and matches anacron against the CVE-2026-159651 advisories; Ubuntu 26.10 is matched, but Debian testing and unstable (forky, sid) report no release number and are not matched yet",
+          "checks": "the Stackurity agent on each Linux server reads the installed Debian and Ubuntu packages and matches anacron against the CVE-2026-159651 advisories; Ubuntu 26.10 is matched, but Debian testing and unstable (forky, sid) report no release number and are not matched yet; agents from 0.20.75 also report 4096-byte /tmp/anacron-* files, the shape of the backdoor's trigger (the file's content and hash are not checked)",
           "help": "/help/add-server"
         },
         {

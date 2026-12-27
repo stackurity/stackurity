@@ -26,7 +26,8 @@ import (
 // OtterCandy stealer they install (ottercandy.go), and PAM hooks that run
 // a program from a hidden or temporary folder and the files the
 // compromised adalflow releases leave (pamexec.go), and the binary the
-// compromised pyxcp releases download (pyxcp.go). Nothing is run; files
+// compromised pyxcp releases download (pyxcp.go), and files shaped like the
+// anacron backdoor's trigger (anacron.go). Nothing is run; files
 // are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
 	h := &hostFS{Root: root}
@@ -55,6 +56,7 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 		found = append(found, h.pamExecHooks()...)
 		found = append(found, h.adalFlowFiles(accounts, appDirs)...)
 		found = append(found, h.pyxcpBinaries()...)
+		found = append(found, h.anacronTriggers()...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.plaintextGitTokens(accounts)...)
