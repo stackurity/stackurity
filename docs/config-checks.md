@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; files shaped like the anacron backdoor's trigger; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -354,6 +354,18 @@ pyxcp 0.31.1 and 0.31.2 on PyPI (published on 9 December 2026 from the maintaine
 **On a server**, the agent only checks that the file exists (it is never read or run), in `/tmp` and in up to 200 `systemd-private-*` folders. A process named `python3-config` is not checked, and the file is gone after a reboot clears `/tmp`. Container images and repositories are not checked.
 
 To fix it, treat the server as compromised: stop any `python3-config` process that is not Python's own tool, keep a copy of the file for investigation and delete it, pin `pyxcp==0.31.0`, rebuild virtual environments and images, block `dl.deployreport.io`, and rotate the credentials the server and its users could read, from another machine. The finding uses the attack tool category, so agents send it only to servers that list `config_attack_tools` in `GET /meta`, and the [threat check](threat-notices.md) for pyxcp reports it as found.
+
+### anacron backdoor trigger file
+
+Debian's anacron 2.3-46 to 2.3-53 (CVE-2026-159651, reported by Google Security on 23 December 2026, [oss-security](https://www.openwall.com/lists/oss-security/2026/12/24/12)) hides code that runs a 4096-byte `/tmp/anacron-XXXXXXX` file as root when its SHA-256 matches a value in the program. It reached Debian testing and unstable and Ubuntu 26.10. The package is matched through the Debian and Ubuntu advisories; this rule reports a file of that name and size, which is how a local user would trigger the backdoor and which nothing else is known to write.
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `anacron-backdoor-trigger` | A regular file `/tmp/anacron-` followed by up to 16 letters and digits, exactly 4096 bytes long. |
+
+**On a server**, the agent only checks each file's name, type and size (the content is never read or run, and the trigger's hash is not published, so it is not compared). At most 10 files are reported; more makes the scan incomplete, so earlier findings are not marked fixed. Links are not followed out of a mounted root. Files in `/var/tmp` or in sub-folders, container images and repositories are not checked, and the file is gone after a reboot clears `/tmp`.
+
+To fix it, update anacron (Debian 2.3-53.1, Ubuntu 2.3-50ubuntu1.1 or later), keep a copy of the file for investigation and delete it, and find which account owns it. If anacron was an affected version, treat the server as compromised: look for new root-owned files, accounts, SSH keys and services. The finding uses the attack tool category, so agents send it only to servers that list `config_attack_tools` in `GET /meta`, and the [threat check](threat-notices.md) for the anacron backdoor reports it as found.
 
 ## Second check
 

@@ -82,7 +82,8 @@ func TestEmbedded(t *testing.T) {
 	for _, q := range []string{"CVE-2026-159651", "anacron", "USN-9926-1"} {
 		an, ok := c.Find(q)
 		if !ok || an.ID != "anacron-backdoor-cve-2026-159651" || an.Kind != KindCampaign ||
-			strings.Join(an.Detects.CVEs, ",") != "CVE-2026-159651" || len(an.Detects.ConfigRules) != 0 {
+			strings.Join(an.Detects.CVEs, ",") != "CVE-2026-159651" || an.Revision < 2 ||
+			strings.Join(an.Detects.ConfigRules, ",") != "anacron-backdoor-trigger" {
 			t.Errorf("Find(%s) = %+v, %v", q, an, ok)
 		}
 	}
