@@ -267,6 +267,16 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/vncterm@1.8.2?arch=amd64&distro=debian-12", true, ""},
 		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/vncterm@1.9.3?arch=amd64&distro=debian-13", false, ""},
 		{"STACKURITY-CVE-2026-157866", "pkg:deb/debian/libvncserver1@0.9.15%2Bdfsg-1?arch=amd64&distro=debian-13&upstream=libvncserver", false, ""}, // Debian's own build, matched by Debian's records
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@6.3.3", true, "6.3.4"},
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@6.3.2", true, "6.3.4"},
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@5.5.1", true, "6.3.4"},
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@4.8.1", true, "6.3.4"},
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@6.3.4", false, ""},
+		{"STACKURITY-GHSA-ppcf-545x-q33p", "pkg:composer/vrana/adminer@6.4.0", false, ""},
+		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@6.3.3", true, "6.3.4"},
+		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@4.8.1", true, "6.3.4"},
+		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@4.8.0", false, ""},
+		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@6.3.4", false, ""},
 	} {
 		v := byID[c.id]
 		if v == nil {

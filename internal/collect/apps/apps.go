@@ -675,6 +675,11 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	spipObs, spipCov := s.spip(dir, app.Observations, den)
 	add(spipObs)
 	app.Coverage = append(app.Coverage, spipCov...)
+	// Adminer copied into the application as one .php file, unless its
+	// Composer files gave it (adminer.go).
+	adminerObs, adminerCov := s.adminer(dir, app.Observations, den)
+	add(adminerObs)
+	app.Coverage = append(app.Coverage, adminerCov...)
 	// Libraries loaded from a CDN or copied into the application, unless a
 	// manifest already reported the same package and version.
 	bundleObs, bundleCov := web.bundleResults()
