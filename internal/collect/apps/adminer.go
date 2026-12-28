@@ -28,6 +28,7 @@ package apps
 // release cannot be read is reported as coverage, never as a release.
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path"
@@ -65,17 +66,14 @@ var (
 // parseAdminerVersion returns the release in the header of an Adminer file;
 // isAdminer reports whether the file starts with Adminer's header at all.
 func parseAdminerVersion(data []byte) (version string, isAdminer bool) {
-	loc := adminerHeader.FindIndex(data)
-	if loc == nil {
+	if !adminerHeader.Match(data) {
 		return "", false
 	}
-	head := data
-	if end := strings.Index(string(data), "*/"); end > 0 {
-		head = data[:end]
-	} else {
-		return "", true
+	end := bytes.Index(data, []byte("*/"))
+	if end < 0 {
+		return "", true // the header comment does not end within what was read
 	}
-	all := adminerVersion.FindAllSubmatch(head, -1)
+	all := adminerVersion.FindAllSubmatch(data[:end], -1)
 	if len(all) != 1 || !adminerRelease.Match(all[0][1]) {
 		return "", true
 	}
