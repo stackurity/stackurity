@@ -1,0 +1,3 @@
+### Added
+
+- **Adminer committed to a repository is identified.** Repository scans (server-side, GitHub App, GitLab) and `stackurity scan DIR` now read the header of Adminer's single-file release in the repository's `.php` files, under any name or folder (`public/db.php`), and report it as `pkg:composer/vrana/adminer`, so its critical pre-login flaw GHSA-ppcf-545x-q33p (fixed in 6.3.4) is found before the file is deployed. Until now only servers and images identified it. The same release required through Composer is reported once, from `composer.lock`; a file whose release cannot be read is reported as `failed` coverage. See [Compatibility](docs/compatibility.md).

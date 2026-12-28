@@ -138,3 +138,32 @@ func (s *Scanner) adminer(dir string, obs []model.Observation, den *denied) ([]m
 	}
 	return out, cov
 }
+
+// repoAdminer reports an Adminer release file committed to a repository
+// (RepoWebAssets), anywhere the repository walk reads .php files, not only
+// at the top of an application: a repository keeps it in public/ or
+// tools/. data is what consider already read of the file at host (a
+// template's first bytes), so no file is opened twice. A file with
+// Adminer's header whose release cannot be read is coverage, never a
+// release.
+func (w *webAssets) repoAdminer(host string, data []byte) {
+	v, ok := parseAdminerVersion(data)
+	switch {
+	case !ok:
+		return
+	case v == "":
+		rel := strings.TrimPrefix(host, "/")
+		w.adminerCov = append(w.adminerCov, model.CoverageItem{Scope: clipScope(AdminerScope + rel), Status: "failed",
+			Reason: clipScope("the Adminer release in " + rel + " is not in the form Adminer writes, so it is not known")})
+		return
+	}
+	purl := packageurl.NewPackageURL("composer", adminerVendor, adminerPackage, v, nil, "").ToString()
+	if w.seen[purl] {
+		return
+	}
+	w.seen[purl] = true
+	w.obs = append(w.obs, model.Observation{
+		Purl: purl, Version: v, Location: clip(host), Direct: boolp(true), Scope: "runtime",
+		Confidence: model.ConfidenceConfirmed, Evidence: map[string]string{"product": "Adminer", "source": "version-file"},
+	})
+}

@@ -587,6 +587,9 @@ type webAssets struct {
 	// repo: a repository checkout (RepoWebAssets), whose source maps and
 	// WebAssembly the server's clone does not hold.
 	repo bool
+	// adminerCov: committed Adminer files whose release is not known
+	// (repoAdminer).
+	adminerCov []model.CoverageItem
 }
 
 // skipWebDir: directories whose files are not what the application loads,
@@ -666,6 +669,9 @@ func (w *webAssets) consider(full string, d fs.DirEntry) {
 	w.files++
 	w.bytes += len(data)
 	if isTemplate {
+		if w.repo && strings.HasSuffix(name, ".php") {
+			w.repoAdminer(host, data) // Adminer copied into the repository (adminer.go)
+		}
 		for _, m := range parseTemplate(name, data) {
 			w.add(m[0], m[1], host, false, map[string]string{"source": "cdn", "url": clip(m[2])})
 		}
@@ -742,8 +748,15 @@ func composerVendor(full string) bool {
 func unlisted(found, manifest []model.Observation) []model.Observation {
 	have := map[string]bool{}
 	for _, o := range manifest {
-		if p, err := packageurl.FromString(o.Purl); err == nil && p.Type == "npm" {
+		p, err := packageurl.FromString(o.Purl)
+		switch {
+		case err != nil:
+		case p.Type == "npm":
 			have[npmPurl(path.Join(p.Namespace, p.Name), firstNonEmpty(p.Version, o.Version))] = true
+		case p.Type == "composer" && p.Namespace == adminerVendor && p.Name == adminerPackage:
+			// Adminer required through Composer and also committed as a file.
+			v := strings.TrimPrefix(firstNonEmpty(p.Version, o.Version), "v")
+			have[packageurl.NewPackageURL("composer", adminerVendor, adminerPackage, v, nil, "").ToString()] = true
 		}
 	}
 	var out []model.Observation

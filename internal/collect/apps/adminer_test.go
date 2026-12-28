@@ -143,3 +143,73 @@ func TestAdminerNotRead(t *testing.T) {
 		}
 	}
 }
+
+// A repository that commits Adminer's release file, under any name and
+// folder the repository walk reads, reports it, so a repository
+// integration or `stackurity scan DIR` matches GHSA-ppcf-545x-q33p.
+func TestRepoAdminer(t *testing.T) {
+	dir := t.TempDir()
+	writeRepoFile(t, dir, "public/tools/db.php", adminerFile("6.3.3"))
+	writeRepoFile(t, dir, "adminer-4.8.1.php", adminerFile("4.8.1"))
+	writeRepoFile(t, dir, "public/index.php", "<?php echo 'hello';")
+	writeRepoFile(t, dir, "broken/adminer.php", adminerFile("6.3"))
+	// Not what the site serves: tests, dependencies and hidden folders.
+	writeRepoFile(t, dir, "tests/fixtures/adminer.php", adminerFile("4.7.0"))
+	writeRepoFile(t, dir, "node_modules/x/adminer.php", adminerFile("4.6.0"))
+	writeRepoFile(t, dir, ".cache/adminer.php", adminerFile("4.5.0"))
+
+	obs, _, more := RepoWebAssets(context.Background(), dir, nil, nil)
+	got := map[string]model.Observation{}
+	for _, o := range obs {
+		got[o.Purl] = o
+	}
+	want := map[string]string{
+		"pkg:composer/vrana/adminer@6.3.3": "public/tools/db.php",
+		"pkg:composer/vrana/adminer@4.8.1": "adminer-4.8.1.php",
+	}
+	if len(got) != len(want) {
+		t.Errorf("got %v, want %v", keys(got), want)
+	}
+	for purl, loc := range want {
+		o, ok := got[purl]
+		if !ok {
+			t.Errorf("%s not reported (got %v)", purl, keys(got))
+			continue
+		}
+		if o.Location != loc || o.Confidence != model.ConfidenceConfirmed || o.Evidence["product"] != "Adminer" || !model.Usable(o) {
+			t.Errorf("%s: %+v", purl, o)
+		}
+	}
+	// The file whose release is not one Adminer writes is coverage.
+	i := slices.IndexFunc(more, func(c model.CoverageItem) bool { return c.Scope == AdminerScope+"broken/adminer.php" })
+	if i < 0 || more[i].Status != "failed" {
+		t.Errorf("unreadable release not reported as coverage: %+v", more)
+	}
+
+	// Adminer also required through Composer at the same release is
+	// reported once, from the lock file; another committed release is not
+	// hidden by it.
+	manifest := []model.Observation{{Purl: "pkg:composer/vrana/adminer@v6.3.3", Version: "v6.3.3"}}
+	obs, _, _ = RepoWebAssets(context.Background(), dir, manifest, nil)
+	var purls []string
+	for _, o := range obs {
+		purls = append(purls, o.Purl)
+	}
+	if slices.Contains(purls, "pkg:composer/vrana/adminer@6.3.3") || !slices.Contains(purls, "pkg:composer/vrana/adminer@4.8.1") {
+		t.Errorf("with composer.lock: %v", purls)
+	}
+}
+
+// A deployed application's Adminer is read by Scanner.adminer only: the
+// web asset walk of a host application does not report it a second time.
+func TestHostWebAssetsSkipAdminer(t *testing.T) {
+	root := t.TempDir()
+	writeRepoFile(t, root, "srv/app/sub/adminer.php", adminerFile("6.3.3"))
+	w := &webAssets{s: &Scanner{Root: root}, dir: "/srv/app", seen: map[string]bool{}, denied: &denied{}}
+	w.walk(context.Background(), "/srv/app")
+	for _, o := range w.obs {
+		if strings.Contains(o.Purl, "adminer") {
+			t.Errorf("host web assets reported %s", o.Purl)
+		}
+	}
+}
