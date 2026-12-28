@@ -18,7 +18,8 @@ const repoWebTimeout = 3 * time.Minute
 // RepoWebAssets finds the front-end libraries a repository checkout at dir
 // keeps outside a package manager: a CDN address in a template, a copied
 // file named by its banner (js/jquery-3.6.0.min.js), or a library compiled
-// into a committed bundle. It is the same detection a deployed application
+// into a committed bundle, and Adminer's single-file release committed as a
+// .php file (adminer.go). It is the same detection a deployed application
 // gets (webassets.go, bundles.go), so a PHP or static site's repository
 // reports the jQuery or Bootstrap copy it ships, not zero components.
 // Source maps and WebAssembly are not read: the server's sparse clone
@@ -116,5 +117,6 @@ func RepoWebAssets(ctx context.Context, dir string, manifest []model.Observation
 		}
 		more = append(more, c)
 	}
+	more = append(more, w.adminerCov...)
 	return obs, web, more
 }
