@@ -1179,5 +1179,44 @@
       {"type": "ADVISORY", "url": "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/page-7"},
       {"type": "ADVISORY", "url": "https://www.cve.org/CVERecord?id=CVE-2026-157866"}
     ]
+  },
+  {
+    "id": "STACKURITY-GHSA-ppcf-545x-q33p",
+    "published": "2026-12-28T00:00:00Z",
+    "modified": "2026-12-28T00:00:00Z",
+    "aliases": ["GHSA-ppcf-545x-q33p"],
+    "summary": "Adminer: anyone who can open the login page can run code on the server (PDO PostgreSQL, NUL byte in db)",
+    "details": "Adminer up to 6.3.3 connects to a database server the visitor names before any login check. The PDO PostgreSQL driver escapes quotes but not a NUL byte in the database name, so the user name is read as libpq options, one of which makes OpenSSL load a file the visitor uploads in the same request as a library. It needs pdo_pgsql (installed in the official adminer image), an outbound connection from the web server to a host of the attacker, a temporary directory not mounted noexec and OpenSSL 3 with engines; the login-ip plugin does not stop it. A proof of concept is published with the advisory. Fixed in Adminer 6.3.4 (25 Dec 2026); the 5.x line has no fixed release. Until upgraded: put HTTP authentication in front of Adminer, or refuse requests with %00 in the query string (not tested by the reporter). Matched where Adminer's release file is copied into a site (read from its header) and where a project requires vrana/adminer through Composer. Curated by Stackurity because the advisory has no CVE and is not yet in the GitHub Advisory Database or OSV.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "vrana/adminer"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "6.3.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p"},
+      {"type": "WEB", "url": "https://github.com/vrana/adminer/releases/tag/v6.3.4"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/adminer-fixes-critical-pre-auth-rce.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-g58q-jvwr-x3pg",
+    "published": "2026-12-28T00:00:00Z",
+    "modified": "2026-12-28T00:00:00Z",
+    "aliases": ["GHSA-g58q-jvwr-x3pg"],
+    "summary": "Adminer: importing a dump can run text from a table row as SQL of the administrator (MySQL, MariaDB)",
+    "details": "When an administrator exports a MySQL or MariaDB database and imports the file with Adminer 4.8.1 to 6.3.3, text stored in a table row can run as SQL with the importing administrator's rights, because Adminer splits the file into statements differently from the server (backslashes in backquoted names, /*! ... */ comments). The attacker needs an account that may create tables and insert rows in one database. Files from mysqldump and mariadb-dump are affected too when the row text first unlocks the tables. Fixed in Adminer 6.3.4 (25 Dec 2026). Until upgraded: back up with mysqldump or mariadb-dump and restore with the mysql client. Curated by Stackurity because the advisory has no CVE and is not yet in the GitHub Advisory Database or OSV.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "vrana/adminer"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "4.8.1"}, {"fixed": "6.3.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/vrana/adminer/security/advisories/GHSA-g58q-jvwr-x3pg"},
+      {"type": "WEB", "url": "https://github.com/vrana/adminer/releases/tag/v6.3.4"}
+    ]
   }
 ]
