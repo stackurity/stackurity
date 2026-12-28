@@ -6,6 +6,12 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.76
+
+### Security
+
+- **Adminer copied into a site is identified, and its critical pre-login flaw GHSA-ppcf-545x-q33p is matched.** Adminer 6.3.4 (25 December 2026) fixes a flaw that lets anyone who can open Adminer's login page run code on the server through the PDO PostgreSQL driver ([advisory](https://github.com/vrana/adminer/security/advisories/GHSA-ppcf-545x-q33p), CVSS 9.8, proof of concept published, no CVE), and GHSA-g58q-jvwr-x3pg, where importing a MySQL or MariaDB dump can run text from a table row as the administrator's SQL. Adminer is usually one renamed `.php` file in a site, so it was not identified, and neither advisory is in OSV yet. The agent and image scans now read the release from the header of Adminer's file among an application's top-level `.php` files (the official `adminer` image's `/var/www/html/adminer.php` too) and report it as `pkg:composer/vrana/adminer`, and curated records match both advisories before 6.3.4. The 5.x line has no fixed release. See [Advisories OSV does not tie to a package yet](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
 ## 0.20.75
 
 ### Security
