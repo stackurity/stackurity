@@ -2066,6 +2066,93 @@
         }
       ],
       "min_version": "0.20.74"
+    },
+    {
+      "id": "hestiacp-cve-2026-160185",
+      "revision": 1,
+      "name": "HestiaCP panel user to root command injection (CVE-2026-160185, CVE-2026-160184)",
+      "short_name": "HestiaCP CVE-2026-160185",
+      "aliases": [
+        "cve-2026-160185",
+        "cve-2026-160184",
+        "ghsa-jhgf-cvhh-vr4x",
+        "ghsa-54r9-vp89-25w2",
+        "hestiacp",
+        "hestia",
+        "hestia control panel",
+        "v-change-web-domain-ftp-path",
+        "v-delete-user-ssh-key"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "HestiaCP, an open-source web hosting control panel for Debian and Ubuntu servers, runs its v-* scripts as root. Before 1.10.6, two of them pass a panel user's input to the shell: the FTP path of a web domain in v-change-web-domain-ftp-path (CVE-2026-160185, CVSS 9.9) and the key id in v-delete-user-ssh-key (CVE-2026-160184, 8.8). Any panel user, such as a hosting customer, can run commands as root on the server, and HestiaCP's advisories publish working proofs of concept. No exploitation is reported. HestiaCP 1.10.6 (6 November 2026) fixes both; the CVEs were published on 27 December 2026. Update with apt (the hestia package from apt.hestiacp.com) to 1.10.6 or later; servers on Ubuntu 20.04, whose HestiaCP repository stops at 1.9.11, need a move to a supported release. Stackurity matches the hestia package on Debian 11, 12 and 13 and Ubuntu 20.04, 22.04 and 24.04.",
+      "first_seen": "2026-11-08",
+      "published_at": "2026-12-29",
+      "sources": [
+        "https://github.com/hestiacp/hestiacp/security/advisories/GHSA-jhgf-cvhh-vr4x",
+        "https://github.com/hestiacp/hestiacp/security/advisories/GHSA-54r9-vp89-25w2",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-160185",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-160184"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-160185",
+          "CVE-2026-160184"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each Linux server reads the installed Debian and Ubuntu packages and matches HestiaCP's hestia package against curated records for these CVEs; panel users and their rights are not read",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.78"
+    },
+    {
+      "id": "activemq-cve-2026-149118",
+      "revision": 1,
+      "name": "Apache ActiveMQ Classic WebSocket connector code execution (CVE-2026-149118)",
+      "short_name": "ActiveMQ CVE-2026-149118",
+      "aliases": [
+        "cve-2026-149118",
+        "ghsa-f4mg-cf9c-993j",
+        "activemq",
+        "apache activemq",
+        "activemq classic",
+        "activemq-broker",
+        "activemq-http",
+        "activemq-all"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Apache ActiveMQ Classic does not restrict which transport factory a client picks during WebSocket subprotocol negotiation. An unauthenticated attacker who can reach an enabled WS or WSS connector can make the broker load a configuration the attacker controls and run code as the broker process, before authentication (CVE-2026-149118, rated critical by Apache). The standard configuration has no WebSocket connector. No exploitation is reported. Affected: 5.14.0 before 5.19.13 and 6.0.0 before 6.4.1; Apache announced the fix with 13 other ActiveMQ CVEs on 27 December 2026. Upgrade to 5.19.13 or 6.4.1 (or a newer apache/activemq-classic image); until then remove ws:// and wss:// transportConnectors from activemq.xml or keep them away from untrusted networks. Stackurity matches the activemq-broker, activemq-http, activemq-all and activemq-osgi JARs; whether a WebSocket connector is on is not read, so every affected release is reported.",
+      "first_seen": "2026-12-27",
+      "published_at": "2026-12-29",
+      "sources": [
+        "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-149118"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-149118"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "container images (from the agent's Docker access or a connected registry) such as apache/activemq-classic are checked for the activemq-broker, activemq-http, activemq-all or activemq-osgi JAR at an affected release; the broker's activemq.xml connectors are not read",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "with the Java stack pack, connected repositories are checked for Maven or Gradle files that resolve an affected activemq-broker, activemq-http, activemq-all or activemq-osgi (an application embedding the broker)",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.78"
     }
   ]
 }

@@ -277,6 +277,30 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@4.8.1", true, "6.3.4"},
 		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@4.8.0", false, ""},
 		{"STACKURITY-GHSA-g58q-jvwr-x3pg", "pkg:composer/vrana/adminer@6.3.4", false, ""},
+		// HestiaCP's own Debian package from apt.hestiacp.com, versioned
+		// 1.10.6-1+debian12 and so on; Ubuntu 20.04's repository stops at
+		// 1.9.11, so it is affected with no fixed version.
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/debian/hestia@1.10.5-1%2Bdebian12?arch=amd64&distro=debian-12", true, "1.10.6"},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/debian/hestia@1.10.6-1%2Bdebian12?arch=amd64&distro=debian-12", false, ""},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/debian/hestia@1.10.11-1%2Bdebian13?arch=amd64&distro=debian-13", false, ""},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/debian/hestia@1.9.4?arch=amd64&distro=debian-11", true, "1.10.6"},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/ubuntu/hestia@1.10.5-1%2Bubuntu24.04?arch=amd64&distro=ubuntu-24.04", true, "1.10.6"},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/ubuntu/hestia@1.10.7-1%2Bubuntu22.04?arch=amd64&distro=ubuntu-22.04", false, ""},
+		{"STACKURITY-CVE-2026-160185", "pkg:deb/ubuntu/hestia@1.9.11?arch=amd64&distro=ubuntu-20.04", true, ""},
+		{"STACKURITY-CVE-2026-160184", "pkg:deb/debian/hestia@1.10.5-1%2Bdebian12?arch=amd64&distro=debian-12", true, "1.10.6"},
+		{"STACKURITY-CVE-2026-160184", "pkg:deb/ubuntu/hestia@1.10.11-1%2Bubuntu24.04?arch=amd64&distro=ubuntu-24.04", false, ""},
+		{"STACKURITY-CVE-2026-160184", "pkg:deb/debian/hestia-nginx@1.10.5?arch=amd64&distro=debian-12", false, ""}, // the panel's own web server, not the scripts
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@6.4.0", true, "6.4.1"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@6.0.0", true, "6.4.1"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@6.4.1", false, ""},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@5.19.12", true, "5.19.13"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@5.14.0", true, "5.19.13"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@5.19.13", false, ""},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-broker@5.13.5", false, ""}, // before the advisory's range
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-http@6.3.0", true, "6.4.1"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-all@5.18.6", true, "5.19.13"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-osgi@6.4.0", true, "6.4.1"},
+		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-client@6.4.0", false, ""}, // not named by the advisory
 	} {
 		v := byID[c.id]
 		if v == nil {
