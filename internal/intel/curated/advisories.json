@@ -1218,5 +1218,93 @@
       {"type": "ADVISORY", "url": "https://github.com/vrana/adminer/security/advisories/GHSA-g58q-jvwr-x3pg"},
       {"type": "WEB", "url": "https://github.com/vrana/adminer/releases/tag/v6.3.4"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-160185",
+    "published": "2026-12-29T00:00:00Z",
+    "modified": "2026-12-29T00:00:00Z",
+    "aliases": ["CVE-2026-160185", "GHSA-jhgf-cvhh-vr4x"],
+    "summary": "HestiaCP before 1.10.6: command injection in v-change-web-domain-ftp-path lets a panel user run commands as root",
+    "details": "The HestiaCP control panel passes a user's FTP path for a web domain to its root-run v-change-web-domain-ftp-path script without neutralising shell syntax, so any panel user with a web domain and an FTP account can run commands as root on the server. The advisory publishes a working proof of concept. NVD scores it 9.9 (CVSS 3.1). No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in HestiaCP 1.10.6 (6 Nov 2026); the CVE was published on 27 Dec 2026. HestiaCP is installed as the Debian package hestia from HestiaCP's own repository (apt.hestiacp.com), which Debian's and Ubuntu's advisories do not cover. Its builds for Debian 11, 12 and 13 and Ubuntu 22.04 and 24.04 are fixed from 1.10.6; the repository for Ubuntu 20.04 stops at 1.9.11, so those servers are reported with no fixed version. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:24.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:22.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:20.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/hestiacp/hestiacp/security/advisories/GHSA-jhgf-cvhh-vr4x"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160185"},
+      {"type": "WEB", "url": "https://github.com/hestiacp/hestiacp/releases/tag/1.10.6"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-160184",
+    "published": "2026-12-29T00:00:00Z",
+    "modified": "2026-12-29T00:00:00Z",
+    "aliases": ["CVE-2026-160184", "GHSA-54r9-vp89-25w2"],
+    "summary": "HestiaCP before 1.10.6: command injection in v-delete-user-ssh-key lets a panel user run commands as root",
+    "details": "The HestiaCP control panel passes the key id of an SSH key a user deletes to its root-run v-delete-user-ssh-key script without neutralising shell syntax, so any authenticated panel user can run commands as root on the server. The advisory publishes a working proof of concept. NVD scores it 8.8 (CVSS 3.1). No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in HestiaCP 1.10.6 (6 Nov 2026); the CVE was published on 27 Dec 2026. HestiaCP is installed as the Debian package hestia from HestiaCP's own repository (apt.hestiacp.com), which Debian's and Ubuntu's advisories do not cover. Its builds for Debian 11, 12 and 13 and Ubuntu 22.04 and 24.04 are fixed from 1.10.6; the repository for Ubuntu 20.04 stops at 1.9.11, so those servers are reported with no fixed version. Curated by Stackurity; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Debian:13", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Debian:12", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Debian:11", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:24.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:22.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.10.6"}]}]},
+      {"package": {"ecosystem": "Ubuntu:20.04:LTS", "name": "hestia"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/hestiacp/hestiacp/security/advisories/GHSA-54r9-vp89-25w2"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160184"},
+      {"type": "WEB", "url": "https://github.com/hestiacp/hestiacp/releases/tag/1.10.6"}
+    ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-149118",
+    "published": "2026-12-29T00:00:00Z",
+    "modified": "2026-12-29T00:00:00Z",
+    "aliases": ["CVE-2026-149118", "GHSA-f4mg-cf9c-993j"],
+    "summary": "Apache ActiveMQ Classic: unauthenticated code execution through the WebSocket connector's transport-factory selection",
+    "details": "During WebSocket subprotocol negotiation, Apache ActiveMQ Classic does not restrict which transport factory a client selects, so an unauthenticated attacker who can reach an enabled WS or WSS connector can make the broker load a configuration the attacker controls and run code as the broker process. It happens before broker authentication and authorisation. The standard broker configuration has no WebSocket connector; Stackurity sees the ActiveMQ release, not the broker's connectors, so every affected release is reported. Apache rates it critical and publishes no CVSS vector; this record scores it 9.8 (CVSS 3.1) to match. No exploitation is reported and it is not in CISA's KEV catalogue. Affected: 5.14.0 before 5.19.13 and 6.0.0 before 6.4.1 of activemq-broker, activemq-http, activemq-all and activemq-osgi. Fixed in 5.19.13 and 6.4.1, released with 13 other ActiveMQ CVEs announced on 27 Dec 2026. Curated by Stackurity because GitHub's advisory is unreviewed and names no Maven package; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Maven", "name": "org.apache.activemq:activemq-broker"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "5.14.0"}, {"fixed": "5.19.13"}, {"introduced": "6.0.0"}, {"fixed": "6.4.1"}]}]},
+      {"package": {"ecosystem": "Maven", "name": "org.apache.activemq:activemq-http"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "5.14.0"}, {"fixed": "5.19.13"}, {"introduced": "6.0.0"}, {"fixed": "6.4.1"}]}]},
+      {"package": {"ecosystem": "Maven", "name": "org.apache.activemq:activemq-all"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "5.14.0"}, {"fixed": "5.19.13"}, {"introduced": "6.0.0"}, {"fixed": "6.4.1"}]}]},
+      {"package": {"ecosystem": "Maven", "name": "org.apache.activemq:activemq-osgi"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "5.14.0"}, {"fixed": "5.19.13"}, {"introduced": "6.0.0"}, {"fixed": "6.4.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://activemq.apache.org/security-advisories.data/CVE-2026-149118-announcement.txt"},
+      {"type": "ADVISORY", "url": "https://github.com/advisories/GHSA-f4mg-cf9c-993j"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149118"}
+    ]
   }
 ]
