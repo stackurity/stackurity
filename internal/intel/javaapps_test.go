@@ -481,3 +481,82 @@ func TestEvaluateTeamCity(t *testing.T) {
 		}
 	}
 }
+
+// Movable Type, a Perl CGI application the agent reads from lib/MT.pm, is
+// matched by the same catalogue under its own evidence kind: CVE-2026-139968
+// (KEV 28 Dec 2026), CVE-2026-125615 (KEV 23 Dec) and CVE-2026-144980 by
+// release, in the core and Advanced editions; Premium's own 2.x ranges are
+// not applied to a core release.
+func TestEvaluateMovableType(t *testing.T) {
+	if apps.KindWebrootApp != javaapps.KindWebroot {
+		t.Fatalf("agent kind %q, catalogue kind %q", apps.KindWebrootApp, javaapps.KindWebroot)
+	}
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-movabletype.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("movabletype")
+	if p == nil || p.Label != "Movable Type" || p.PurlKey() != "pkg:generic/movabletype" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	if p.OwnsCPE("cpe:2.3:a:sixapart:movable_type:*:*:*:*:premium:*:*:*") || !p.OwnsCPE("cpe:2.3:a:sixapart:movable_type:*:*:*:*:advanced:*:*:*") ||
+		!p.OwnsCPE("cpe:2.3:a:sixapart:movable_type:*:*:*:*:-:*:*:*") {
+		t.Error("editions")
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read", w.CVE.ID)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 3 {
+		t.Fatalf("%d records", len(advs))
+	}
+	now := time.Now()
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	e := &Evaluator{}
+	eval := func(v string) (map[string]store.FindingInput, store.RowCoverage) {
+		t.Helper()
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: "pkg:generic/movabletype",
+			Purl: "pkg:generic/movabletype@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.KindWebroot}}
+		if !isJavaApp(r) {
+			t.Fatal("a webroot-app row is not routed to the catalogue")
+		}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return byKey, rc
+	}
+	all := []string{"CVE-2026-125615", "CVE-2026-139968", "CVE-2026-144980"}
+	notWizard := []string{"CVE-2026-139968", "CVE-2026-144980"}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"6.8.1", all}, {"7.8.0", all}, {"8.8.7", all}, {"8.8.8", notWizard}, {"8.8.9", nil},
+		{"9.0.0", all}, {"9.0.11", all}, {"9.0.12", notWizard}, {"9.0.13", nil},
+		{"9.3.1", all}, {"9.3.2", notWizard}, {"9.3.3", nil}, {"9.4.0", nil},
+	} {
+		found, rc := eval(c.version)
+		got := keysOf(found)
+		if !slices.Equal(got, c.want) || rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "matched as Movable Type "+c.version) {
+			t.Errorf("%s: %v (want %v) %+v", c.version, got, c.want, rc)
+		}
+		if f, ok := found["CVE-2026-139968"]; ok && (f.Evidence["java_app"] != "movabletype" || f.Evidence["program_label"] != "Movable Type") {
+			t.Errorf("%s: %+v", c.version, f.Evidence)
+		}
+	}
+}

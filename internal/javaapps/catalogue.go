@@ -2,6 +2,9 @@
 // applications deployed in a servlet container (Tomcat, Jetty) whose release
 // the host agent reads from the application's own files (Apache Roller's
 // roller-version.properties), matched against the product's NVD records.
+// A few web applications that are not Java but are likewise unpacked into a
+// web root and named by no package source (Movable Type) are listed too,
+// with evidence kind KindWebroot.
 //
 // Such an application is not a package any vulnerability source lists by
 // name: OSV has no record for Apache Roller as a Maven package, only a Git
@@ -42,6 +45,11 @@ const Ecosystem = "Java web applications"
 // Kind is the evidence kind of a Java web application the agent identified
 // by its own files (internal/collect/apps).
 const Kind = "java-webapp"
+
+// KindWebroot is the evidence kind of another web application unpacked into
+// a web root (Movable Type, a Perl CGI application) that the agent
+// identified by its own files; the catalogue matches it the same way.
+const KindWebroot = "webroot-app"
 
 // Document is the catalogue file.
 type Document struct {
