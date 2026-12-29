@@ -2,6 +2,8 @@ package apps
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -150,5 +152,60 @@ func TestMovableTypeRelease(t *testing.T) {
 
 	if obs, cv := s.movableType("/srv/cgi", nil); obs != nil || cv != nil {
 		t.Errorf("mt.cgi alone: %+v %+v", obs, cv)
+	}
+}
+
+// Movable Type unpacked into a cgi-bin directory outside the discovery
+// bases (Debian's /usr/lib/cgi-bin, the httpd image's
+// /usr/local/apache2/cgi-bin) is found, as the cgi-bin itself or a folder
+// directly in it, and its release is read; other CGI programs there, and a
+// link to an install elsewhere, are not taken.
+func TestMovableTypeInCGIBin(t *testing.T) {
+	tr := newTree(t)
+	tr.file("usr/lib/cgi-bin/mt/mt.cgi", "#!/usr/bin/perl -w\n")
+	tr.file("usr/lib/cgi-bin/mt/lib/MT.pm", mtModule("9.003002", "Movable Type", "MT", "9.3.2", true))
+	tr.file("usr/lib/cgi-bin/other/run.cgi", "#!/bin/sh\n")
+	tr.file("usr/lib/cgi-bin/printenv.pl", "#!/usr/bin/perl\n")
+	tr.file("usr/local/apache2/cgi-bin/mt.cgi", "#!/usr/bin/perl -w\n")
+	tr.file("usr/local/apache2/cgi-bin/lib/MT.pm", mtModule("8.008008", "Movable Type", "MT", "8.8.8", true))
+	tr.file("elsewhere/mt/mt.cgi", "#!/usr/bin/perl -w\n")
+	tr.file("elsewhere/mt/lib/MT.pm", mtModule("9.003001", "Movable Type", "MT", "9.3.1", true))
+	if err := os.Symlink(filepath.Join(tr.root, "elsewhere/mt"), filepath.Join(tr.root, "usr/lib/cgi-bin/linked")); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &Scanner{Root: tr.root}
+	found, full := s.DiscoverSites()
+	var dirs []string
+	for _, d := range found {
+		dirs = append(dirs, d.Dir)
+	}
+	for _, want := range []string{"/usr/lib/cgi-bin/mt", "/usr/local/apache2/cgi-bin"} {
+		i := slices.Index(dirs, want)
+		if i < 0 {
+			t.Errorf("%s not discovered: %v", want, dirs)
+		} else if !slices.Equal(found[i].By, []string{movableTypeCGI}) {
+			t.Errorf("%s found by %v", want, found[i].By)
+		}
+	}
+	for _, not := range []string{"/usr/lib/cgi-bin", "/usr/lib/cgi-bin/other", "/usr/lib/cgi-bin/linked"} {
+		if slices.Contains(dirs, not) {
+			t.Errorf("%s discovered: %v", not, dirs)
+		}
+	}
+	if !full {
+		t.Error("walk reported as incomplete")
+	}
+	for dir, version := range map[string]string{"/usr/lib/cgi-bin/mt": "9.3.2", "/usr/local/apache2/cgi-bin": "8.8.8"} {
+		a := s.ScanApp(context.Background(), dir)
+		validate(t, a)
+		if o := findPurl(a, "pkg:generic/movabletype@"); o == nil || o.Version != version {
+			t.Errorf("%s: %+v", dir, a.Observations)
+		}
+	}
+
+	// The application limit applies: the walk says it stopped.
+	if found, full := s.discover(maxDiscoverDirs, 1); len(found) > 1 || full {
+		t.Errorf("limit of 1: %d found, full %v", len(found), full)
 	}
 }

@@ -242,6 +242,9 @@ func (s *Scanner) discover(maxDirs, maxApps int) ([]Discovered, bool) {
 	// Java web applications deployed in a servlet container outside the
 	// bases (/var/lib/tomcat10/webapps).
 	s.discoverServletWebapps(w)
+	// Movable Type unpacked into a cgi-bin directory outside the bases
+	// (/usr/lib/cgi-bin/mt, which Debian's Apache serves as /cgi-bin/).
+	s.discoverCGIBins(w)
 	// A document root the walk found is that application. One inside an
 	// application found by its manifest (Laravel's public/), and an alias
 	// target inside any application, are part of it. Otherwise a document
