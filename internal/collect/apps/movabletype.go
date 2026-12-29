@@ -33,9 +33,11 @@ package apps
 import (
 	"fmt"
 	"io"
+	"os"
 	"path"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/package-url/packageurl-go"
 
@@ -134,4 +136,46 @@ func (s *Scanner) movableType(dir string, den *denied) ([]model.Observation, []m
 		Location: clip(host), Direct: boolp(true), Scope: "runtime", Confidence: model.ConfidenceConfirmed,
 		Evidence: map[string]string{"kind": KindWebrootApp, "product": movableTypeLabel, "source": "version-file"},
 	}}, nil
+}
+
+// CGIBins are cgi-bin directories outside DiscoverBases where Movable Type
+// is unpacked: Debian's and Ubuntu's Apache serve /usr/lib/cgi-bin as
+// /cgi-bin/, and the official httpd image /usr/local/apache2/cgi-bin.
+// (/var/www/cgi-bin, RHEL's, is below a base.) Only a Movable Type install
+// is taken from them: other CGI programs there are not applications the
+// agent can read.
+var CGIBins = []string{"/usr/lib/cgi-bin", "/usr/local/apache2/cgi-bin"}
+
+// discoverCGIBins reports each Movable Type install that is a cgi-bin
+// directory of CGIBins or a directory directly in one (/usr/lib/cgi-bin/mt).
+// Links are not followed, and the walk's budget and application limit
+// apply.
+func (s *Scanner) discoverCGIBins(w *walk) {
+	for _, base := range CGIBins {
+		if !s.realDir(base) {
+			continue
+		}
+		dirs := []string{base}
+		if entries, err := os.ReadDir(s.path(base)); err == nil {
+			for _, e := range entries {
+				if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+					dirs = append(dirs, path.Join(base, e.Name()))
+				}
+			}
+		}
+		for _, dir := range dirs {
+			if w.seen[dir] {
+				continue
+			}
+			if w.budget <= 0 || len(w.out) >= w.maxApps {
+				w.full = false
+				return
+			}
+			w.budget--
+			if s.movableTypeHome(dir) {
+				w.seen[dir] = true
+				w.out = append(w.out, Discovered{Dir: dir, By: []string{movableTypeCGI}})
+			}
+		}
+	}
 }
