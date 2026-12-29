@@ -309,6 +309,8 @@ Movable Type's installation wizard, `mt-wizard.cgi`, has an unauthenticated OS c
 
 **On a server**, the agent looks in each application directory it reports, in `/var/www`, `/srv/www`, `/usr/lib/cgi-bin`, `/var/www/cgi-bin` and `/usr/local/apache2/cgi-bin`, and in `public_html`, `www` and `htdocs` in each login account's home, down to three folders below each (skipping hidden folders and folders such as `node_modules`, `vendor`, `mt-static` and `wp-content`). It lists directories and reads the first 4 KB of `mt-wizard.cgi`; after 5,000 directories the check is reported as incomplete. Whether the web server serves the file is not checked. Container images and repositories are not checked for it, and the Movable Type release is not read yet, so the CVE itself is not matched.
 
+The Movable Type release itself is read from `lib/MT.pm` and matched against NVD, including CVE-2026-139968 and CVE-2026-125615, for installs the application walk finds (see [install.md](install.md#applications-deployed-on-the-host)).
+
 To fix one, delete the file and upgrade Movable Type. If the site ran a vulnerable release with the wizard reachable, look for files and accounts nobody on your team added.
 
 These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.

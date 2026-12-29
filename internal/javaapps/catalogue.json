@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "2026-12-11.1",
-  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat) whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
+  "version": "2026-12-29.1",
+  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat), and Movable Type, a Perl CGI application unpacked into a web root, whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
   "products": [
     {
       "id": "apache-roller",
@@ -78,6 +78,22 @@
       ],
       "verified": "2026-12-11",
       "note": "NVD names TeamCity under jetbrains:teamcity (385 CVEs on the verified date). CVE-2026-136858 (in CISA's KEV catalogue since 10 December 2026) is every release before 2026.1.7 and 2026.2 up to 2026.2.3. TeamCity runs its own Tomcat from its installation directory with the server deployed as webapps/ROOT; the agent reads Display_Version from serverVersion.properties.xml at the root of webapps/ROOT/WEB-INF/lib/build-version.jar (Display_Version 2026.2.3, Build_Number 239430 in the 2026.2.3 tarball from download.jetbrains.com)."
+    },
+    {
+      "id": "movabletype",
+      "label": "Movable Type",
+      "cpes": ["cpe:2.3:a:sixapart:movable_type", "cpe:2.3:a:sixapart:movable_type:*:*:*:*:advanced"],
+      "coverage_note": "the core release in lib/MT.pm is matched; Movable Type Premium's own 2.x numbering, the Pro and AWS editions and PowerCMS are not read, and whether mt-wizard.cgi or mt-data-api.cgi is served is not checked",
+      "update": "Upgrade Movable Type to 9.3.3, 9.0.13 or 8.8.9 (Premium 9.3.3, 9.0.13 or 2.21) or later from movabletype.org or your Six Apart account, replacing the files in the install directory and mt-static, then delete mt-wizard.cgi. Until then turn off the Data API or restrict access to mt.cgi and mt-data-api.cgi.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:sixapart:movable_type",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-139968",
+        "https://movabletype.org/news/2026/12/mt-933-released.html",
+        "https://github.com/movabletype/movabletype/blob/mt9.3.3/lib/MT.pm",
+        "https://github.com/movabletype/movabletype/blob/mt9.3.3/Makefile"
+      ],
+      "verified": "2026-12-29",
+      "note": "NVD names Movable Type under sixapart:movable_type (49 CVEs on the verified date; most configurations have sw_edition *, the rest -, advanced, premium, premium_advanced, pro and aws). CVE-2026-139968 (code injection, in CISA's KEV catalogue since 28 December 2026) is every release before 8.8.9, 9.0.0 up to 9.0.13 and 9.3.0 up to 9.3.3 in editions - and advanced (premium: before 2.21, 9.0.5 up to 9.0.13, 9.3.0 up to 9.3.3); CVE-2026-125615 (mt-wizard.cgi, KEV 23 December 2026) is before 8.8.8, 9.0.0 up to 9.0.12 and 9.3.0 up to 9.3.2. Premium configurations are not read: Premium 2.x is numbered apart from the core, and its 9.x ranges are the core's. Movable Type is unpacked into a web root or cgi-bin; the agent reads the release from the third value assigned to $PRODUCT_NAME, $PRODUCT_CODE, $PRODUCT_VERSION in lib/MT.pm (9.3.3 in the mt9.3.3 tag, beside $VERSION 9.003003), which Six Apart's build leaves as it is."
     }
   ]
 }

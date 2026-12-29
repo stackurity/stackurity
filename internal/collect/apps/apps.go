@@ -310,6 +310,13 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		w.out = append(w.out, Discovered{Dir: dir, By: []string{metabaseJar}})
 		return
 	}
+	if depth > 0 && s.movableTypeHome(dir) {
+		// A Movable Type install (/var/www/cgi-bin/mt, /var/www/html/mt):
+		// mt.cgi beside lib/MT.pm, with no manifest (movabletype.go).
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{movableTypeCGI}})
+		return
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -675,6 +682,10 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	spipObs, spipCov := s.spip(dir, app.Observations, den)
 	add(spipObs)
 	app.Coverage = append(app.Coverage, spipCov...)
+	// A Movable Type install's release, from lib/MT.pm (movabletype.go).
+	mtObs, mtCov := s.movableType(dir, den)
+	add(mtObs)
+	app.Coverage = append(app.Coverage, mtCov...)
 	// Adminer copied into the application as one .php file, unless its
 	// Composer files gave it (adminer.go).
 	adminerObs, adminerCov := s.adminer(dir, app.Observations, den)

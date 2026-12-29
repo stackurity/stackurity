@@ -20,10 +20,11 @@ import (
 // matched against OSV like any other.
 const FeedJavaApps = "nvd:java-apps"
 
-// isJavaApp reports whether a row is a Java web application the agent
+// isJavaApp reports whether a row is a Java web application (or another
+// web application unpacked into a web root, such as Movable Type) the agent
 // identified by its own files.
 func isJavaApp(r store.EvalRow) bool {
-	return r.Type == "generic" && r.Evidence["kind"] == javaapps.Kind
+	return r.Type == "generic" && (r.Evidence["kind"] == javaapps.Kind || r.Evidence["kind"] == javaapps.KindWebroot)
 }
 
 // javaAppUnsupported starts the reason on a Java web application row that is

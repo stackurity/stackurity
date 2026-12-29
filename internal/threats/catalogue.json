@@ -1563,12 +1563,13 @@
     },
     {
       "id": "movabletype-cve-2026-125615",
-      "revision": 1,
-      "name": "Movable Type installation wizard command injection (CVE-2026-125615) and Data API disclosure (CVE-2026-144980)",
+      "revision": 2,
+      "name": "Movable Type installation wizard command injection (CVE-2026-125615), code injection (CVE-2026-139968) and Data API disclosure (CVE-2026-144980)",
       "short_name": "Movable Type CVE-2026-125615",
       "aliases": [
         "cve-2026-125615",
         "cve-2026-144980",
+        "cve-2026-139968",
         "movable type",
         "movabletype",
         "mt-wizard.cgi",
@@ -1577,7 +1578,7 @@
       ],
       "kind": "exploited_vuln",
       "severity": "critical",
-      "summary": "Movable Type's installation wizard, mt-wizard.cgi, has an unauthenticated OS command injection (CVE-2026-125615, CVSS 9.8) in every release since 3.3, PowerCMS too. Six Apart fixed it on 1 December 2026 in 9.3.2, 9.0.12 and 8.8.8 (Premium 9.3.2, 9.0.12, 2.20) and has seen attacks; end-of-life branches get no fix. Its workaround is to delete mt-wizard.cgi, which only the first installation needs. On 22 December Six Apart released 9.3.3, 9.0.13 and 8.8.9 (Premium 9.3.3, 9.0.13, 2.21) for four more flaws in every release since 5.1: the Data API's listing endpoints return hidden information to anyone (CVE-2026-144980, attacks seen), the listing framework can run code (CVE-2026-139968) and run unintended SQL (CVE-2026-154040), and password reset mails can carry injected text (CVE-2026-150519). CISA added CVE-2026-125615 and CVE-2026-144980 to its Known Exploited Vulnerabilities catalogue on 23 December 2026. Upgrade to 9.3.3, 9.0.13 or 8.8.9, delete mt-wizard.cgi, and until you can upgrade turn off the Data API or restrict access to mt.cgi and mt-data-api.cgi; check access logs for unusual requests to mt-data-api.cgi. Stackurity reports an mt-wizard.cgi left on a Linux server; the Movable Type release is not read yet, so the CVEs themselves are not matched.",
+      "summary": "Movable Type's installation wizard, mt-wizard.cgi, has an unauthenticated OS command injection (CVE-2026-125615, CVSS 9.8) in every release since 3.3, PowerCMS too. Six Apart fixed it on 1 December 2026 in 9.3.2, 9.0.12 and 8.8.8 (Premium 9.3.2, 9.0.12, 2.20) and has seen attacks; end-of-life branches get no fix. Its workaround is to delete mt-wizard.cgi, which only the first installation needs. On 22 December Six Apart released 9.3.3, 9.0.13 and 8.8.9 (Premium 9.3.3, 9.0.13, 2.21) for four more flaws in every release since 5.1: the Data API's listing endpoints return hidden information to anyone (CVE-2026-144980, attacks seen), the listing framework can run code (CVE-2026-139968) and run unintended SQL (CVE-2026-154040), and password reset mails can carry injected text (CVE-2026-150519). CISA added CVE-2026-125615 and CVE-2026-144980 to its Known Exploited Vulnerabilities catalogue on 23 December 2026, and CVE-2026-139968 (unauthenticated Perl code execution) on 28 December 2026. Upgrade to 9.3.3, 9.0.13 or 8.8.9, delete mt-wizard.cgi, and until you can upgrade turn off the Data API or restrict access to mt.cgi and mt-data-api.cgi; check access logs for unusual requests to mt-data-api.cgi. Stackurity reads the Movable Type release on servers and in container images and matches these CVEs against NVD, and reports an mt-wizard.cgi left on a Linux server whatever the release.",
       "first_seen": "2026-12-01",
       "published_at": "2026-12-24",
       "sources": [
@@ -1586,9 +1587,15 @@
         "https://movabletype.org/news/2026/12/mt-933-released.html",
         "https://www.sixapart.jp/movabletype/news/2026/12/22-1100.html",
         "https://jvn.jp/en/jp/JVN87281170/",
-        "https://www.cisa.gov/news-events/alerts/2026/12/23/cisa-adds-four-known-exploited-vulnerabilities-catalog"
+        "https://www.cisa.gov/news-events/alerts/2026/12/23/cisa-adds-four-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-139968"
       ],
       "detects": {
+        "cves": [
+          "CVE-2026-125615",
+          "CVE-2026-139968",
+          "CVE-2026-144980"
+        ],
         "config_rules": [
           "movabletype-install-wizard"
         ]
@@ -1597,11 +1604,16 @@
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; the Movable Type release is not read, so CVE-2026-144980 and the other Data API flaws are not detected, and container images and repositories are not checked",
+          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD; installs only in /usr/lib/cgi-bin are not read, Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
           "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release; mt-wizard.cgi is looked for on servers only",
+          "help": "/help/container-images"
         }
       ],
-      "min_version": "0.20.71"
+      "min_version": "0.20.78"
     },
     {
       "id": "nodejs-cve-2026-143945",

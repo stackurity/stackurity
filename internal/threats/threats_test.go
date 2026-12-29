@@ -60,10 +60,10 @@ func TestEmbedded(t *testing.T) {
 	if !ok || d3.ID != "drupal-cve-2026-154269" || d3.Kind != KindExploitedVuln || strings.Join(d3.Detects.CVEs, ",") != "CVE-2026-154269" {
 		t.Errorf("Find(SA-CORE-2026-020) = %+v, %v", d3, ok)
 	}
-	for _, q := range []string{"CVE-2026-125615", "CVE-2026-144980", "Movable Type"} {
+	for _, q := range []string{"CVE-2026-125615", "CVE-2026-144980", "CVE-2026-139968", "Movable Type"} {
 		mt, ok := c.Find(q)
 		if !ok || mt.ID != "movabletype-cve-2026-125615" || mt.Kind != KindExploitedVuln ||
-			strings.Join(mt.Detects.ConfigRules, ",") != "movabletype-install-wizard" || len(mt.Detects.CVEs) != 0 {
+			strings.Join(mt.Detects.ConfigRules, ",") != "movabletype-install-wizard" || strings.Join(mt.Detects.CVEs, ",") != "CVE-2026-125615,CVE-2026-139968,CVE-2026-144980" {
 			t.Errorf("Find(%s) = %+v, %v", q, mt, ok)
 		}
 	}
