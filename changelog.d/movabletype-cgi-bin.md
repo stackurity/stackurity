@@ -1,3 +1,0 @@
-### Fixed
-
-- **Movable Type unpacked into `/usr/lib/cgi-bin` is found and matched.** Debian's and Ubuntu's Apache serve `/usr/lib/cgi-bin` as `/cgi-bin/`, a common place to unpack Movable Type, but it is not a discovery base, so such a server showed no Movable Type release and not the exploited CVE-2026-139968 (only the installation wizard check saw it). Discovery now reads `/usr/lib/cgi-bin` and the official `httpd` image's `/usr/local/apache2/cgi-bin`, for Movable Type only: an install that is the cgi-bin itself or a directory directly in it (`/usr/lib/cgi-bin/mt`) is reported and matched like one under `/var/www`. Links are not followed and other CGI programs there are not reported. See [install.md](docs/install.md#applications-deployed-on-the-host).
