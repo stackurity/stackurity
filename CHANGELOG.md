@@ -6,6 +6,14 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.78
+
+### Security
+
+- **HestiaCP's panel package is matched (CVE-2026-160185 and CVE-2026-160184).** The HestiaCP hosting control panel installs the `hestia` package from its own Debian and Ubuntu repository, which the distributions' advisories do not cover, so a HestiaCP server showed it as clean. Before 1.10.6, any panel user can run commands as root through `v-change-web-domain-ftp-path` (CVE-2026-160185, CVSS 9.9) or `v-delete-user-ssh-key` (CVE-2026-160184, 8.8), and public proofs of concept exist. Curated records now match `hestia` before 1.10.6 on Debian 11, 12 and 13 and Ubuntu 22.04 and 24.04; HestiaCP's Ubuntu 20.04 repository stops at 1.9.11, so those servers are reported with no fixed version. No exploitation is reported. See [Compatibility](docs/compatibility.md).
+- **Apache ActiveMQ Classic CVE-2026-149118 is matched before GitHub reviews it.** An unauthenticated attacker who can reach a broker's WebSocket (WS or WSS) connector can make it load an attacker's configuration and run code as the broker (Apache: critical). GitHub's advisory names no Maven package yet, so OSV did not match it. A curated record now matches `activemq-broker`, `activemq-http`, `activemq-all` and `activemq-osgi` from 5.14.0 before 5.19.13 and from 6.0.0 before 6.4.1, as container image scans and lock files find them; whether the WebSocket connector is on is not read, so every affected release is reported. ActiveMQ installed straight on a server from Apache's tarball is not read. No exploitation is reported. See [Compatibility](docs/compatibility.md).
+- **Movable Type's release is read and matched against NVD, including the exploited CVE-2026-139968.** CISA added CVE-2026-139968 (unauthenticated Perl code execution in Movable Type, fixed in 9.3.3, 9.0.13 and 8.8.9) to its Known Exploited Vulnerabilities catalogue on 28 December 2026 ([NVD](https://nvd.nist.gov/vuln/detail/CVE-2026-139968), [Six Apart](https://movabletype.org/news/2026/12/mt-933-released.html)), after CVE-2026-125615 and CVE-2026-144980 on 23 December. Movable Type is unpacked into a web root or cgi-bin, never installed as a package, so only a leftover `mt-wizard.cgi` was reported. The host agent and container image scans now take a directory with `mt.cgi` beside `lib/MT.pm` as a Movable Type install, read its release from `lib/MT.pm` and report it as `pkg:generic/movabletype`, matched by release against NVD's records for `sixapart:movable_type` (the core and Advanced editions). A `lib/MT.pm` whose release cannot be read is failed coverage, never clean. The Movable Type threat notice now detects the three CVEs as well as the wizard, from agent 0.20.78. Not covered: installs only in `/usr/lib/cgi-bin`, Movable Type Premium's own 2.x releases, PowerCMS and repositories. See [compatibility](docs/compatibility.md#java-web-applications).
+
 ## 0.20.77
 
 ### Added
