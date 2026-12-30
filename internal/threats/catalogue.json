@@ -1563,7 +1563,7 @@
     },
     {
       "id": "movabletype-cve-2026-125615",
-      "revision": 2,
+      "revision": 3,
       "name": "Movable Type installation wizard command injection (CVE-2026-125615), code injection (CVE-2026-139968) and Data API disclosure (CVE-2026-144980)",
       "short_name": "Movable Type CVE-2026-125615",
       "aliases": [
@@ -1604,12 +1604,12 @@
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD; installs only in /usr/lib/cgi-bin are not read, Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
+          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD, and from 0.20.79 in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin and the folders directly in them; Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
           "help": "/help/add-server"
         },
         {
           "connection": "docker",
-          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release; mt-wizard.cgi is looked for on servers only",
+          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release (from 0.20.79 also in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin, as in the official httpd image); mt-wizard.cgi is looked for on servers only",
           "help": "/help/container-images"
         }
       ],
@@ -2155,6 +2155,48 @@
       "min_version": "0.20.78"
     },
     {
+      "id": "sshpiper-cve-2026-160651",
+      "revision": 1,
+      "name": "sshpiper plugin authentication bypass (CVE-2026-160651)",
+      "short_name": "sshpiper CVE-2026-160651",
+      "aliases": [
+        "cve-2026-160651",
+        "ghsa-37w2-qqmw-fjcw",
+        "sshpiper",
+        "sshpiperd",
+        "tg123/sshpiper"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "sshpiper is an SSH reverse proxy that sends each login on to an upstream host or Kubernetes pod. Up to 1.6.3, its kubernetes and yaml plugins accepted any password for a pipe that stores the upstream credentials (a private key, a secret or pods/exec access) but sets no downstream htpasswd or authorized_keys. Anyone who connected with a matching username got in and reached the upstream with the stored credentials (CVE-2026-160651, GHSA-37w2-qqmw-fjcw, CVSS 9.0 by the project, 10.0 by NVD's CNA). No exploitation is reported. Upgrade to 1.6.4 (12 December 2026), or give every such pipe a downstream htpasswd or authorized_keys. If an exposed proxy had such a pipe, rotate the upstream keys and secrets it held. Stackurity matches the Go module github.com/tg123/sshpiper in container images (sshpiperd and its plugin binaries) and in go.mod files; it does not read which plugins or pipes are configured, and a sshpiperd binary installed straight on a server is not identified.",
+      "first_seen": "2026-12-11",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-160651",
+        "https://github.com/tg123/sshpiper/releases/tag/v1.6.4"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-160651"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "container images (from the agent's Docker access or a connected registry), such as sshpiperd images, are checked for Go binaries built from an affected github.com/tg123/sshpiper release; the proxy's plugin and pipe configuration is not read, and a binary built from a checkout without a version tag reports no release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a go.mod that requires an affected github.com/tg123/sshpiper (a project that builds on sshpiper's plugin libraries)",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.80"
+    },
+    {
       "id": "glpi-cve-2020-15175",
       "revision": 1,
       "name": "GLPI files directory exposure (CVE-2020-15175) and GenericObject plugin code injection (CVE-2026-52728)",
@@ -2189,16 +2231,16 @@
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "from 0.20.80 the Stackurity agent on each Linux server reads the GLPI release (GLPI_VERSION in inc/define.php or src/autoload/constants.php, beside inc/includes.php) in the applications it finds below /srv, /var/www, /opt, /app and home directories and the document roots the web server serves, and the GenericObject plugin's release in its plugins or marketplace folder, and matches them against NVD; other plugins, and GLPI 11's marketplace outside the install folder, are not read",
+          "checks": "from 0.20.81 the Stackurity agent on each Linux server reads the GLPI release (GLPI_VERSION in inc/define.php or src/autoload/constants.php, beside inc/includes.php) in the applications it finds below /srv, /var/www, /opt, /app and home directories and the document roots the web server serves, and the GenericObject plugin's release in its plugins or marketplace folder, and matches them against NVD; other plugins, and GLPI 11's marketplace outside the install folder, are not read",
           "help": "/help/add-server"
         },
         {
           "connection": "docker",
-          "checks": "from 0.20.80, container images (from the agent's Docker access or a connected registry), including glpi/glpi, are checked for a GLPI install or GenericObject plugin at an affected release",
+          "checks": "from 0.20.81, container images (from the agent's Docker access or a connected registry), including glpi/glpi, are checked for a GLPI install or GenericObject plugin at an affected release",
           "help": "/help/container-images"
         }
       ],
-      "min_version": "0.20.80"
+      "min_version": "0.20.81"
     }
   ]
 }

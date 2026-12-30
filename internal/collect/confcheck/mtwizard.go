@@ -110,7 +110,7 @@ func (h *hostFS) mtWizardFile(dir string, hasMTCGI bool) (model.ConfigFinding, b
 	if _, ok := h.regular(p); !ok {
 		return model.ConfigFinding{}, false
 	}
-	data, _ := h.read(p, mtWizardHeadSize)
+	data, _, _ := h.readHead(p, mtWizardHeadSize)
 	loadsWizard := bytes.Contains(data, []byte("MT::App::Wizard"))
 	_, hasLib := h.regular(path.Join(dir, "lib", "MT.pm"))
 	if !loadsWizard && !hasMTCGI && !hasLib {

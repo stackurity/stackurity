@@ -1306,5 +1306,26 @@
       {"type": "ADVISORY", "url": "https://github.com/advisories/GHSA-f4mg-cf9c-993j"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149118"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-160651",
+    "published": "2026-12-30T00:00:00Z",
+    "modified": "2026-12-30T00:00:00Z",
+    "aliases": ["CVE-2026-160651", "GHSA-37w2-qqmw-fjcw"],
+    "summary": "sshpiper: the kubernetes and yaml plugins accept any password when downstream authentication is omitted",
+    "details": "sshpiper is an SSH reverse proxy that routes each login to an upstream host or Kubernetes pod. In its kubernetes and yaml plugins, a pipe that stores the upstream credentials (a private key, a secret or pods/exec access) and sets no downstream htpasswd or authorized_keys had a TestPassword() that returned true, so anyone connecting with a matching username logged in with any password and reached the upstream with the stored credentials. Rated critical (CVSS 3.1 9.0 by the project; NVD's CNA scores it 10.0). No exploitation is reported and it is not in CISA's KEV catalogue. Affected: every release up to 1.6.3. Fixed in 1.6.4 (12 December 2026), which requires downstream authentication for plugin-managed credentials. Stackurity sees the sshpiper release (the Go module github.com/tg123/sshpiper in sshpiperd and its plugin binaries, or a go.mod that requires it), not which plugins or pipes are configured, so every affected release is reported. Curated by Stackurity because GitHub's advisory is not in the GitHub Advisory Database and OSV's CVE record holds only Git commits; withdraw once an upstream OSV record names the Go module.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Go", "name": "github.com/tg123/sshpiper"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.6.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw"},
+      {"type": "FIX", "url": "https://github.com/tg123/sshpiper/commit/e23b80e0001d7cba031dbb84030812e10b845c5f"},
+      {"type": "WEB", "url": "https://github.com/tg123/sshpiper/releases/tag/v1.6.4"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160651"}
+    ]
   }
 ]
