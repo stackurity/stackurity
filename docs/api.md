@@ -3617,7 +3617,7 @@ An invitation lets someone join the organisation with what they may see: an orga
 
 `GET /search?q=lodash@4.17.20&limit=10` looks one query up everywhere at once and returns the matches grouped by type. `q` is trimmed and must be 2 to 200 characters; `%`, `_` and `\` match themselves. `limit` (default 10, max 50) applies to each group, and `more` says which groups had more matches.
 
-Each group has a time budget. A group that runs out of time comes back empty and is named in `incomplete` (`"summary"` for the counts), and the other groups still answer, so a slow group never fails the whole search; `incomplete` is `[]` when every group answered. Searches are limited to 120 a minute per person or token and 600 a minute per organisation (`429` with `Retry-After` past that).
+Each group has a time budget. A group that runs out of time comes back empty and is named in `incomplete` (`"summary"` for the counts), and the other groups still answer, so a slow group never fails the whole search; `incomplete` is `[]` when every group answered. A `q` that is the full id of a known vulnerability (a stored advisory's id or alias, or a finding's key) is looked up by that id alone; only other queries are also matched as part of an id. Finding titles, the slowest group, are matched last. Searches are limited to 120 a minute per person or token and 600 a minute per organisation (`429` with `Retry-After` past that).
 
 With `summary=1` the response also has `summary`, counts of every match whatever the limit (the dashboard's results page shows them as its overview):
 
