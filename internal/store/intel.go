@@ -434,6 +434,11 @@ func (s *Store) SyncFindings(ctx context.Context, kinds []string, inventoryIDs [
 				"fixed_version", "sources", "evidence"}, pgx.CopyFromRows(rows)); err != nil {
 			return err
 		}
+		// A temporary table has no statistics until it is analysed (autovacuum
+		// never sees it), and the statements below all join it.
+		if _, err := tx.Exec(ctx, `ANALYZE want_findings (kind, key, inventory_id, asset_id, component_id)`); err != nil {
+			return err
+		}
 		// Lock the findings this transaction may change, in id order, before
 		// changing any: the upsert, the ignore rules and the resolutions
 		// below would otherwise lock them in whatever order they find them
