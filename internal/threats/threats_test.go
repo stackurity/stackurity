@@ -67,6 +67,12 @@ func TestEmbedded(t *testing.T) {
 			t.Errorf("Find(%s) = %+v, %v", q, mt, ok)
 		}
 	}
+	for _, q := range []string{"CVE-2020-15175", "CVE-2026-52728", "GLPI", "GenericObject"} {
+		g, ok := c.Find(q)
+		if !ok || g.ID != "glpi-cve-2020-15175" || g.Kind != KindExploitedVuln || strings.Join(g.Detects.CVEs, ",") != "CVE-2020-15175,CVE-2026-52728" {
+			t.Errorf("Find(%s) = %+v, %v", q, g, ok)
+		}
+	}
 	pm, ok := c.Find("MAL-2026-22228")
 	if !ok || pm.ID != "pymilvus-3-0-6-compromise" || pm.Kind != KindCampaign || strings.Join(pm.Detects.CVEs, ",") != "MAL-2026-22228" {
 		t.Errorf("Find(MAL-2026-22228) = %+v, %v", pm, ok)

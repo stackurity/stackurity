@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "2026-12-29.1",
-  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat), and Movable Type, a Perl CGI application unpacked into a web root, whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
+  "version": "2026-12-30.1",
+  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat), and Movable Type and GLPI (with its GenericObject plugin), web applications unpacked into a web root, whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
   "products": [
     {
       "id": "apache-roller",
@@ -94,6 +94,38 @@
       ],
       "verified": "2026-12-29",
       "note": "NVD names Movable Type under sixapart:movable_type (49 CVEs on the verified date; most configurations have sw_edition *, the rest -, advanced, premium, premium_advanced, pro and aws). CVE-2026-139968 (code injection, in CISA's KEV catalogue since 28 December 2026) is every release before 8.8.9, 9.0.0 up to 9.0.13 and 9.3.0 up to 9.3.3 in editions - and advanced (premium: before 2.21, 9.0.5 up to 9.0.13, 9.3.0 up to 9.3.3); CVE-2026-125615 (mt-wizard.cgi, KEV 23 December 2026) is before 8.8.8, 9.0.0 up to 9.0.12 and 9.3.0 up to 9.3.2. Premium configurations are not read: Premium 2.x is numbered apart from the core, and its 9.x ranges are the core's. Movable Type is unpacked into a web root or cgi-bin; the agent reads the release from the third value assigned to $PRODUCT_NAME, $PRODUCT_CODE, $PRODUCT_VERSION in lib/MT.pm (9.3.3 in the mt9.3.3 tag, beside $VERSION 9.003003), which Six Apart's build leaves as it is."
+    },
+    {
+      "id": "glpi",
+      "label": "GLPI",
+      "cpes": ["cpe:2.3:a:glpi-project:glpi"],
+      "coverage_note": "the release GLPI_VERSION defines is matched; plugins other than GenericObject are not read, nor GLPI 11's marketplace outside the install directory (/var/glpi/marketplace in the glpi/glpi image), and NVD records with no version bound are not matched",
+      "update": "Upgrade GLPI to the latest release of a supported branch (12.0.3, 11.0.14 or later) from github.com/glpi-project/glpi/releases, following its update guide (replace the files, keep config and files, then run bin/console db:update). GLPI 9.5 and older have no fixes.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:glpi-project:glpi",
+        "https://nvd.nist.gov/vuln/detail/CVE-2020-15175",
+        "https://www.cisa.gov/news-events/alerts/2026/12/29/cisa-adds-four-known-exploited-vulnerabilities-catalog",
+        "https://github.com/glpi-project/glpi/releases/tag/11.0.14",
+        "https://github.com/glpi-project/glpi/blob/10.0.18/inc/define.php"
+      ],
+      "verified": "2026-12-30",
+      "note": "NVD names GLPI under glpi-project:glpi (189 CVEs on the verified date, all with target software *). CVE-2020-15175 (pluginimage.send.php deletes the .htaccess of the files directory, exposing sessions; in CISA's KEV catalogue since 29 December 2026) is 0.70 up to 9.5.2. GLPI is unpacked from its release tarball, which has no composer.json; the agent takes inc/includes.php beside inc/relation.constant.php as an install and reads define('GLPI_VERSION', ...) from src/autoload/constants.php (11.0 on) or inc/define.php (up to 10.0), checked against the version/<release> manifest when the tarball has one (10.0.18, 11.0.14)."
+    },
+    {
+      "id": "glpi-genericobject",
+      "label": "GLPI GenericObject plugin",
+      "cpes": ["cpe:2.3:a:glpi-project:genericobject"],
+      "targets": ["glpi"],
+      "coverage_note": "the release PLUGIN_GENERICOBJECT_VERSION defines in setup.php is matched, in a GLPI install's plugins or marketplace directory",
+      "update": "Upgrade the GenericObject plugin to 2.14.15 or later (3.0.x on GLPI 11) from the GLPI marketplace or github.com/pluginsGLPI/genericobject/releases. Until then remove the right to update object types from every profile that does not need it.",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:glpi-project:genericobject",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-52728",
+        "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5",
+        "https://github.com/pluginsGLPI/genericobject/blob/2.14.15/setup.php"
+      ],
+      "verified": "2026-12-30",
+      "note": "NVD names the plugin under glpi-project:genericobject with target software glpi (1 CVE on the verified date). CVE-2026-52728 (a renamed object type is written into generated PHP locale code, so a user who may update object types runs code; in CISA's KEV catalogue since 29 December 2026) is 2.12.0 up to 2.14.15. setup.php defines PLUGIN_GENERICOBJECT_VERSION (2.14.15, 3.0.3)."
     }
   ]
 }

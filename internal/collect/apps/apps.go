@@ -320,6 +320,14 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		w.out = append(w.out, Discovered{Dir: dir, By: []string{movableTypeCGI}})
 		return
 	}
+	if depth > 0 && s.glpiHome(dir) {
+		// A GLPI install (/var/www/glpi, /var/www/html/glpi): its release
+		// tarball has no manifest, and from 11.0 no index.php at its top
+		// (glpi.go).
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{glpiIncludes}})
+		return
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -689,6 +697,10 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	mtObs, mtCov := s.movableType(dir, den)
 	add(mtObs)
 	app.Coverage = append(app.Coverage, mtCov...)
+	// A GLPI install's release and its GenericObject plugin's (glpi.go).
+	glpiObs, glpiCov := s.glpi(dir, den)
+	add(glpiObs)
+	app.Coverage = append(app.Coverage, glpiCov...)
 	// Adminer copied into the application as one .php file, unless its
 	// Composer files gave it (adminer.go).
 	adminerObs, adminerCov := s.adminer(dir, app.Observations, den)
