@@ -6,6 +6,24 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.81
+
+### Security
+
+- **DirtyWrap (CVE-2026-145930) has a threat notice.** The Linux kernel TLS bug lets any local user become root, and a working exploit is public. Servers' kernel packages were already matched against it from their distribution's advisories; each organisation is now told where it stands, with the workaround for distributions whose kernel update is not out yet, and `threat_check` knows it by name.
+- **GLPI and its GenericObject plugin are identified and matched, including CVE-2020-15175 and CVE-2026-52728 (known exploited).** CISA added both to its KEV catalogue on 29 December 2026: GLPI before 9.5.2 lets anyone delete the `.htaccess` that protects its files directory and read sessions from it, and GenericObject 2.12.0 up to 2.14.14 lets a user who may update object types run PHP on the server. GLPI is unpacked from a tarball with no `composer.json`, so it was never reported. The apps scanner now takes `inc/includes.php` beside `inc/relation.constant.php` as a GLPI install (servers and container images, including `glpi/glpi`), reads `GLPI_VERSION` from `inc/define.php` or `src/autoload/constants.php` (checked against the `version/` manifest when there is one) and GenericObject's `PLUGIN_GENERICOBJECT_VERSION` from its `setup.php`, and matches both against NVD (`glpi-project:glpi`, `glpi-project:genericobject`). A threat notice covers both CVEs. Other GLPI plugins are not read.
+- **sshpiper CVE-2026-160651 is matched.** Up to 1.6.3, sshpiper's kubernetes and yaml plugins let anyone log in with any password to a pipe that stores the upstream credentials but sets no downstream htpasswd or authorized_keys (critical, fixed in 1.6.4). OSV's record names no Go module yet, so a curated record matches `github.com/tg123/sshpiper` in container images' Go binaries and in go.mod files, and a threat notice tells each organisation where it stands. See [Compatibility](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Added
+
+- **Risky settings: PHP planted in a WordPress site's uploads folder and WP Rocket's config folder.** WP Rocket before 3.24.2 lets an unauthenticated attacker write and run PHP (CVE-2026-125812, exploited since 25 November 2026), and updating does not remove what was planted. WordPress never keeps PHP in `wp-content/uploads`, so the host agent now reports a PHP file there as `wp-uploads-php` (high), leaving out files that run nothing (comment-only `index.php` stubs, data files guarded by `exit`). It reports `wp-media-*.php` in `wp-content` and `wp-content/wp-rocket-config` as `wp-rocket-planted-php` (high), and any other PHP file in `wp-rocket-config` that is not a WP Rocket configuration as medium. Only folder listings and the first 4 KB of those PHP files are read; nothing is run. The second check confirms both rules on servers. See [Risky settings](docs/config-checks.md#php-planted-in-wordpress).
+
+### Fixed
+
+- **The Movable Type threat notice no longer says installs in `/usr/lib/cgi-bin` are not read.** Since 0.20.79 the agent finds Movable Type in `/usr/lib/cgi-bin` and `/usr/local/apache2/cgi-bin` and matches its release, but the notice (CVE-2026-125615, CVE-2026-139968, CVE-2026-144980) still told customers those installs were not checked. Its server and container image coverage text now names both directories (revision 3).
+- **Searching for a CVE no longer comes back empty on a busy server.** Search matched a full id (`CVE-2026-145930`, a GHSA, a distribution's advisory) also as part of every other finding's key, which reads all of them. On a loaded database that ran out of time and lost the exact match too, and the groups after it were skipped, so an affected workspace looked unaffected. A known id is now looked up by key alone (milliseconds), part of an id still matches as before, and the title match, the slowest group, runs last so assets, packages, teams and people always get their turn.
+- **WordPress plugin files over 8 KB are checked for the ExtendThemes fake plugin.** The check read a plugin file's header only when the whole file was under 8 KB, so most main plugin files were skipped, and each one marked the server's risky-settings scan as incomplete ("is larger than 0 MiB"). It now reads the first 8 KB of a file of any size. The Movable Type wizard check reads `mt-wizard.cgi` the same way.
+
 ## 0.20.80
 
 ### Security
