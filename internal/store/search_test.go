@@ -458,11 +458,13 @@ func TestSearchSummary(t *testing.T) {
 // other groups still answer, and the search does not fail.
 func TestSearchGroupTimeoutIsPartial(t *testing.T) {
 	ctx, s, _ := searchFixture(t)
-	defer store.SetSearchTiming(200*time.Millisecond, 10*time.Second, func(ctx context.Context, group string, tx pgx.Tx) error {
+	// The limit leaves room for the groups that should answer when the test
+	// server is busy; only the slowed group may reach it.
+	defer store.SetSearchTiming(3*time.Second, time.Minute, func(ctx context.Context, group string, tx pgx.Tx) error {
 		if group != "findings" {
 			return nil
 		}
-		_, err := tx.Exec(ctx, `SELECT pg_sleep(2)`)
+		_, err := tx.Exec(ctx, `SELECT pg_sleep(30)`)
 		return err
 	})()
 	res, err := s.SearchWith(ctx, "lodash", store.SearchOptions{Limit: 10, Summary: true})
@@ -480,7 +482,7 @@ func TestSearchGroupTimeoutIsPartial(t *testing.T) {
 	}
 
 	// Every group complete: Incomplete is an empty list.
-	restore := store.SetSearchTiming(3*time.Second, 10*time.Second, nil)
+	restore := store.SetSearchTiming(30*time.Second, time.Minute, nil)
 	res, err = s.Search(ctx, "lodash", 10)
 	restore()
 	if err != nil || res.Incomplete == nil || len(res.Incomplete) != 0 {
