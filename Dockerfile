@@ -96,6 +96,10 @@ FROM alpine:3.24
 # advisory, rated HIGH by the image scan) and CVE-2026-120666 (1 Dec).
 # Alpine 3.24 ships it, so it no longer comes from edge; the constraint
 # fails the build if the base ever offers an older one.
+# musl and musl-utils from edge/main, at least 1.2.6-r6: it fixes
+# CVE-2026-107891 (HIGH, integer overflows in regcomp) and Alpine 3.24 has
+# only 1.2.6-r5. Drop the --repository once 3.24 ships musl >= 1.2.6-r6;
+# the version constraint fails the build if edge regresses.
 ARG OS_PACKAGES_DATE=
 RUN apk upgrade --no-cache \
  && apk add --no-cache ca-certificates tzdata "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" \
@@ -104,6 +108,8 @@ RUN apk upgrade --no-cache \
  && adduser -D -H -u 10001 stackurity \
  && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main "busybox>=1.38.0-r12" \
     "busybox-binsh>=1.38.0-r12" "ssl_client>=1.38.0-r12" \
+ && apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/main "musl>=1.2.6-r6" \
+    "musl-utils>=1.2.6-r6" \
  && mkdir -p /var/lib/stackurity && chown stackurity /var/lib/stackurity
 COPY --from=build /out/stackurity /usr/local/bin/stackurity
 # First-party plugins, root-owned so the server user cannot modify them.
