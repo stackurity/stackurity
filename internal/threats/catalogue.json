@@ -1884,10 +1884,11 @@
     },
     {
       "id": "nu-html-checker-ghsa-h42g-x9f9-rgvr",
-      "revision": 1,
-      "name": "Nu Html Checker service code execution (GHSA-h42g-x9f9-rgvr)",
-      "short_name": "Nu Html Checker GHSA-h42g-x9f9-rgvr",
+      "revision": 2,
+      "name": "Nu Html Checker service code execution (CVE-2026-161211)",
+      "short_name": "Nu Html Checker CVE-2026-161211",
       "aliases": [
+        "cve-2026-161211",
         "ghsa-h42g-x9f9-rgvr",
         "nu html checker",
         "vnu",
@@ -1898,15 +1899,18 @@
       ],
       "kind": "exploited_vuln",
       "severity": "critical",
-      "summary": "The Nu Html Checker (vnu), the open-source checker behind W3C's HTML validator, can run as a web service (nu.validator.servlet.Main, vnu.war or its Docker image). Before 26.12.22 the service's schema and preset parameters took any schema URL, data: URLs included, and the bundled Saxon 9.1 ran Schematron schemas with Java extension functions on, so an unauthenticated request could run commands as the checker's user and read its files (GHSA-h42g-x9f9-rgvr, CVSS 9.8, no CVE). W3C reports that an attacker used it on 19 December 2026 to run commands on the servers behind its validator, then moved through its internal systems for 32 hours with SSH keys and passwords found there; every W3C account password was reset. The command-line checker is not affected unless a service passes it untrusted schema URLs. Upgrade to 26.12.22 (22 December 2026). Until then keep the service away from untrusted clients, or have a proxy reject any schema or preset value not in the presets file (POST bodies too). Treat an exposed checker as compromised and rotate what its user could read. Stackurity matches npm vnu-jar and Maven nu.validator:validator; a standalone vnu.jar, vnu.war or the official Docker image is not identified.",
+      "summary": "The Nu Html Checker (vnu), the open-source checker behind W3C's HTML validator, can run as a web service (nu.validator.servlet.Main, vnu.war or its Docker image). Before 26.12.22 the service's schema and preset parameters took any schema URL, data: URLs included, and the bundled Saxon 9.1 ran Schematron schemas with Java extension functions on, so an unauthenticated request could run commands as the checker's user and read its files (CVE-2026-161211, GHSA-h42g-x9f9-rgvr, CVSS 9.8; CISA added it to the Known Exploited Vulnerabilities catalogue on 29 December 2026). W3C reports that an attacker used it on 19 December 2026 to run commands on the servers behind its validator, then moved through its internal systems for 32 hours with SSH keys and passwords found there; every W3C account password was reset. The command-line checker is not affected unless a service passes it untrusted schema URLs. Upgrade to 26.12.22 (22 December 2026). Until then keep the service away from untrusted clients, or have a proxy reject any schema or preset value not in the presets file (POST bodies too). Treat an exposed checker as compromised and rotate what its user could read. Stackurity matches npm vnu-jar and Maven nu.validator:validator; a standalone vnu.jar, vnu.war or the official Docker image is not identified.",
       "first_seen": "2026-12-19",
       "published_at": "2026-12-23",
       "sources": [
         "https://github.com/validator/validator/security/advisories/GHSA-h42g-x9f9-rgvr",
-        "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/"
+        "https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-161211",
+        "https://www.cisa.gov/news-events/alerts/2026/12/29/cisa-adds-four-known-exploited-vulnerabilities-catalog"
       ],
       "detects": {
         "cves": [
+          "CVE-2026-161211",
           "GHSA-h42g-x9f9-rgvr"
         ]
       },
@@ -1928,7 +1932,7 @@
           "help": "/help/add-server"
         }
       ],
-      "min_version": "0.20.71"
+      "min_version": "0.20.80"
     },
     {
       "id": "ottercandy-git-filter-lures",
