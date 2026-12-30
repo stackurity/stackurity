@@ -2241,6 +2241,42 @@
         }
       ],
       "min_version": "0.20.81"
+    },
+    {
+      "id": "dirtywrap-cve-2026-145930",
+      "revision": 1,
+      "name": "DirtyWrap (Linux kernel TLS, CVE-2026-145930)",
+      "short_name": "DirtyWrap",
+      "aliases": [
+        "dirtywrap",
+        "dirty wrap",
+        "cve-2026-145930"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "high",
+      "summary": "DirtyWrap is the name given to CVE-2026-145930, a bug in the Linux kernel's TLS module (kTLS) published on 16 December 2026. Any local user can change the cached contents of files they can only read, such as su, and become root; a working exploit is public. The researcher also reports escaping a default Docker container to root on the host on Ubuntu 22.04 and 24.04, where the host can load the tls module by itself. It cannot be used over the network without a way to run code on the server first. It is in every kernel since 4.20 (2018) that lacks the fix, and in some older distribution kernels with the code backported (RHEL 8). Fixed upstream in 6.1.195, 6.6.165, 6.12.122, 6.18.68 and 7.3.9; distributions backport the fix into their own kernel versions, so compare the full package version with your distribution's advisory, and reboot into the new kernel. As of 30 December it is not in CISA's KEV catalogue. Some distributions' updates are still on the way: until yours is installed, on servers where nothing uses kernel TLS (lsmod shows tls with 0 users, or not at all), add the line install tls /bin/false to a file in /etc/modprobe.d/ and unload the module with modprobe -r tls. Servers that run other people's code or containers come first.",
+      "first_seen": "2026-12-16",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145930",
+        "https://agus.red/DirtyWrap",
+        "https://ubuntu.com/security/CVE-2026-145930",
+        "https://security-tracker.debian.org/tracker/CVE-2026-145930"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145930"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server matches the installed kernel packages against CVE-2026-145930 (with your distribution's backported fixes taken into account) and ranks the running kernel above old ones left installed; it does not read whether the tls module is loaded or blocked, so a server with the workaround is still reported until its kernel is updated",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.43"
     }
   ]
 }

@@ -121,6 +121,13 @@ func TestEmbedded(t *testing.T) {
 	if !ok || nf.ID != "nfs2root" || nf.Kind != KindDisclosedVuln || strings.Join(nf.Detects.CVEs, ",") != "CVE-2026-99362" || len(nf.Detects.ConfigRules) != 0 {
 		t.Errorf("Find(NFS2Root) = %+v, %v", nf, ok)
 	}
+	for _, q := range []string{"DirtyWrap", "dirty wrap", "CVE-2026-145930"} {
+		dw, ok := c.Find(q)
+		if !ok || dw.ID != "dirtywrap-cve-2026-145930" || dw.Kind != KindDisclosedVuln ||
+			strings.Join(dw.Detects.CVEs, ",") != "CVE-2026-145930" || len(dw.Detects.ConfigRules) != 0 {
+			t.Errorf("Find(%s) = %+v, %v", q, dw, ok)
+		}
+	}
 	// Found from its CVE wherever Brotli is: distribution packages, Node.js
 	// (packaged or not), Go modules and Python packages.
 	br, ok := c.Find("Node2Shell")
