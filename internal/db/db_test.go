@@ -140,3 +140,14 @@ func TestMigrateReprotectsRestoredTrustBadgeHistory(t *testing.T) {
 		t.Errorf("after start: app update=%v delete=%v purge=%v, public purge=%v, purge role purge=%v", u, d, p, pub, r)
 	}
 }
+
+// PostgreSQL does not compile the application's statements (see Configure).
+func TestConnectionsTurnJITOff(t *testing.T) {
+	var jit string
+	if err := testdb.New(t).QueryRow(context.Background(), `SHOW jit`).Scan(&jit); err != nil {
+		t.Fatal(err)
+	}
+	if jit != "off" {
+		t.Errorf("jit = %s, want off", jit)
+	}
+}

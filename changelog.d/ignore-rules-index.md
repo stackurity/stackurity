@@ -1,0 +1,3 @@
+### Fixed
+
+- **Background work no longer keeps a busy database occupied.** Active ignore rules are applied every minute and on every evaluation. On a workspace with 440,000 findings and 1,381 rules that took 2.7 s each time, of which about 2 s was PostgreSQL compiling the statement (JIT); it now takes about 0.1 s or less. The server turns JIT off on its own database connections (nothing to configure, and other applications on the same PostgreSQL are not affected), a rule for one asset looks its finding up directly instead of reading every finding of its vulnerability and package, and evaluations give PostgreSQL statistics on the findings they are about to write.
