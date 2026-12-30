@@ -132,6 +132,7 @@ func TestEmbedded(t *testing.T) {
 		"CVE-2026-129448":        "apache-roller-cve-2026-129448",
 		"nginx":                  "nginx2root",
 		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
+		"GHSA-37w2-qqmw-fjcw":    "sshpiper-cve-2026-160651",
 		"Drupal":                 "",
 		"core":                   "",
 		"in":                     "",
