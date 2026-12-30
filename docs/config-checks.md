@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; files shaped like the anacron backdoor's trigger; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; PHP planted in WordPress uploads and WP Rocket's config folder; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; files shaped like the anacron backdoor's trigger; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -234,6 +234,22 @@ In December 2026 attackers put a notice on the notification feeds of eight Exten
 **On a server**, the agent looks for WordPress installs (a `wp-content` directory) in each application directory it reports and the directories directly under it, and in `/var/www/html`, `/var/www`, `/srv/www` and the site folders directly under those. It lists `wp-content/mu-plugins` and reads the first 8 KB of the top-level `.php` files of each plugin (up to 20 per plugin and 4,000 per server); past those limits the check is reported as incomplete. Container images and repositories are not checked for these. The administrator accounts the attack creates are in the site's database, which Stackurity does not read.
 
 To fix one, treat the site as compromised: delete the must-use plugin and the fake plugin, list administrators (`wp user list --role=administrator`, which the deleted file no longer hides) and remove those nobody on your team created, rotate every administrator's password, log out all sessions, and update the ExtendThemes plugins. If a plugin with that name is yours, dismiss the finding with a note.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
+
+### PHP planted in WordPress
+
+WordPress keeps only media in `wp-content/uploads` and never a PHP file of its own, so a PHP file there is usually a web shell left by an upload flaw. WP Rocket before 3.24.2 (fixed 19 November 2026) lets an unauthenticated attacker write and run PHP when LazyLoad for CSS background images or Host Fonts Locally is on (CVE-2026-125812, CVSS 9.8). Exploitation began on 25 November 2026, and Patchstack says updating does not remove files already planted: it names `wp-media-*.php` files in `wp-content/wp-rocket-config/`, `wp-content/uploads/` and `wp-content/` ([The Hacker News](https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html)).
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `wp-uploads-php` | A `.php`, `.phtml`, `.phar`, `.pht` or `.php3` to `.php8` file anywhere under `wp-content/uploads`, down to eight folders. A file that runs nothing is left out: one of up to 4 KB holding only PHP comments (the "Silence is golden" `index.php` that plugins and backup tools leave), or one whose first statement is `exit` or `die` (the guard Sucuri and others put in front of data kept in `.php` files). One finding per file. |
+| high | `wp-rocket-planted-php` | A `wp-media-*.php` file directly in `wp-content` or in `wp-content/wp-rocket-config`, the names the WP Rocket attack writes. |
+| medium | `wp-rocket-planted-php` | Any other PHP file in `wp-content/wp-rocket-config` that is not a configuration WP Rocket wrote: WP Rocket names them after the site's host (`example.com.php`, `example.com.blog.php`) and sets `$rocket_cookie_hash` in each. |
+
+**On a server**, the agent looks at the same WordPress installs as the [feed backdoor check](#wordpress-feed-backdoor) (a `wp-content` directory in each application directory it reports and the directories directly under it, and in `/var/www/html`, `/var/www`, `/srv/www` and the site folders directly under those). It lists `wp-content`, `wp-content/wp-rocket-config` and the folders under `wp-content/uploads` (up to 20,000 folders per server; links are not followed) and reads the first 4 KB of the PHP files it finds there (up to 2,000 per server), never running them. A server with more is reported as not fully checked, and the PHP files it did not read are reported. Up to 200 findings per server. Whether the web server runs PHP from `uploads` is not checked. Container images and repositories are not checked.
+
+To fix one, if nobody on your team put the file there, treat the site as compromised: keep a copy for investigation and delete it, look for other PHP files under `wp-content/uploads` and for administrator accounts nobody created, rotate administrator passwords, update WP Rocket to 3.24.2 or later, and stop the web server running PHP from `uploads` (for nginx, a `location ~* /wp-content/uploads/.*\.php$ { deny all; }` block; for Apache, a `<FilesMatch "\.ph(p[0-9]?|tml|ar|t)$">` deny in that folder). If a plugin you use keeps a PHP file there, dismiss the finding with a note.
 
 These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 

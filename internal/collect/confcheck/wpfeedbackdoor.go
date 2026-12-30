@@ -142,12 +142,10 @@ func (h *hostFS) wpFeedBackdoor(appDirs []string) []model.ConfigFinding {
 				}
 				opened++
 				p := path.Join(dir, name)
-				data, err := h.read(p, wpHeaderBytes)
+				// The header is at the top of a plugin file of any size.
+				data, _, err := h.readHead(p, wpHeaderBytes)
 				if err != nil || data == nil {
 					continue
-				}
-				if len(data) > wpHeaderBytes {
-					data = data[:wpHeaderBytes]
 				}
 				if wpFakePluginHeader.Match([]byte(strings.ReplaceAll(string(data), "\r", "\n"))) {
 					out = append(out, wpFakePluginFinding(root, p))

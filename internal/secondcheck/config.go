@@ -30,6 +30,8 @@ const (
 	ruleGitCredentials        = "git-credentials-plaintext"
 	ruleRevokedSigningKey     = "revoked-package-signing-key"
 	ruleMTWizard              = "movabletype-install-wizard"
+	ruleWPUploadsPHP          = "wp-uploads-php"
+	ruleWPRocketPlantedPHP    = "wp-rocket-planted-php"
 	rulePAMExecHidden         = "pam-exec-hidden-script"
 	ruleAdalFlowFiles         = "adalflow-persistence-files"
 	rulePyxcpBinary           = "pyxcp-dropped-binary"
@@ -209,6 +211,22 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("Nothing was stored to say which server and file the finding is about.")
 		}
 		return confirmed(in.Path + " (" + in.Subject + ") was still on the server at the last scan; the compromised adalflow releases leave it.")
+	case ruleWPUploadsPHP:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case !strings.Contains(in.Path, "/wp-content/uploads/"):
+			return couldNot("The stored path " + quote(in.Path) + " is not in a WordPress uploads folder.")
+		}
+		return confirmed(in.Path + " was still in the site's uploads folder at the last scan; WordPress never keeps PHP there.")
+	case ruleWPRocketPlantedPHP:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case path.Base(path.Dir(in.Path)) != "wp-content" && path.Base(path.Dir(in.Path)) != "wp-rocket-config":
+			return couldNot("The stored path " + quote(in.Path) + " is not in wp-content or wp-content/wp-rocket-config.")
+		}
+		return confirmed(in.Path + " was still on the server at the last scan, where the WP Rocket attack (CVE-2026-125812) writes its files.")
 	case rulePyxcpBinary:
 		switch {
 		case in.AssetKind != "host":
