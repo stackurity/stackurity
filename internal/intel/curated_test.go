@@ -301,6 +301,12 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-all@5.18.6", true, "5.19.13"},
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-osgi@6.4.0", true, "6.4.1"},
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-client@6.4.0", false, ""}, // not named by the advisory
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.6.3", true, "1.6.4"},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.0.0", true, "1.6.4"},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v0.0.0-20251120102030-0123456789ab", true, "1.6.4"}, // a pseudo-version from before the fix
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.6.4", false, ""},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.7.0", false, ""},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper/crypto@v1.6.3", false, ""}, // another module
 	} {
 		v := byID[c.id]
 		if v == nil {
