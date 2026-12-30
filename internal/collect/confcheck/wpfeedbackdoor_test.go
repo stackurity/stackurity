@@ -93,3 +93,28 @@ func TestWPFeedBackdoor(t *testing.T) {
 		t.Errorf("batch validation: %v", err)
 	}
 }
+
+// A plugin file is read for its header whatever its size: a main file over
+// 8 KB (most are) was skipped and left the scan incomplete.
+func TestWPFeedBackdoorLargePluginFile(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{
+		"etc/passwd": "root:x:0:0:root:/root:/bin/bash\n",
+		"var/www/html/wp-content/plugins/cache-ext/cache-ext.php": "<?php\n/*\n * Plugin Name: WP Object Cache Extension\n */\n" +
+			strings.Repeat("// padding\n", 2000),
+		"var/www/html/wp-content/plugins/big/big.php": "<?php\n/* Plugin Name: Big */\n" + strings.Repeat("x", 64<<10),
+	})
+	s := Host(context.Background(), root, nil)
+	found := false
+	for _, f := range s.Found {
+		if f.Rule == RuleWPFeedBackdoorFakePluginName && f.Path == "/var/www/html/wp-content/plugins/cache-ext/cache-ext.php" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("fake plugin with a large main file not reported: %+v", s.Found)
+	}
+	if !s.Complete {
+		t.Errorf("large plugin files must not make the scan incomplete: %s", s.Reason)
+	}
+}
