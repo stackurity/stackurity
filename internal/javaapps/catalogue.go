@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -68,6 +69,9 @@ type Product struct {
 	// CPEs are the NVD products read ("cpe:2.3:a:<vendor>:<product>"), as
 	// in the Windows program catalogue.
 	CPEs []string `json:"cpes"`
+	// Targets are the CPE target software values read besides "*" and "-":
+	// "glpi" for a GLPI plugin, which NVD names as running on GLPI.
+	Targets []string `json:"targets,omitempty"`
 	// CoverageNote is shown on every evaluated row of the product: what the
 	// source is known not to cover.
 	CoverageNote string `json:"coverage_note,omitempty"`
@@ -81,7 +85,9 @@ type Product struct {
 var (
 	idPattern  = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	dottedNums = regexp.MustCompile(`^\d+(?:\.\d+)*$`)
-	cpePattern = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
+	// targetPattern is a CPE target software value other than "*" and "-".
+	targetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.]*$`)
+	cpePattern    = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
 )
 
 // Catalogue is a parsed, validated document.
@@ -129,6 +135,11 @@ func Parse(b []byte) (*Catalogue, error) {
 				return nil, fail(fmt.Errorf("CPE %s is also the source of %s", cpe, prev))
 			}
 			cpes[cpe] = p.ID
+		}
+		for _, ts := range p.Targets {
+			if !targetPattern.MatchString(ts) {
+				return nil, fail(fmt.Errorf("target %q is not a CPE target software value", ts))
+			}
 		}
 		c.byID[p.ID] = p
 	}
@@ -211,10 +222,10 @@ func (p *Product) AdvisoryPrefix() string { return "NVD-java-" + p.ID + "-" }
 func (p *Product) CPEList() []string { return p.CPEs }
 
 // OwnsCPE reports whether a CPE match string names one of the product's CPE
-// products with no target software ("*" or "-"): a Java web application is
-// one build for every platform.
+// products with no target software ("*" or "-"), or one of its Targets: a
+// Java web application is one build for every platform.
 func (p *Product) OwnsCPE(criteria string) bool {
-	return winprograms.CPEsOwn(p.CPEs, criteria, func(string) bool { return false })
+	return winprograms.CPEsOwn(p.CPEs, criteria, func(ts string) bool { return slices.Contains(p.Targets, ts) })
 }
 
 // PlatformAllows reports whether a platform CPE of an AND configuration

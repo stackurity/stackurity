@@ -2153,6 +2153,52 @@
         }
       ],
       "min_version": "0.20.78"
+    },
+    {
+      "id": "glpi-cve-2020-15175",
+      "revision": 1,
+      "name": "GLPI files directory exposure (CVE-2020-15175) and GenericObject plugin code injection (CVE-2026-52728)",
+      "short_name": "GLPI CVE-2020-15175",
+      "aliases": [
+        "cve-2020-15175",
+        "cve-2026-52728",
+        "ghsa-rm52-jx9h-rwcp",
+        "ghsa-6r3j-74pf-v7q5",
+        "glpi",
+        "genericobject"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "high",
+      "summary": "CISA added two GLPI flaws to its Known Exploited Vulnerabilities catalogue on 29 December 2026. In GLPI before 9.5.2, pluginimage.send.php can be made to delete the .htaccess file that protects the files directory, so anyone can then read what it holds, including user sessions and logs, and take over an administrator's session (CVE-2020-15175). In the GenericObject plugin 2.12.0 up to 2.14.14, a user who may update object types can rename one so that PHP is written into a generated locale file and runs on the server (CVE-2026-52728, fixed in 2.14.15). Upgrade GLPI to a supported release (12.0.3 or 11.0.14) and GenericObject to 2.14.15 or later, make sure the web server serves only GLPI's public folder (11.0 on) or denies the files directory, and remove the right to update object types from profiles that do not need it. Stackurity reads the GLPI release and the GenericObject plugin's on servers and in container images and matches both CVEs against NVD.",
+      "first_seen": "2026-12-29",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/29/cisa-adds-four-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2020-15175",
+        "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-52728",
+        "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2020-15175",
+          "CVE-2026-52728"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.80 the Stackurity agent on each Linux server reads the GLPI release (GLPI_VERSION in inc/define.php or src/autoload/constants.php, beside inc/includes.php) in the applications it finds below /srv, /var/www, /opt, /app and home directories and the document roots the web server serves, and the GenericObject plugin's release in its plugins or marketplace folder, and matches them against NVD; other plugins, and GLPI 11's marketplace outside the install folder, are not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.80, container images (from the agent's Docker access or a connected registry), including glpi/glpi, are checked for a GLPI install or GenericObject plugin at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.80"
     }
   ]
 }
