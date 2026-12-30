@@ -1563,7 +1563,7 @@
     },
     {
       "id": "movabletype-cve-2026-125615",
-      "revision": 2,
+      "revision": 3,
       "name": "Movable Type installation wizard command injection (CVE-2026-125615), code injection (CVE-2026-139968) and Data API disclosure (CVE-2026-144980)",
       "short_name": "Movable Type CVE-2026-125615",
       "aliases": [
@@ -1604,12 +1604,12 @@
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD; installs only in /usr/lib/cgi-bin are not read, Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
+          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD, and from 0.20.79 in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin and the folders directly in them; Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
           "help": "/help/add-server"
         },
         {
           "connection": "docker",
-          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release; mt-wizard.cgi is looked for on servers only",
+          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release (from 0.20.79 also in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin, as in the official httpd image); mt-wizard.cgi is looked for on servers only",
           "help": "/help/container-images"
         }
       ],
