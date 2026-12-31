@@ -6,6 +6,17 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.83
+
+### Security
+
+- **The Brotli CVE-2026-111497 threat notice now counts Brotli4j.** Brotli4j (`com.aayushatharva.brotli4j`, used by Netty) bundles the Brotli decoder that CISA lists as known exploited. Its advisory GHSA-x524-jrqf-vwq6 (rated critical on 29 December 2026, fixed in 1.24.0) does not name the CVE, so Brotli4j findings were matched but were left out of the Brotli notice. The notice now counts them by the advisory's own id, and `threat_check` finds the threat by "Brotli4j".
+- **Nu Html Checker CVE-2026-161211 is known exploited.** CISA added the checker service's code execution flaw (GHSA-h42g-x9f9-rgvr) to KEV on 29 December 2026 under CVE-2026-161211. OSV's record now names npm `vnu-jar` and Maven `nu.validator:validator` with that CVE, so it matches in place of Stackurity's curated record (now withdrawn), and the finding shows as known exploited. The threat notice is filed under the CVE. See [Compatibility](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Fixed
+
+- **The planted-PHP check keeps to its 200 findings per server in every folder it reads.** The bound applied only to `wp-content/uploads`, so `wp-media-*.php` files sprayed into `wp-content` or `wp-content/wp-rocket-config` were all reported and could fill the server's list of risky settings (1,000 at most), pushing out every other finding. Past 200 the server is now reported as not fully checked, as it already was for uploads.
+
 ## 0.20.82
 
 ### Security
