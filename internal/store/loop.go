@@ -82,21 +82,38 @@ func carryDueFrom(ctx context.Context, tx pgx.Tx) error {
 // is 0) to the open, active findings they cover that no rule has covered
 // before, and records an event on each. cond limits the findings (SQL on f).
 func applyExceptions(ctx context.Context, db q, ruleID int64, cond string) (int64, error) {
+	tag, err := db.Exec(ctx, applyExceptionsSQL(cond), ruleID)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
+// applyExceptionsSQL is the statement of applyExceptions; $1 is the rule id.
+// Rules for one asset and rules for every asset are matched apart: with
+// "e.asset_id IS NULL OR f.asset_id = e.asset_id" in one join the asset
+// could not be used to find the finding, and each rule read every finding of
+// its key and of its component. It runs every minute.
+func applyExceptionsSQL(cond string) string {
 	if cond == "" {
 		cond = "true"
 	}
-	tag, err := db.Exec(ctx, `WITH m AS (
+	return `WITH m AS (
 		  SELECT DISTINCT ON (f.id) f.id AS fid, f.state AS from_state, e.id AS rid, e.reason, e.note, e.mitigation,
 		    e.expires_at, e.until_fix, e.asset_id IS NULL AS everywhere
-		  FROM finding_exceptions e JOIN findings f ON f.component_id = e.component_id AND f.key = e.key AND f.kind = e.kind
-		    AND (e.asset_id IS NULL OR f.asset_id = e.asset_id)
+		  FROM finding_exceptions e CROSS JOIN LATERAL (
+		    SELECT x.* FROM findings x WHERE e.asset_id IS NOT NULL AND x.asset_id = e.asset_id
+		      AND x.component_id = e.component_id AND x.key = e.key AND x.kind = e.kind
+		    UNION ALL
+		    SELECT x.* FROM findings x WHERE e.asset_id IS NULL
+		      AND x.component_id = e.component_id AND x.key = e.key AND x.kind = e.kind) f
 		  WHERE e.ended_at IS NULL AND (e.expires_at IS NULL OR e.expires_at > now()) AND ($1::bigint = 0 OR e.id = $1)
 		    AND f.status = 'open' AND f.state IN ('new', 'acknowledged', 'in_progress') AND f.exception_id IS DISTINCT FROM e.id
-		    AND NOT (e.until_fix AND `+freeFix("f")+`) AND (`+cond+`)
+		    AND NOT (e.until_fix AND ` + freeFix("f") + `) AND (` + cond + `)
 		    -- A VEX rule never covers a behind finding, which names no advisory.
-		    AND (e.vex_statement_id IS NULL OR `+notBehind+`)
+		    AND (e.vex_statement_id IS NULL OR ` + notBehind + `)
 		    AND (e.version = '' OR EXISTS (SELECT 1 FROM inventory iv WHERE iv.id = f.inventory_id AND iv.version = e.version))
-		    AND (e.digest = '' OR `+digestMatches("f.asset_id", "e.digest")+`)
+		    AND (e.digest = '' OR ` + digestMatches("f.asset_id", "e.digest") + `)
 		  ORDER BY f.id, e.created_at DESC),
 		-- Locked in id order before they change (see SyncFindings).
 		l AS (SELECT f.id FROM findings f JOIN m ON m.fid = f.id ORDER BY f.id FOR NO KEY UPDATE OF f),
@@ -110,11 +127,7 @@ func applyExceptions(ctx context.Context, db q, ruleID int64, cond string) (int6
 		INSERT INTO finding_events (workspace_id, finding_id, actor_type, actor_name, action, from_state, to_state, note, detail)
 		SELECT workspace_id, id, 'system', 'ignore rule', 'ignored', from_state, 'risk_accepted', 'ignore rule #' || rid,
 		  jsonb_build_object('rule_id', rid, 'reason', reason, 'scope', CASE WHEN everywhere THEN 'everywhere' ELSE 'asset' END)
-		FROM u`, ruleID)
-	if err != nil {
-		return 0, err
-	}
-	return tag.RowsAffected(), nil
+		FROM u`
 }
 
 // ApplyExceptions applies every active ignore rule to findings it does not

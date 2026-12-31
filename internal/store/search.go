@@ -296,12 +296,6 @@ func (s *Store) SearchWith(ctx context.Context, query string, opt SearchOptions)
 		}); err != nil {
 			return err
 		}
-		if err = section("findings", func(tx pgx.Tx) (more bool, err error) {
-			res.Findings, more, err = searchFindingTitles(ctx, tx, q, limit, res.Vulnerabilities)
-			return more, err
-		}); err != nil {
-			return err
-		}
 		if err = section("assets", func(tx pgx.Tx) (more bool, err error) {
 			res.Assets, more, err = searchAssets(ctx, tx, q, limit)
 			return more, err
@@ -332,6 +326,14 @@ func (s *Store) SearchWith(ctx context.Context, query string, opt SearchOptions)
 			}); err != nil {
 				return err
 			}
+		}
+		// Titles are matched by reading every open finding's, the slowest of
+		// the groups: last, so it never uses up the time of the others.
+		if err = section("findings", func(tx pgx.Tx) (more bool, err error) {
+			res.Findings, more, err = searchFindingTitles(ctx, tx, q, limit, res.Vulnerabilities)
+			return more, err
+		}); err != nil {
+			return err
 		}
 		if opt.Summary {
 			if err = section("summary", func(tx pgx.Tx) (bool, error) {
@@ -486,51 +488,21 @@ func searchVulns(ctx context.Context, tx pgx.Tx, q string, limit int) ([]SearchV
 	keys := append([]string{}, exact...)
 	keys = append(keys, order...)
 
-	// The workspace's findings for those keys, or keys containing the query.
-	_, prefix, like := patterns(q)
-	// Two steps, so a substring match never reads the findings themselves
-	// (a workspace may hold hundreds of thousands): the matching keys and
-	// their counts come from an index-only scan of findings_search_keys
-	// (migration 0131; ILIKE cannot use an index condition under row-level
-	// security, but it can filter the index's own columns), then the details
-	// of those few keys by key (findings_key).
-	rows, err = tx.Query(ctx, `WITH c AS (
-		SELECT f.key, CASE WHEN f.key = ANY($1) THEN 0 WHEN f.key ILIKE $2 THEN 1 ELSE 2 END AS rank,
-		  count(*) FILTER (WHERE f.status = 'open') AS open, count(*) FILTER (WHERE f.status = 'resolved') AS resolved,
-		  count(DISTINCT f.asset_id) FILTER (WHERE f.status = 'open') AS assets
-		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
-		WHERE f.key = ANY($1) OR f.key ILIKE $3
-		GROUP BY f.key ORDER BY 2, 3 DESC, 1 LIMIT $6)
-		SELECT c.key, d.kind, c.rank, d.title, d.sev, d.score, d.kev, c.open, c.resolved, c.assets,
-		  COALESCE((SELECT json_agg(json_build_object('id', x.id, 'name', x.name)) FROM (
-		    SELECT a.id, a.name FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
-		    WHERE f.key = c.key GROUP BY a.id, a.name ORDER BY bool_or(f.status = 'open') DESC, a.name, a.id LIMIT $5) x), '[]'),
-		  COALESCE((SELECT array_agg(y.n ORDER BY y.n) FROM (
-		    SELECT DISTINCT CASE WHEN c2.namespace = '' THEN c2.name ELSE c2.namespace || '/' || c2.name END AS n
-		    FROM findings f JOIN components c2 ON c2.id = f.component_id WHERE f.key = c.key ORDER BY 1 LIMIT $5) y), '{}')
-		FROM c CROSS JOIN LATERAL (
-		  SELECT min(f.kind) AS kind, COALESCE(max(f.title), '') AS title,
-		    max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
-		    max(f.score) AS score, bool_or(COALESCE((f.evidence->>'known_exploited')::boolean, false)) AS kev
-		  FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL WHERE f.key = c.key) d
-		ORDER BY c.rank, c.open DESC, d.sev DESC, c.key LIMIT $4`, keys, prefix, like, limit+1, searchSampleLimit, searchCandidates(limit))
+	// The workspace's findings for exactly those keys, by key (findings_key).
+	// Only when the query names no known vulnerability is it matched as part
+	// of a key: that reads every key of the workspace, which on a busy
+	// database takes longer than the group may (30 Dec 2026: 9 s, against
+	// 18 ms by key), and an id someone pasted was then reported as not found.
+	advisories := len(order)
+	found, err := searchFindingKeys(ctx, tx, q, keys, limit, false)
+	if err == nil && len(found) == 0 && advisories == 0 {
+		found, err = searchFindingKeys(ctx, tx, q, keys, limit, true)
+	}
 	if err != nil {
 		return nil, false, err
 	}
-	for rows.Next() {
-		var f SearchVuln
-		var sev int
-		var assets []byte
-		if err := rows.Scan(&f.Key, &f.Kind, &f.Rank, &f.Title, &sev, &f.Score, &f.KnownExploited, &f.OpenFindings,
-			&f.ResolvedFindings, &f.AffectedAssets, &assets, &f.Components); err != nil {
-			rows.Close()
-			return nil, false, err
-		}
-		if err := json.Unmarshal(assets, &f.Assets); err != nil {
-			rows.Close()
-			return nil, false, err
-		}
-		f.Severity = sevName(sev)
+	for i := range found {
+		f := &found[i]
 		if v, ok := byKey[f.Key]; ok {
 			// Keep the advisory; the findings' own title and severity win.
 			f.Advisory = v.Advisory
@@ -542,11 +514,7 @@ func searchVulns(ctx context.Context, tx pgx.Tx, q string, limit int) ([]SearchV
 		} else {
 			order = append(order, f.Key)
 		}
-		byKey[f.Key] = &f
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, false, err
+		byKey[f.Key] = f
 	}
 
 	out := make([]SearchVuln, 0, len(order))
@@ -570,6 +538,62 @@ func searchVulns(ctx context.Context, tx pgx.Tx, q string, limit int) ([]SearchV
 		return out[:limit], true, nil
 	}
 	return out, false, nil
+}
+
+// searchFindingKeys returns the workspace's findings grouped by key, for the
+// given keys or, with substring, for those and every key containing q.
+func searchFindingKeys(ctx context.Context, tx pgx.Tx, q string, keys []string, limit int, substring bool) ([]SearchVuln, error) {
+	_, prefix, like := patterns(q)
+	where, args := `f.key = ANY($1)`, []any{keys, prefix, limit + 1, searchSampleLimit, searchCandidates(limit)}
+	if substring {
+		where, args = `(f.key = ANY($1) OR f.key ILIKE $6)`, append(args, like)
+	}
+	// Two steps, so a substring match never reads the findings themselves
+	// (a workspace may hold hundreds of thousands): the matching keys and
+	// their counts come from an index-only scan of findings_search_keys
+	// (migration 0131; ILIKE cannot use an index condition under row-level
+	// security, but it can filter the index's own columns), then the details
+	// of those few keys by key (findings_key).
+	rows, err := tx.Query(ctx, `WITH c AS (
+		SELECT f.key, CASE WHEN f.key = ANY($1) THEN 0 WHEN f.key ILIKE $2 THEN 1 ELSE 2 END AS rank,
+		  count(*) FILTER (WHERE f.status = 'open') AS open, count(*) FILTER (WHERE f.status = 'resolved') AS resolved,
+		  count(DISTINCT f.asset_id) FILTER (WHERE f.status = 'open') AS assets
+		FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		WHERE `+where+`
+		GROUP BY f.key ORDER BY 2, 3 DESC, 1 LIMIT $5)
+		SELECT c.key, d.kind, c.rank, d.title, d.sev, d.score, d.kev, c.open, c.resolved, c.assets,
+		  COALESCE((SELECT json_agg(json_build_object('id', x.id, 'name', x.name)) FROM (
+		    SELECT a.id, a.name FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL
+		    WHERE f.key = c.key GROUP BY a.id, a.name ORDER BY bool_or(f.status = 'open') DESC, a.name, a.id LIMIT $4) x), '[]'),
+		  COALESCE((SELECT array_agg(y.n ORDER BY y.n) FROM (
+		    SELECT DISTINCT CASE WHEN c2.namespace = '' THEN c2.name ELSE c2.namespace || '/' || c2.name END AS n
+		    FROM findings f JOIN components c2 ON c2.id = f.component_id WHERE f.key = c.key ORDER BY 1 LIMIT $4) y), '{}')
+		FROM c CROSS JOIN LATERAL (
+		  SELECT min(f.kind) AS kind, COALESCE(max(f.title), '') AS title,
+		    max(CASE f.severity WHEN 'critical' THEN 5 WHEN 'high' THEN 4 WHEN 'medium' THEN 3 WHEN 'low' THEN 2 ELSE 1 END) AS sev,
+		    max(f.score) AS score, bool_or(COALESCE((f.evidence->>'known_exploited')::boolean, false)) AS kev
+		  FROM findings f JOIN assets a ON a.id = f.asset_id AND a.merged_into IS NULL WHERE f.key = c.key) d
+		ORDER BY c.rank, c.open DESC, d.sev DESC, c.key LIMIT $3`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []SearchVuln
+	for rows.Next() {
+		var f SearchVuln
+		var sev int
+		var assets []byte
+		if err := rows.Scan(&f.Key, &f.Kind, &f.Rank, &f.Title, &sev, &f.Score, &f.KnownExploited, &f.OpenFindings,
+			&f.ResolvedFindings, &f.AffectedAssets, &assets, &f.Components); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(assets, &f.Assets); err != nil {
+			return nil, err
+		}
+		f.Severity = sevName(sev)
+		out = append(out, f)
+	}
+	return out, rows.Err()
 }
 
 func contains(s []string, v string) bool {

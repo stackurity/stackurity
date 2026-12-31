@@ -560,3 +560,88 @@ func TestEvaluateMovableType(t *testing.T) {
 		}
 	}
 }
+
+// glpiAdvisories reads a saved NVD answer for one of the GLPI products as
+// the feed stores it.
+func glpiAdvisories(t *testing.T, id, file string) (*javaapps.Product, []store.AdvisoryMatch) {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product(id)
+	if p == nil || p.PurlKey() != "pkg:generic/"+id {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if v == nil {
+			t.Fatalf("%s not read for %s", w.CVE.ID, id)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	return p, advs
+}
+
+// GLPI and its GenericObject plugin, which the agent reads from their own
+// files, are matched by release against NVD: CVE-2020-15175 (KEV 29 Dec
+// 2026) below 9.5.2, and CVE-2026-52728 (KEV the same day) in GenericObject
+// 2.12.0 up to 2.14.15, whose NVD configuration names target software glpi.
+func TestEvaluateGLPI(t *testing.T) {
+	glpi, glpiAdvs := glpiAdvisories(t, "glpi", "nvd-glpi.json")
+	gobj, goAdvs := glpiAdvisories(t, "glpi-genericobject", "nvd-glpi-genericobject.json")
+	if len(glpiAdvs) != 3 || len(goAdvs) != 1 {
+		t.Fatalf("%d GLPI records, %d GenericObject records", len(glpiAdvs), len(goAdvs))
+	}
+	if !gobj.OwnsCPE("cpe:2.3:a:glpi-project:genericobject:*:*:*:*:*:glpi:*:*") || gobj.OwnsCPE("cpe:2.3:a:glpi-project:genericobject:*:*:*:*:*:wordpress:*:*") ||
+		glpi.OwnsCPE("cpe:2.3:a:glpi-project:glpi:*:*:*:*:*:glpi:*:*") {
+		t.Error("target software")
+	}
+	now := time.Now()
+	e := &Evaluator{}
+	eval := func(p *javaapps.Product, advs []store.AdvisoryMatch, v string) []string {
+		t.Helper()
+		synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: p.PurlKey(),
+			Purl: p.PurlKey() + "@" + v, Version: v, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.KindWebroot}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "matched as "+p.Label+" "+v) {
+			t.Errorf("%s %s: %+v", p.ID, v, rc)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		return keysOf(byKey)
+	}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"9.5.1", []string{"CVE-2020-15175"}},
+		{"9.5.2", nil},
+		{"10.0.23", []string{"CVE-2026-29047"}},
+		{"10.0.24", nil},
+		{"11.0.4", []string{"CVE-2026-22247", "CVE-2026-29047"}},
+		{"11.0.14", nil},
+	} {
+		if got := eval(glpi, glpiAdvs, c.version); !slices.Equal(got, c.want) {
+			t.Errorf("GLPI %s: %v (want %v)", c.version, got, c.want)
+		}
+	}
+	for v, want := range map[string][]string{"2.11.0": nil, "2.12.0": {"CVE-2026-52728"}, "2.14.14": {"CVE-2026-52728"}, "2.14.15": nil, "3.0.3": nil} {
+		if got := eval(gobj, goAdvs, v); !slices.Equal(got, want) {
+			t.Errorf("GenericObject %s: %v (want %v)", v, got, want)
+		}
+	}
+}

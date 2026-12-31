@@ -22,3 +22,6 @@ func SetAfterPriorityChunk(f func(written int) error) func() {
 	afterPriorityChunk = f
 	return func() { afterPriorityChunk = nil }
 }
+
+// ApplyExceptionsSQL is the statement that applies ignore rules.
+func ApplyExceptionsSQL(cond string) string { return applyExceptionsSQL(cond) }

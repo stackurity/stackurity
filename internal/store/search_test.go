@@ -130,6 +130,60 @@ func TestSearchVulnerabilities(t *testing.T) {
 	}
 }
 
+// A query that is a known id is looked up by key alone. Matching it as part
+// of a key too reads every finding key, which ran out of time on a busy
+// database and lost the exact match with it.
+func TestSearchExactIDSkipsSubstringMatch(t *testing.T) {
+	ctx, s, web := searchFixture(t)
+	rows, _, err := s.ListInventory(ctx, store.InventoryFilter{AssetID: web, Search: "lodash-es"})
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("inventory: %+v %v", rows, err)
+	}
+	es := rows[0]
+	if _, _, err := s.SyncFindings(ctx, []string{"vulnerability"}, []int64{es.ID}, []store.FindingInput{{
+		Kind: "vulnerability", Key: "CVE-2021-233370", InventoryID: es.ID, AssetID: web, ComponentID: es.ComponentID,
+		Verification: "confirmed", Severity: "low", Title: "Another issue", Sources: []string{"CVE-2021-233370"},
+		Evidence: map[string]any{}}}); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]string{
+		"CVE-2021-23337":      "CVE-2021-23337",
+		"GHSA-35jh-r3h4-6jhm": "CVE-2021-23337",
+		"CVE-2021-233370":     "CVE-2021-233370",                // a finding with no stored advisory
+		"DSA-5555-1":          "CVE-2023-99999",                 // an advisory with no finding
+		"CVE-2021-2333":       "CVE-2021-23337,CVE-2021-233370", // part of an id still matches both
+	} {
+		res, err := s.Search(ctx, q, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, v := range res.Vulnerabilities {
+			got = append(got, v.Key)
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("%s: %v, want %s", q, got, want)
+		}
+	}
+}
+
+// The title match is the slowest group: when it runs out of time, every
+// other group has already answered.
+func TestSearchTitlesRunLast(t *testing.T) {
+	ctx, s, _ := searchFixture(t)
+	var groups []string
+	defer store.SetSearchTiming(3*time.Second, 10*time.Second, func(_ context.Context, group string, _ pgx.Tx) error {
+		groups = append(groups, group)
+		return nil
+	})()
+	if _, err := s.SearchWith(ctx, "CVE-2021-23337", store.SearchOptions{Limit: 10, Members: true, Summary: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(groups, ","), "vulnerabilities,assets,components,teams,members,findings,summary"; got != want {
+		t.Errorf("groups ran as %s, want %s", got, want)
+	}
+}
+
 func TestSearchComponents(t *testing.T) {
 	ctx, s, web := searchFixture(t)
 
@@ -404,11 +458,13 @@ func TestSearchSummary(t *testing.T) {
 // other groups still answer, and the search does not fail.
 func TestSearchGroupTimeoutIsPartial(t *testing.T) {
 	ctx, s, _ := searchFixture(t)
-	defer store.SetSearchTiming(200*time.Millisecond, 10*time.Second, func(ctx context.Context, group string, tx pgx.Tx) error {
+	// The limit leaves room for the groups that should answer when the test
+	// server is busy; only the slowed group may reach it.
+	defer store.SetSearchTiming(3*time.Second, time.Minute, func(ctx context.Context, group string, tx pgx.Tx) error {
 		if group != "findings" {
 			return nil
 		}
-		_, err := tx.Exec(ctx, `SELECT pg_sleep(2)`)
+		_, err := tx.Exec(ctx, `SELECT pg_sleep(30)`)
 		return err
 	})()
 	res, err := s.SearchWith(ctx, "lodash", store.SearchOptions{Limit: 10, Summary: true})
@@ -426,7 +482,7 @@ func TestSearchGroupTimeoutIsPartial(t *testing.T) {
 	}
 
 	// Every group complete: Incomplete is an empty list.
-	restore := store.SetSearchTiming(3*time.Second, 10*time.Second, nil)
+	restore := store.SetSearchTiming(30*time.Second, time.Minute, nil)
 	res, err = s.Search(ctx, "lodash", 10)
 	restore()
 	if err != nil || res.Incomplete == nil || len(res.Incomplete) != 0 {
@@ -448,7 +504,7 @@ func TestSearchBudgetSkipsRemainingGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"findings", "assets", "components", "teams", "members", "summary"}
+	want := []string{"assets", "components", "teams", "members", "findings", "summary"}
 	if strings.Join(res.Incomplete, ",") != strings.Join(want, ",") {
 		t.Errorf("incomplete: %v, want %v", res.Incomplete, want)
 	}

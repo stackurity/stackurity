@@ -63,6 +63,14 @@ func Configure(cfg *pgxpool.Config) {
 	var mu sync.Mutex
 	current := map[*pgx.Conn]string{}
 	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		// Row-level security adds its conditions to every table a statement
+		// touches, so the planner's estimate often passes the point where
+		// PostgreSQL compiles the statement (jit) and it compiles hundreds of
+		// functions: about 3 s, every time, for statements that then run in
+		// milliseconds.
+		if _, err := c.Exec(ctx, `SET jit = off`); err != nil {
+			return err
+		}
 		var member bool
 		err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)
 			AND pg_has_role(current_user, (SELECT oid FROM pg_roles WHERE rolname = $1), 'MEMBER')`, appRole).Scan(&member)

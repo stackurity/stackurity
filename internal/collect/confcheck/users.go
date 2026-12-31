@@ -102,6 +102,31 @@ func (h *hostFS) read(p string, limit int64) ([]byte, error) {
 
 var errTooBig = errors.New("file too big")
 
+// readHead reads the first n bytes of a host file of any size; whole
+// reports whether that is all of it. A file that is missing or not a
+// regular file is (nil, true, nil), and one that cannot be read is noted
+// as a problem.
+func (h *hostFS) readHead(p string, n int64) (data []byte, whole bool, err error) {
+	f, err := h.open(p)
+	if skipped(err) {
+		return nil, true, nil
+	}
+	if err != nil {
+		h.problem(p, "cannot be read")
+		return nil, false, err
+	}
+	defer f.Close()
+	data, err = io.ReadAll(io.LimitReader(f, n+1))
+	if err != nil {
+		h.problem(p, "cannot be read")
+		return nil, false, err
+	}
+	if int64(len(data)) > n {
+		return data[:n], false, nil
+	}
+	return data, true, nil
+}
+
 func (h *hostFS) problem(p, what string) {
 	if len(h.problems) < 20 {
 		h.problems = append(h.problems, p+" "+what)

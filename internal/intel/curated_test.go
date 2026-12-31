@@ -171,6 +171,27 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.4", true, "1.106.5"},
 		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.106.5", false, ""},
 		{"STACKURITY-CVE-2026-145672", "pkg:pypi/litellm@1.107.0", false, ""},
+		// LiteLLM proxy advisories of 18 Dec 2026 (no CVE, not in OSV).
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.108.20", true, "1.108.21"},
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.108.21", false, ""},
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.109.0", true, "1.111.1"},
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.111.0", true, "1.111.1"},
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.111.1", false, ""},
+		{"STACKURITY-GHSA-pr9m-xfj5-j534", "pkg:pypi/litellm@1.114.0", false, ""},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.108.32", true, "1.108.33"},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.108.33", false, ""},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.112.8", true, "1.112.9"},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.112.9", false, ""},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.113.6", true, "1.113.7"},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.113.7", false, ""},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.114.0", true, "1.114.1"},
+		{"STACKURITY-GHSA-6g5v-v6mm-qqfv", "pkg:pypi/litellm@1.114.1", false, ""},
+		{"STACKURITY-GHSA-w3rf-r5cc-8jcg", "pkg:pypi/litellm@1.110.4", true, "1.112.9"},
+		{"STACKURITY-GHSA-w3rf-r5cc-8jcg", "pkg:pypi/litellm@1.115.0", false, ""},
+		{"STACKURITY-GHSA-9wxp-g93x-vmcv", "pkg:pypi/litellm@1.80.0", true, "1.108.33"},
+		{"STACKURITY-GHSA-9wxp-g93x-vmcv", "pkg:pypi/litellm@1.113.7", false, ""},
+		{"STACKURITY-GHSA-p8hg-wgxh-3m7x", "pkg:pypi/litellm@1.113.0", true, "1.113.7"},
+		{"STACKURITY-GHSA-p8hg-wgxh-3m7x", "pkg:pypi/litellm@1.112.9", false, ""},
 		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.0.0", true, "12.10.0"},
 		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.9.3", true, "12.10.0"},
 		{"STACKURITY-CVE-2026-145650", "pkg:npm/pnpm@12.10.0", false, ""},
@@ -306,6 +327,19 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-all@5.18.6", true, "5.19.13"},
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-osgi@6.4.0", true, "6.4.1"},
 		{"STACKURITY-CVE-2026-149118", "pkg:maven/org.apache.activemq/activemq-client@6.4.0", false, ""}, // not named by the advisory
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.6.3", true, "1.6.4"},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.0.0", true, "1.6.4"},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v0.0.0-20251120102030-0123456789ab", true, "1.6.4"}, // a pseudo-version from before the fix
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.6.4", false, ""},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.7.0", false, ""},
+		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper/crypto@v1.6.3", false, ""}, // another module
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.4.13", true, "4.4.14"},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@4.3.2", true, "4.4.14"}, // the first affected release
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.3.1", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v3.8.15", false, ""}, // 3.x is not affected
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.4.14", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.5.0", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/flux@v4.4.13", false, ""}, // another package
 	} {
 		v := byID[c.id]
 		if v == nil {

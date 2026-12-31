@@ -1308,5 +1308,140 @@
       {"type": "ADVISORY", "url": "https://github.com/advisories/GHSA-f4mg-cf9c-993j"},
       {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-149118"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-160651",
+    "published": "2026-12-30T00:00:00Z",
+    "modified": "2026-12-30T00:00:00Z",
+    "aliases": ["CVE-2026-160651", "GHSA-37w2-qqmw-fjcw"],
+    "summary": "sshpiper: the kubernetes and yaml plugins accept any password when downstream authentication is omitted",
+    "details": "sshpiper is an SSH reverse proxy that routes each login to an upstream host or Kubernetes pod. In its kubernetes and yaml plugins, a pipe that stores the upstream credentials (a private key, a secret or pods/exec access) and sets no downstream htpasswd or authorized_keys had a TestPassword() that returned true, so anyone connecting with a matching username logged in with any password and reached the upstream with the stored credentials. Rated critical (CVSS 3.1 9.0 by the project; NVD's CNA scores it 10.0). No exploitation is reported and it is not in CISA's KEV catalogue. Affected: every release up to 1.6.3. Fixed in 1.6.4 (12 December 2026), which requires downstream authentication for plugin-managed credentials. Stackurity sees the sshpiper release (the Go module github.com/tg123/sshpiper in sshpiperd and its plugin binaries, or a go.mod that requires it), not which plugins or pipes are configured, so every affected release is reported. Curated by Stackurity because GitHub's advisory is not in the GitHub Advisory Database and OSV's CVE record holds only Git commits; withdraw once an upstream OSV record names the Go module.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Go", "name": "github.com/tg123/sshpiper"},
+       "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.6.4"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw"},
+      {"type": "FIX", "url": "https://github.com/tg123/sshpiper/commit/e23b80e0001d7cba031dbb84030812e10b845c5f"},
+      {"type": "WEB", "url": "https://github.com/tg123/sshpiper/releases/tag/v1.6.4"},
+      {"type": "WEB", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-160651"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-pr9m-xfj5-j534",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-pr9m-xfj5-j534"],
+    "summary": "LiteLLM: Unauthenticated proxy_admin takeover via failed-authentication spend-log query injection",
+    "details": "The unauthenticated path to GHSA-w3rf-r5cc-8jcg: a request that failed authentication, with no credentials, could still write a crafted value into the proxy's spend logs that changed the database query, creating a proxy_admin user and a virtual key for it on any proxy with a database configured. Rated critical (CVSS 3.1 9.8). LiteLLM closed this path earlier than the full fix: affected before 1.108.21 and from 1.109.0 before 1.111.1. No exploitation is reported and it is not in CISA's KEV catalogue. Upgrade to 1.108.33, 1.112.9, 1.113.7 or 1.114.1, which also fix GHSA-w3rf-r5cc-8jcg, and rotate the master key and provider keys if the proxy was reachable. Enterprise images from LiteLLM's private registry (v1.108.23-lts-enterprise.1, v1.112.1-enterprise.1 and later) had the fix during the embargo under a lower version and are reported too; Stackurity cannot tell them apart. Curated by Stackurity because the advisory is only in LiteLLM's repository: it has no CVE, is not in the GitHub Advisory Database and not in OSV (checked 31 December 2026); withdraw once an upstream OSV record names the PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.108.21"}, {"introduced": "1.109.0"}, {"fixed": "1.111.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-pr9m-xfj5-j534"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-6g5v-v6mm-qqfv",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-6g5v-v6mm-qqfv"],
+    "summary": "LiteLLM: Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+    "details": "The proxy read a request body twice, at authentication and in the route handler, and the two reads treated a form Content-Type written in mixed case differently: authentication saw an empty body, the handler saw JSON. A caller with any valid virtual key, even one limited to a single model, could set fields the key may not set, have the proxy send a provider request with its credentials to an address of the caller's choosing, and read the proxy's provider keys. Rated critical (CVSS 3.1 9.9); a public proof of concept exists. No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1; setting general_settings.parse_request_body_like_route to false brings the flaw back. Enterprise images from LiteLLM's private registry (v1.108.23-lts-enterprise.1, v1.112.1-enterprise.1 and later) had the fix during the embargo under a lower version and are reported too; Stackurity cannot tell them apart. Curated by Stackurity because the advisory is only in LiteLLM's repository: it has no CVE, is not in the GitHub Advisory Database and not in OSV (checked 31 December 2026); withdraw once an upstream OSV record names the PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.108.33"}, {"introduced": "1.109.0"}, {"fixed": "1.112.9"}, {"introduced": "1.113.0"}, {"fixed": "1.113.7"}, {"introduced": "1.114.0"}, {"fixed": "1.114.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-w3rf-r5cc-8jcg",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-w3rf-r5cc-8jcg"],
+    "summary": "LiteLLM: Authenticated spend-log query injection yields proxy_admin, and a custom_code guardrail escapes its sandbox to the container",
+    "details": "On a proxy with a database configured, a caller holding any valid virtual key could write a crafted value into the spend logs that changed the proxy's database query and created a proxy_admin user; a proxy_admin could then create a custom_code guardrail that escaped its sandbox and ran commands as the proxy process, exposing the master key, salt key, database URL and provider keys. Rated high (CVSS 3.1 8.8). No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1. Enterprise images from LiteLLM's private registry (v1.108.23-lts-enterprise.1, v1.112.1-enterprise.1 and later) had the fix during the embargo under a lower version and are reported too; Stackurity cannot tell them apart. Curated by Stackurity because the advisory is only in LiteLLM's repository: it has no CVE, is not in the GitHub Advisory Database and not in OSV (checked 31 December 2026); withdraw once an upstream OSV record names the PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.108.33"}, {"introduced": "1.109.0"}, {"fixed": "1.112.9"}, {"introduced": "1.113.0"}, {"fixed": "1.113.7"}, {"introduced": "1.114.0"}, {"fixed": "1.114.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-w3rf-r5cc-8jcg"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-9wxp-g93x-vmcv",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-9wxp-g93x-vmcv"],
+    "summary": "LiteLLM: Unauthenticated requests can add arbitrary spend to the proxy's ledger through a guardrail cost in request metadata",
+    "details": "For a request rejected at authentication, the proxy billed a guardrail cost read from the request body, so anyone who can reach the proxy, with no credentials, could add any amount to its recorded spend with one request; budgets and spend reports are then wrong, and spend-based limits can lock out real users. Rated high (CVSS 3.1 8.2). No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1. Enterprise images from LiteLLM's private registry (v1.108.23-lts-enterprise.1, v1.112.1-enterprise.1 and later) had the fix during the embargo under a lower version and are reported too; Stackurity cannot tell them apart. Curated by Stackurity because the advisory is only in LiteLLM's repository: it has no CVE, is not in the GitHub Advisory Database and not in OSV (checked 31 December 2026); withdraw once an upstream OSV record names the PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.108.33"}, {"introduced": "1.109.0"}, {"fixed": "1.112.9"}, {"introduced": "1.113.0"}, {"fixed": "1.113.7"}, {"introduced": "1.114.0"}, {"fixed": "1.114.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-9wxp-g93x-vmcv"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-p8hg-wgxh-3m7x",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-p8hg-wgxh-3m7x"],
+    "summary": "LiteLLM: OAuth endpoints taken from an MCP server's discovery document let unauthenticated callers send proxy requests to internal hosts",
+    "details": "For an MCP server registered with auth_type oauth2 and no explicit OAuth endpoints, the proxy used the token and registration endpoints from the server's discovery document without checking them, so an MCP server could point them at an internal or cloud metadata address; the proxy's OAuth routes for that server, which need no LiteLLM key, then sent a request there and returned the response. Rated high (CVSS 3.1 7.5). No exploitation is reported and it is not in CISA's KEV catalogue. Fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1; until upgraded, set the OAuth endpoints of each MCP server explicitly. Enterprise images from LiteLLM's private registry (v1.108.23-lts-enterprise.1, v1.112.1-enterprise.1 and later) had the fix during the embargo under a lower version and are reported too; Stackurity cannot tell them apart. Curated by Stackurity because the advisory is only in LiteLLM's repository: it has no CVE, is not in the GitHub Advisory Database and not in OSV (checked 31 December 2026); withdraw once an upstream OSV record names the PyPI package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:L/A:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "PyPI", "name": "litellm"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.108.33"}, {"introduced": "1.109.0"}, {"fixed": "1.112.9"}, {"introduced": "1.113.0"}, {"fixed": "1.113.7"}, {"introduced": "1.114.0"}, {"fixed": "1.114.1"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-p8hg-wgxh-3m7x"},
+      {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
+    ]
+  },
+  {
+    "id": "STACKURITY-GHSA-cj62-77f8-5j8p",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-cj62-77f8-5j8p"],
+    "summary": "Livewire: an unauthenticated visitor runs PHP on the server through any component that uses WithPagination",
+    "details": "Livewire 4.3.2 through 4.4.13 lets an unauthenticated attacker get the server to sign crafted data that Livewire later trusts as type information during a component update, so the attacker can instantiate objects of arbitrary classes. With classes that ship with Laravel this exposes the application's APP_KEY and configuration, reads database records and runs arbitrary PHP on the server. An application is affected if an attacker can reach any Livewire component that uses the WithPagination trait, including components behind open registration; no special configuration is needed and production mode is affected. Livewire 3.x and 4.0.0 to 4.3.1 are not affected. Fixed in 4.4.14 (29 December 2026); there is no workaround. If the application may have been targeted, rotate APP_KEY and every credential in its configuration. Rated critical by the project, with no CVSS vector; the vector here is Stackurity's (network, no privileges, no user interaction, full impact). Stackurity sees the Livewire release (livewire/livewire in composer.lock or vendor/composer/installed.json), not which components use WithPagination, so every affected release is reported. No exploitation is reported. Curated by Stackurity because the advisory has no CVE and is only in Livewire's repository, not in the GitHub Advisory Database or OSV; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "livewire/livewire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "4.3.2"}, {"fixed": "4.4.14"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p"},
+      {"type": "WEB", "url": "https://github.com/livewire/livewire/releases/tag/v4.4.14"}
+    ]
   }
 ]

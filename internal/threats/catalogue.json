@@ -1563,7 +1563,7 @@
     },
     {
       "id": "movabletype-cve-2026-125615",
-      "revision": 2,
+      "revision": 3,
       "name": "Movable Type installation wizard command injection (CVE-2026-125615), code injection (CVE-2026-139968) and Data API disclosure (CVE-2026-144980)",
       "short_name": "Movable Type CVE-2026-125615",
       "aliases": [
@@ -1604,12 +1604,12 @@
         {
           "connection": "host_agent",
           "required": true,
-          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD; installs only in /usr/lib/cgi-bin are not read, Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
+          "checks": "the Stackurity agent on each Linux server looks for mt-wizard.cgi in the applications it reports, the default web roots and CGI folders, and each account's public_html, www and htdocs; from 0.20.78 it also reads the Movable Type release from lib/MT.pm beside mt.cgi in the applications it finds (below /srv, /var/www, /opt, /app and home directories, and the document roots the web server serves) and matches it against NVD, and from 0.20.79 in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin and the folders directly in them; Movable Type Premium's own 2.x numbering is not matched, and repositories are not checked",
           "help": "/help/add-server"
         },
         {
           "connection": "docker",
-          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release; mt-wizard.cgi is looked for on servers only",
+          "checks": "from 0.20.78, container images (from the agent's Docker access or a connected registry) are checked for a Movable Type install at an affected release (from 0.20.79 also in /usr/lib/cgi-bin and /usr/local/apache2/cgi-bin, as in the official httpd image); mt-wizard.cgi is looked for on servers only",
           "help": "/help/container-images"
         }
       ],
@@ -2157,6 +2157,175 @@
         }
       ],
       "min_version": "0.20.78"
+    },
+    {
+      "id": "sshpiper-cve-2026-160651",
+      "revision": 1,
+      "name": "sshpiper plugin authentication bypass (CVE-2026-160651)",
+      "short_name": "sshpiper CVE-2026-160651",
+      "aliases": [
+        "cve-2026-160651",
+        "ghsa-37w2-qqmw-fjcw",
+        "sshpiper",
+        "sshpiperd",
+        "tg123/sshpiper"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "sshpiper is an SSH reverse proxy that sends each login on to an upstream host or Kubernetes pod. Up to 1.6.3, its kubernetes and yaml plugins accepted any password for a pipe that stores the upstream credentials (a private key, a secret or pods/exec access) but sets no downstream htpasswd or authorized_keys. Anyone who connected with a matching username got in and reached the upstream with the stored credentials (CVE-2026-160651, GHSA-37w2-qqmw-fjcw, CVSS 9.0 by the project, 10.0 by NVD's CNA). No exploitation is reported. Upgrade to 1.6.4 (12 December 2026), or give every such pipe a downstream htpasswd or authorized_keys. If an exposed proxy had such a pipe, rotate the upstream keys and secrets it held. Stackurity matches the Go module github.com/tg123/sshpiper in container images (sshpiperd and its plugin binaries) and in go.mod files; it does not read which plugins or pipes are configured, and a sshpiperd binary installed straight on a server is not identified.",
+      "first_seen": "2026-12-11",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://github.com/tg123/sshpiper/security/advisories/GHSA-37w2-qqmw-fjcw",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-160651",
+        "https://github.com/tg123/sshpiper/releases/tag/v1.6.4"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-160651"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "container images (from the agent's Docker access or a connected registry), such as sshpiperd images, are checked for Go binaries built from an affected github.com/tg123/sshpiper release; the proxy's plugin and pipe configuration is not read, and a binary built from a checkout without a version tag reports no release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories are checked for a go.mod that requires an affected github.com/tg123/sshpiper (a project that builds on sshpiper's plugin libraries)",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.80"
+    },
+    {
+      "id": "glpi-cve-2020-15175",
+      "revision": 1,
+      "name": "GLPI files directory exposure (CVE-2020-15175) and GenericObject plugin code injection (CVE-2026-52728)",
+      "short_name": "GLPI CVE-2020-15175",
+      "aliases": [
+        "cve-2020-15175",
+        "cve-2026-52728",
+        "ghsa-rm52-jx9h-rwcp",
+        "ghsa-6r3j-74pf-v7q5",
+        "glpi",
+        "genericobject"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "high",
+      "summary": "CISA added two GLPI flaws to its Known Exploited Vulnerabilities catalogue on 29 December 2026. In GLPI before 9.5.2, pluginimage.send.php can be made to delete the .htaccess file that protects the files directory, so anyone can then read what it holds, including user sessions and logs, and take over an administrator's session (CVE-2020-15175). In the GenericObject plugin 2.12.0 up to 2.14.14, a user who may update object types can rename one so that PHP is written into a generated locale file and runs on the server (CVE-2026-52728, fixed in 2.14.15). Upgrade GLPI to a supported release (12.0.3 or 11.0.14) and GenericObject to 2.14.15 or later, make sure the web server serves only GLPI's public folder (11.0 on) or denies the files directory, and remove the right to update object types from profiles that do not need it. Stackurity reads the GLPI release and the GenericObject plugin's on servers and in container images and matches both CVEs against NVD.",
+      "first_seen": "2026-12-29",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/29/cisa-adds-four-known-exploited-vulnerabilities-catalog",
+        "https://nvd.nist.gov/vuln/detail/CVE-2020-15175",
+        "https://github.com/glpi-project/glpi/security/advisories/GHSA-rm52-jx9h-rwcp",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-52728",
+        "https://github.com/pluginsGLPI/genericobject/security/advisories/GHSA-6r3j-74pf-v7q5"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2020-15175",
+          "CVE-2026-52728"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.81 the Stackurity agent on each Linux server reads the GLPI release (GLPI_VERSION in inc/define.php or src/autoload/constants.php, beside inc/includes.php) in the applications it finds below /srv, /var/www, /opt, /app and home directories and the document roots the web server serves, and the GenericObject plugin's release in its plugins or marketplace folder, and matches them against NVD; other plugins, and GLPI 11's marketplace outside the install folder, are not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.81, container images (from the agent's Docker access or a connected registry), including glpi/glpi, are checked for a GLPI install or GenericObject plugin at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.81"
+    },
+    {
+      "id": "dirtywrap-cve-2026-145930",
+      "revision": 1,
+      "name": "DirtyWrap (Linux kernel TLS, CVE-2026-145930)",
+      "short_name": "DirtyWrap",
+      "aliases": [
+        "dirtywrap",
+        "dirty wrap",
+        "cve-2026-145930"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "high",
+      "summary": "DirtyWrap is the name given to CVE-2026-145930, a bug in the Linux kernel's TLS module (kTLS) published on 16 December 2026. Any local user can change the cached contents of files they can only read, such as su, and become root; a working exploit is public. The researcher also reports escaping a default Docker container to root on the host on Ubuntu 22.04 and 24.04, where the host can load the tls module by itself. It cannot be used over the network without a way to run code on the server first. It is in every kernel since 4.20 (2018) that lacks the fix, and in some older distribution kernels with the code backported (RHEL 8). Fixed upstream in 6.1.195, 6.6.165, 6.12.122, 6.18.68 and 7.3.9; distributions backport the fix into their own kernel versions, so compare the full package version with your distribution's advisory, and reboot into the new kernel. As of 30 December it is not in CISA's KEV catalogue. Some distributions' updates are still on the way: until yours is installed, on servers where nothing uses kernel TLS (lsmod shows tls with 0 users, or not at all), add the line install tls /bin/false to a file in /etc/modprobe.d/ and unload the module with modprobe -r tls. Servers that run other people's code or containers come first.",
+      "first_seen": "2026-12-16",
+      "published_at": "2026-12-30",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-145930",
+        "https://agus.red/DirtyWrap",
+        "https://ubuntu.com/security/CVE-2026-145930",
+        "https://security-tracker.debian.org/tracker/CVE-2026-145930"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-145930"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "the Stackurity agent on each server matches the installed kernel packages against CVE-2026-145930 (with your distribution's backported fixes taken into account) and ranks the running kernel above old ones left installed; it does not read whether the tls module is loaded or blocked, so a server with the workaround is still reported until its kernel is updated",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.43"
+    },
+    {
+      "id": "livewire-ghsa-cj62-77f8-5j8p",
+      "revision": 1,
+      "name": "Livewire unauthenticated code execution through paginated components (GHSA-cj62-77f8-5j8p)",
+      "short_name": "Livewire GHSA-cj62-77f8-5j8p",
+      "aliases": [
+        "ghsa-cj62-77f8-5j8p",
+        "livewire",
+        "livewire/livewire",
+        "withpagination"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Livewire, the Laravel framework for dynamic interfaces, lets an unauthenticated visitor run PHP on the server in releases 4.3.2 to 4.4.13 (GHSA-cj62-77f8-5j8p, critical, no CVE). The server can be made to sign crafted data that Livewire later trusts as type information, so the attacker creates objects of any class; with classes that ship with Laravel this exposes APP_KEY and the configuration, reads the database and runs code. Any component that uses the WithPagination trait and that an attacker can reach, including behind open registration, is enough. Livewire 3.x and 4.0.0 to 4.3.1 are not affected. No exploitation is reported. Upgrade to 4.4.14 (29 December 2026); there is no workaround. If an affected application was reachable, rotate APP_KEY and every credential in its configuration. Stackurity reads the Livewire release from composer.lock or vendor/composer/installed.json; it does not see which components use WithPagination, so every affected release is reported.",
+      "first_seen": "2026-12-29",
+      "published_at": "2026-12-31",
+      "sources": [
+        "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p",
+        "https://github.com/livewire/livewire/releases/tag/v4.4.14"
+      ],
+      "detects": {
+        "cves": [
+          "GHSA-cj62-77f8-5j8p"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.82 the Stackurity agent on each server finds PHP applications and reads livewire/livewire from their composer.lock or vendor/composer/installed.json",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.82, container images (from the agent's Docker access or a connected registry) are checked for Laravel applications whose Composer files install an affected Livewire release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "from 0.20.82, connected repositories are checked for a composer.lock that installs an affected livewire/livewire release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.82"
     }
   ]
 }

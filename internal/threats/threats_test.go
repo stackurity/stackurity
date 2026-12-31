@@ -74,6 +74,12 @@ func TestEmbedded(t *testing.T) {
 			t.Errorf("Find(%s) = %+v, %v", q, mt, ok)
 		}
 	}
+	for _, q := range []string{"CVE-2020-15175", "CVE-2026-52728", "GLPI", "GenericObject"} {
+		g, ok := c.Find(q)
+		if !ok || g.ID != "glpi-cve-2020-15175" || g.Kind != KindExploitedVuln || strings.Join(g.Detects.CVEs, ",") != "CVE-2020-15175,CVE-2026-52728" {
+			t.Errorf("Find(%s) = %+v, %v", q, g, ok)
+		}
+	}
 	pm, ok := c.Find("MAL-2026-22228")
 	if !ok || pm.ID != "pymilvus-3-0-6-compromise" || pm.Kind != KindCampaign || strings.Join(pm.Detects.CVEs, ",") != "MAL-2026-22228" {
 		t.Errorf("Find(MAL-2026-22228) = %+v, %v", pm, ok)
@@ -122,6 +128,13 @@ func TestEmbedded(t *testing.T) {
 	if !ok || nf.ID != "nfs2root" || nf.Kind != KindDisclosedVuln || strings.Join(nf.Detects.CVEs, ",") != "CVE-2026-99362" || len(nf.Detects.ConfigRules) != 0 {
 		t.Errorf("Find(NFS2Root) = %+v, %v", nf, ok)
 	}
+	for _, q := range []string{"DirtyWrap", "dirty wrap", "CVE-2026-145930"} {
+		dw, ok := c.Find(q)
+		if !ok || dw.ID != "dirtywrap-cve-2026-145930" || dw.Kind != KindDisclosedVuln ||
+			strings.Join(dw.Detects.CVEs, ",") != "CVE-2026-145930" || len(dw.Detects.ConfigRules) != 0 {
+			t.Errorf("Find(%s) = %+v, %v", q, dw, ok)
+		}
+	}
 	// Found from its CVE wherever Brotli is: distribution packages, Node.js
 	// (packaged or not), Go modules and Python packages.
 	br, ok := c.Find("Node2Shell")
@@ -139,6 +152,9 @@ func TestEmbedded(t *testing.T) {
 		"CVE-2026-129448":        "apache-roller-cve-2026-129448",
 		"nginx":                  "nginx2root",
 		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
+		"GHSA-37w2-qqmw-fjcw":    "sshpiper-cve-2026-160651",
+		"GHSA-cj62-77f8-5j8p":    "livewire-ghsa-cj62-77f8-5j8p",
+		"Livewire":               "livewire-ghsa-cj62-77f8-5j8p",
 		"Drupal":                 "",
 		"core":                   "",
 		"in":                     "",

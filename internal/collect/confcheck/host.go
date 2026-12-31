@@ -17,7 +17,9 @@ import (
 // hidden code (pythonstartup.go), and kernel modules that turn
 // local code into root (kernel.go), Shirudo micropatches that are
 // archived but not loaded (shirudo.go), and the backdoor the poisoned
-// ExtendThemes WordPress notices install (wpfeedbackdoor.go), and GitHub
+// ExtendThemes WordPress notices install (wpfeedbackdoor.go), and PHP
+// files planted in WordPress uploads and WP Rocket's config folder
+// (wpplantedphp.go), and GitHub
 // CLI tokens and Git credentials kept in plain text in each account's
 // home (gitcreds.go), and package signing keys their vendor revoked as
 // compromised that APT or DNF still trusts (signingkeys.go), and Movable
@@ -45,6 +47,7 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.wpFeedBackdoor(appDirs)...)
+		found = append(found, h.wpPlantedPHP(appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.mtWizard(accounts, appDirs)...)

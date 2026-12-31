@@ -3,8 +3,11 @@ package store_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/stackurity/stackurity/internal/fixplan/planner"
 	"github.com/stackurity/stackurity/internal/model"
@@ -716,5 +719,36 @@ func TestCheckMethods(t *testing.T) {
 	}
 	if _, _, err := s.RequestCheck(ctx, store.CheckRequest{FixGroup: "nope"}, user); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("unknown fix: %v", err)
+	}
+}
+
+// Applying ignore rules uses a rule's asset to find its finding (by
+// findings_identity on a real workspace; the planner may pick another index
+// by asset on these empty tables). When it read every finding of the rule's
+// key and component instead, a workspace with 1,381 rules spent most of the
+// database's time on it, every minute (30 Dec 2026).
+func TestApplyExceptionsFindsByAsset(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := tenant.WithWorkspace(context.Background(), tenant.DefaultWorkspace)
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	// The tables are empty: without this the planner reads them whole.
+	if _, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = off`); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := tx.Query(ctx, `EXPLAIN `+store.ApplyExceptionsSQL(""), int64(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := strings.Join(lines, "\n")
+	if !strings.Contains(plan, "Index Cond: ((asset_id = e.asset_id)") {
+		t.Errorf("a rule for one asset does not find its finding by the asset:\n%s", plan)
 	}
 }
