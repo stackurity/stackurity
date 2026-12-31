@@ -48,6 +48,13 @@ func TestEmbedded(t *testing.T) {
 		strings.Join(ax.Detects.SignalRules, ",") != "attack-tool-adaptixc2-name" {
 		t.Errorf("Find(AdaptixServer) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", ax, ok)
 	}
+	// Nu Html Checker: the CVE CISA added to KEV on 29 Dec 2026 is what a
+	// finding from OSV's record carries, so the threat must detect it.
+	nu, ok := c.Find("CVE-2026-161211")
+	if !ok || nu.ID != "nu-html-checker-ghsa-h42g-x9f9-rgvr" || nu.Kind != KindExploitedVuln || nu.Revision < 2 ||
+		strings.Join(nu.Detects.CVEs, ",") != "CVE-2026-161211,GHSA-h42g-x9f9-rgvr" {
+		t.Errorf("Find(CVE-2026-161211) = %+v, %v", nu, ok)
+	}
 	d, ok := c.Find("SA-CORE-2026-017")
 	if !ok || d.ID != "drupal-cve-2026-132165" || d.Kind != KindExploitedVuln || strings.Join(d.Detects.CVEs, ",") != "CVE-2026-132165" {
 		t.Errorf("Find(SA-CORE-2026-017) = %+v, %v", d, ok)

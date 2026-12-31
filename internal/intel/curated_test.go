@@ -37,6 +37,11 @@ func TestCuratedAdvisoriesWellFormed(t *testing.T) {
 		if len(v.Aliases) == 0 || v.ID != CuratedPrefix+v.Aliases[0] {
 			t.Errorf("%s: the first alias must be the upstream id the record stands for: %v", v.ID, v.Aliases)
 		}
+		// A withdrawn record is rewritten with its withdrawn time: an
+		// older modified time would leave the stored copy active.
+		if v.Withdrawn != nil && v.Modified.Before(*v.Withdrawn) {
+			t.Errorf("%s: modified %s is before withdrawn %s", v.ID, v.Modified, *v.Withdrawn)
+		}
 		if v.Modified.IsZero() || v.Published.IsZero() || v.Summary == "" || v.Details == "" {
 			t.Errorf("%s: needs published, modified, summary and details", v.ID)
 		}
