@@ -136,9 +136,10 @@ func TestEmbedded(t *testing.T) {
 		}
 	}
 	// Found from its CVE wherever Brotli is: distribution packages, Node.js
-	// (packaged or not), Go modules and Python packages.
+	// (packaged or not), Go modules and Python packages; and in Brotli4j
+	// from GHSA-x524-jrqf-vwq6, which does not name the CVE.
 	br, ok := c.Find("Node2Shell")
-	if !ok || br.ID != "brotli-cve-2026-111497" || br.Kind != KindExploitedVuln || strings.Join(br.Detects.CVEs, ",") != "CVE-2026-111497" {
+	if !ok || br.ID != "brotli-cve-2026-111497" || br.Kind != KindExploitedVuln || strings.Join(br.Detects.CVEs, ",") != "CVE-2026-111497,GHSA-x524-jrqf-vwq6" {
 		t.Errorf("Find(Node2Shell) = %+v, %v", br, ok)
 	}
 	// A word of one threat's name or short name finds it (threat_check
@@ -153,6 +154,8 @@ func TestEmbedded(t *testing.T) {
 		"nginx":                  "nginx2root",
 		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
 		"GHSA-37w2-qqmw-fjcw":    "sshpiper-cve-2026-160651",
+		"Brotli4j":               "brotli-cve-2026-111497",
+		"GHSA-x524-jrqf-vwq6":    "brotli-cve-2026-111497",
 		"GHSA-cj62-77f8-5j8p":    "livewire-ghsa-cj62-77f8-5j8p",
 		"Livewire":               "livewire-ghsa-cj62-77f8-5j8p",
 		"Drupal":                 "",
