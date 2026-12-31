@@ -328,6 +328,13 @@ func TestCuratedAdvisoriesMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.6.4", false, ""},
 		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper@v1.7.0", false, ""},
 		{"STACKURITY-CVE-2026-160651", "pkg:golang/github.com/tg123/sshpiper/crypto@v1.6.3", false, ""}, // another module
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.4.13", true, "4.4.14"},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@4.3.2", true, "4.4.14"}, // the first affected release
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.3.1", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v3.8.15", false, ""}, // 3.x is not affected
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.4.14", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/livewire@v4.5.0", false, ""},
+		{"STACKURITY-GHSA-cj62-77f8-5j8p", "pkg:composer/livewire/flux@v4.4.13", false, ""}, // another package
 	} {
 		v := byID[c.id]
 		if v == nil {
