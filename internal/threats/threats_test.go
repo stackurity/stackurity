@@ -146,6 +146,8 @@ func TestEmbedded(t *testing.T) {
 		"nginx":                  "nginx2root",
 		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
 		"GHSA-37w2-qqmw-fjcw":    "sshpiper-cve-2026-160651",
+		"GHSA-cj62-77f8-5j8p":    "livewire-ghsa-cj62-77f8-5j8p",
+		"Livewire":               "livewire-ghsa-cj62-77f8-5j8p",
 		"Drupal":                 "",
 		"core":                   "",
 		"in":                     "",

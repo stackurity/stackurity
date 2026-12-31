@@ -2277,6 +2277,51 @@
         }
       ],
       "min_version": "0.20.43"
+    },
+    {
+      "id": "livewire-ghsa-cj62-77f8-5j8p",
+      "revision": 1,
+      "name": "Livewire unauthenticated code execution through paginated components (GHSA-cj62-77f8-5j8p)",
+      "short_name": "Livewire GHSA-cj62-77f8-5j8p",
+      "aliases": [
+        "ghsa-cj62-77f8-5j8p",
+        "livewire",
+        "livewire/livewire",
+        "withpagination"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "critical",
+      "summary": "Livewire, the Laravel framework for dynamic interfaces, lets an unauthenticated visitor run PHP on the server in releases 4.3.2 to 4.4.13 (GHSA-cj62-77f8-5j8p, critical, no CVE). The server can be made to sign crafted data that Livewire later trusts as type information, so the attacker creates objects of any class; with classes that ship with Laravel this exposes APP_KEY and the configuration, reads the database and runs code. Any component that uses the WithPagination trait and that an attacker can reach, including behind open registration, is enough. Livewire 3.x and 4.0.0 to 4.3.1 are not affected. No exploitation is reported. Upgrade to 4.4.14 (29 December 2026); there is no workaround. If an affected application was reachable, rotate APP_KEY and every credential in its configuration. Stackurity reads the Livewire release from composer.lock or vendor/composer/installed.json; it does not see which components use WithPagination, so every affected release is reported.",
+      "first_seen": "2026-12-29",
+      "published_at": "2026-12-31",
+      "sources": [
+        "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p",
+        "https://github.com/livewire/livewire/releases/tag/v4.4.14"
+      ],
+      "detects": {
+        "cves": [
+          "GHSA-cj62-77f8-5j8p"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.82 the Stackurity agent on each server finds PHP applications and reads livewire/livewire from their composer.lock or vendor/composer/installed.json",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.82, container images (from the agent's Docker access or a connected registry) are checked for Laravel applications whose Composer files install an affected Livewire release",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "repository",
+          "checks": "from 0.20.82, connected repositories are checked for a composer.lock that installs an affected livewire/livewire release",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.82"
     }
   ]
 }
