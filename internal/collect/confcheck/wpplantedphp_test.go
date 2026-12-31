@@ -189,3 +189,67 @@ func TestWPPlantedPHPLimitOutsideUploads(t *testing.T) {
 		}
 	}
 }
+
+// A finding names the site's WP Rocket release and whether it has the
+// CVE-2026-125812 fix; a release that cannot be read is said to be unknown,
+// never fixed, and a site without WP Rocket gets no claim about it.
+func TestWPPlantedPHPNamesWPRocketRelease(t *testing.T) {
+	header := func(v string) string {
+		return "<?php\n/**\n * Plugin Name: WP Rocket\n * Version: " + v + "\n */\ndefined( 'ABSPATH' ) || exit;\n" +
+			"define( 'WP_ROCKET_VERSION', '" + v + "' );\n"
+	}
+	for _, c := range []struct {
+		name, main, want, not string
+	}{
+		{"open", header("3.24.1"), "WP Rocket 3.24.1 is installed on this site, before 3.24.2", "has the fix"},
+		{"old line", header("3.9"), "WP Rocket 3.9 is installed on this site, before 3.24.2", "has the fix"},
+		{"fixed", header("3.24.2"), "WP Rocket 3.24.2 is installed on this site and has the fix", "before 3.24.2:"},
+		{"later", header("3.25.0.1"), "WP Rocket 3.25.0.1 is installed on this site and has the fix", "before 3.24.2:"},
+		{"header only", "<?php\n/*\nPlugin Name: WP Rocket\nVersion: 3.20.4\n*/\n", "WP Rocket 3.20.4 is installed", "has the fix"},
+		{"unreadable", "<?php\n// no version here\n", "its release could not be read", "has the fix"},
+		{"dev build", header("3.25-beta1"), "its release could not be read", "has the fix"},
+		{"absent", "", "", "WP Rocket 3"},
+	} {
+		root := t.TempDir()
+		files := map[string]string{
+			"etc/passwd": "root:x:0:0:root:/root:/bin/bash\n",
+			"var/www/html/wp-content/uploads/2026/12/x.php":         "<?php system($_GET['c']);",
+			"var/www/html/wp-content/wp-media-loader.php":           "<?php include 'x';",
+			"var/www/html/wp-content/wp-rocket-config/backdoor.php": "<?php eval($_POST[0]);",
+			"var/www/html/wp-content/plugins/akismet/akismet.php":   "<?php\n/* Version: 5.3 */\n",
+		}
+		if c.main != "" {
+			files["var/www/html/wp-content/plugins/wp-rocket/wp-rocket.php"] = c.main
+		}
+		writeTree(t, root, files)
+		got := plantedFindings(Host(context.Background(), root, nil))
+		if len(got) != 3 {
+			t.Fatalf("%s: %d findings, want 3: %+v", c.name, len(got), got)
+		}
+		for p, f := range got {
+			if c.want != "" && !strings.Contains(f.Why, c.want) {
+				t.Errorf("%s: %s: why %q does not say %q", c.name, p, f.Why, c.want)
+			}
+			if strings.Contains(f.Why, c.not) {
+				t.Errorf("%s: %s: why %q says %q", c.name, p, f.Why, c.not)
+			}
+			if len(f.Why) > model.MaxFieldLen {
+				t.Errorf("%s: why over the field limit", c.name)
+			}
+		}
+	}
+}
+
+func TestDottedLess(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"3.24.1", "3.24.2", true}, {"3.24.2", "3.24.2", false}, {"3.24", "3.24.2", true},
+		{"3.24.2.0", "3.24.2", false}, {"3.100", "3.24.2", false}, {"2.99.99", "3.24.2", true},
+	} {
+		if got := dottedLess(c.a, c.b); got != c.want {
+			t.Errorf("dottedLess(%s, %s) = %v", c.a, c.b, got)
+		}
+	}
+}
