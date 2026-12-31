@@ -1,3 +1,0 @@
-### Security
-
-- **Livewire GHSA-cj62-77f8-5j8p is matched.** Livewire 4.3.2 to 4.4.13 lets an unauthenticated visitor run PHP on a Laravel server through any component that uses `WithPagination` (critical, fixed in 4.4.14 on 29 December 2026). The advisory has no CVE and is only in Livewire's repository, not in GitHub's Advisory Database or OSV, so nothing matched it. A curated record now matches Composer `livewire/livewire` in repositories, container images and PHP applications deployed on servers, and a threat notice tells each organisation where it stands. See [Compatibility](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
