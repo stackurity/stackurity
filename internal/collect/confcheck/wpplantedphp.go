@@ -120,6 +120,9 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 		data, whole, err := h.readHead(p, wpPHPHeadBytes)
 		return data, whole, err == nil
 	}
+	// limit stops the look when the host's bound on folders or findings is
+	// reached, in any of the folders read: files sprayed into wp-content
+	// must not fill the host's list and push every other finding out.
 	limit := func() []model.ConfigFinding {
 		h.problem("WordPress uploads", "were not all checked for planted PHP files (limit reached)")
 		return out
@@ -128,6 +131,9 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 		content := path.Join(root, "wp-content")
 		for _, e := range h.readDir(content) {
 			if e.Type().IsRegular() && wpMediaPlanted.MatchString(e.Name()) {
+				if len(out) >= maxWPPlantedFound {
+					return limit()
+				}
 				out = append(out, wpRocketPlantedFinding(root, path.Join(content, e.Name()), "high"))
 			}
 		}
@@ -138,14 +144,22 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 			}
 			p := path.Join(config, e.Name())
 			data, whole, ok := head(p)
+			severity := ""
 			switch {
 			case ok && bytes.Contains(data, wpRocketConfigLine):
 				// WP Rocket's own config.
 			case wpMediaPlanted.MatchString(e.Name()):
-				out = append(out, wpRocketPlantedFinding(root, p, "high"))
+				severity = "high"
 			case !ok || !phpRunsNothing(data, whole):
-				out = append(out, wpRocketPlantedFinding(root, p, "medium"))
+				severity = "medium"
 			}
+			if severity == "" {
+				continue
+			}
+			if len(out) >= maxWPPlantedFound {
+				return limit()
+			}
+			out = append(out, wpRocketPlantedFinding(root, p, severity))
 		}
 		// Uploads, breadth first. Links are not followed: a DirEntry that
 		// is a link is not a directory.

@@ -168,3 +168,24 @@ func TestWPPlantedPHPLimit(t *testing.T) {
 		t.Errorf("a stopped walk must be incomplete: %v %q", s.Complete, s.Reason)
 	}
 }
+
+// The bound covers every folder the check reads, not only uploads: files
+// sprayed into wp-content or wp-rocket-config (the attack writes there too)
+// must not fill the host's list and push out every other finding.
+func TestWPPlantedPHPLimitOutsideUploads(t *testing.T) {
+	for _, dir := range []string{"wp-content", "wp-content/wp-rocket-config"} {
+		root := t.TempDir()
+		files := map[string]string{"etc/passwd": "root:x:0:0:root:/root:/bin/bash\n"}
+		for i := 0; i < maxWPPlantedFound+5; i++ {
+			files[fmt.Sprintf("var/www/html/%s/wp-media-%03d.php", dir, i)] = "<?php echo 1;"
+		}
+		writeTree(t, root, files)
+		s := Host(context.Background(), root, nil)
+		if n := len(plantedFindings(s)); n != maxWPPlantedFound {
+			t.Errorf("%s: %d findings, want %d", dir, n, maxWPPlantedFound)
+		}
+		if s.Complete || !strings.Contains(s.Reason, "planted PHP") {
+			t.Errorf("%s: a stopped walk must be incomplete: %v %q", dir, s.Complete, s.Reason)
+		}
+	}
+}
