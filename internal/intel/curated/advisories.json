@@ -1422,5 +1422,24 @@
       {"type": "ADVISORY", "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-p8hg-wgxh-3m7x"},
       {"type": "WEB", "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html"}
     ]
+  },
+  {
+    "id": "STACKURITY-GHSA-cj62-77f8-5j8p",
+    "published": "2026-12-31T00:00:00Z",
+    "modified": "2026-12-31T00:00:00Z",
+    "aliases": ["GHSA-cj62-77f8-5j8p"],
+    "summary": "Livewire: an unauthenticated visitor runs PHP on the server through any component that uses WithPagination",
+    "details": "Livewire 4.3.2 through 4.4.13 lets an unauthenticated attacker get the server to sign crafted data that Livewire later trusts as type information during a component update, so the attacker can instantiate objects of arbitrary classes. With classes that ship with Laravel this exposes the application's APP_KEY and configuration, reads database records and runs arbitrary PHP on the server. An application is affected if an attacker can reach any Livewire component that uses the WithPagination trait, including components behind open registration; no special configuration is needed and production mode is affected. Livewire 3.x and 4.0.0 to 4.3.1 are not affected. Fixed in 4.4.14 (29 December 2026); there is no workaround. If the application may have been targeted, rotate APP_KEY and every credential in its configuration. Rated critical by the project, with no CVSS vector; the vector here is Stackurity's (network, no privileges, no user interaction, full impact). Stackurity sees the Livewire release (livewire/livewire in composer.lock or vendor/composer/installed.json), not which components use WithPagination, so every affected release is reported. No exploitation is reported. Curated by Stackurity because the advisory has no CVE and is only in Livewire's repository, not in the GitHub Advisory Database or OSV; withdraw once an upstream OSV record names the package.",
+    "severity": [
+      {"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Packagist", "name": "livewire/livewire"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "4.3.2"}, {"fixed": "4.4.14"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p"},
+      {"type": "WEB", "url": "https://github.com/livewire/livewire/releases/tag/v4.4.14"}
+    ]
   }
 ]
