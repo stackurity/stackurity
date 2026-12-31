@@ -6,6 +6,17 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.82
+
+### Security
+
+- **LiteLLM's five proxy advisories of 18 December 2026 are matched.** They have no CVE and are only in LiteLLM's own repository, not in GitHub's Advisory Database or OSV, so a LiteLLM gateway was shown with none of them. Curated records now match PyPI `litellm` in repositories, container images and Python applications deployed on servers: GHSA-pr9m-xfj5-j534 (unauthenticated `proxy_admin` takeover, critical; before 1.108.21 and 1.109.0 to before 1.111.1), GHSA-6g5v-v6mm-qqfv (any virtual key reads the proxy's provider credentials, critical), GHSA-w3rf-r5cc-8jcg (any virtual key becomes `proxy_admin` and runs commands in the container, high), GHSA-9wxp-g93x-vmcv (unauthenticated spend forgery, high) and GHSA-p8hg-wgxh-3m7x (SSRF through MCP OAuth discovery, high); the last four are fixed in 1.108.33, 1.112.9, 1.113.7 and 1.114.1. Enterprise images from LiteLLM's private registry had the fixes under a lower version and are reported too. See [Compatibility](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+- **Livewire GHSA-cj62-77f8-5j8p is matched.** Livewire 4.3.2 to 4.4.13 lets an unauthenticated visitor run PHP on a Laravel server through any component that uses `WithPagination` (critical, fixed in 4.4.14 on 29 December 2026). The advisory has no CVE and is only in Livewire's repository, not in GitHub's Advisory Database or OSV, so nothing matched it. A curated record now matches Composer `livewire/livewire` in repositories, container images and PHP applications deployed on servers, and a threat notice tells each organisation where it stands. See [Compatibility](docs/compatibility.md#advisories-osv-does-not-tie-to-a-package-yet).
+
+### Fixed
+
+- **Background work no longer keeps a busy database occupied.** Active ignore rules are applied every minute and on every evaluation. On a workspace with 440,000 findings and 1,381 rules that took 2.7 s each time, of which about 2 s was PostgreSQL compiling the statement (JIT); it now takes about 0.1 s or less. The server turns JIT off on its own database connections (nothing to configure, and other applications on the same PostgreSQL are not affected), a rule for one asset looks its finding up directly instead of reading every finding of its vulnerability and package, and evaluations give PostgreSQL statistics on the findings they are about to write.
+
 ## 0.20.81
 
 ### Security
