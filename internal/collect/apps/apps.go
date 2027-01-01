@@ -245,6 +245,8 @@ func (s *Scanner) discover(maxDirs, maxApps int) ([]Discovered, bool) {
 	// Movable Type unpacked into a cgi-bin directory outside the bases
 	// (/usr/lib/cgi-bin/mt, which Debian's Apache serves as /cgi-bin/).
 	s.discoverCGIBins(w)
+	// PaperCut NG or MF installed in /usr/local/papercut (papercut.go).
+	s.discoverPaperCut(w)
 	// A document root the walk found is that application. One inside an
 	// application found by its manifest (Laravel's public/), and an alias
 	// target inside any application, are part of it. Otherwise a document
@@ -318,6 +320,14 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		// mt.cgi beside lib/MT.pm, with no manifest (movabletype.go).
 		w.seen[dir] = true
 		w.out = append(w.out, Discovered{Dir: dir, By: []string{movableTypeCGI}})
+		return
+	}
+	if (depth > 0 || path.Dir(base) == "/home") && s.paperCutHome(dir) {
+		// A PaperCut NG or MF installation (/home/papercut, the papercut
+		// user's home and itself a base, or /opt/papercut), which runs from
+		// its own directory and has no manifest (papercut.go).
+		w.seen[dir] = true
+		w.out = append(w.out, Discovered{Dir: dir, By: []string{paperCutVersionFile}})
 		return
 	}
 	if depth > 0 && s.glpiHome(dir) {
@@ -697,6 +707,11 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	mtObs, mtCov := s.movableType(dir, den)
 	add(mtObs)
 	app.Coverage = append(app.Coverage, mtCov...)
+	// A PaperCut NG or MF installation's release, from server/version.txt
+	// (papercut.go).
+	pcObs, pcCov := s.paperCut(dir, den)
+	add(pcObs)
+	app.Coverage = append(app.Coverage, pcCov...)
 	// A GLPI install's release and its GenericObject plugin's (glpi.go).
 	glpiObs, glpiCov := s.glpi(dir, den)
 	add(glpiObs)

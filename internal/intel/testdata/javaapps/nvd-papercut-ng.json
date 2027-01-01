@@ -1,0 +1,655 @@
+{
+  "resultsPerPage": 6,
+  "startIndex": 0,
+  "totalResults": 6,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2027-01-01T03:05:35.139",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2024-1221",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2024-03-14T03:15:06.607",
+        "lastModified": "2026-06-17T07:03:44.760",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "This vulnerability potentially allows files on a PaperCut NG/MF server to be exposed using a specifically formed payload against the impacted API endpoint. The attacker must carry out some reconnaissance to gain knowledge of a system token. This CVE only affects Linux and macOS PaperCut NG/MF servers."
+          },
+          {
+            "lang": "es",
+            "value": "Esta vulnerabilidad potencialmente permite que los archivos en un servidor PaperCut NG/MF queden expuestos utilizando un payload formado espec\u00edficamente contra el endpoint API afectado. El atacante debe realizar alg\u00fan reconocimiento para conocer un token del sistema. Este CVE solo afecta a los servidores PaperCut NG/MF de Linux y macOS."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "PaperCut NG, PaperCut MF",
+                "defaultStatus": "affected",
+                "platforms": [
+                  "MacOS",
+                  "Linux"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "23.0.7",
+                    "versionType": "custom",
+                    "status": "affected",
+                    "changes": [
+                      {
+                        "at": "23.0.7",
+                        "status": "unaffected"
+                      }
+                    ]
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "22.1.5",
+                    "versionType": "custom",
+                    "status": "affected",
+                    "changes": [
+                      {
+                        "at": "22.1.5",
+                        "status": "unaffected"
+                      }
+                    ]
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "21.2.14",
+                    "versionType": "custom",
+                    "status": "affected",
+                    "changes": [
+                      {
+                        "at": "21.2.14",
+                        "status": "unaffected"
+                      }
+                    ]
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "20.1.10",
+                    "versionType": "custom",
+                    "status": "affected",
+                    "changes": [
+                      {
+                        "at": "20.1.10",
+                        "status": "unaffected"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "operator": "AND",
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "20.1.10",
+                    "matchCriteriaId": "87E57A99-6580-4C5D-AD49-2C77153698B5"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "21.0.0",
+                    "versionEndExcluding": "21.2.14",
+                    "matchCriteriaId": "AC862C5A-C51D-455A-BA4C-62AF4B5593D6"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "22.0.0",
+                    "versionEndExcluding": "22.1.5",
+                    "matchCriteriaId": "3B444455-3DE9-4268-AED3-9457016B833F"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "23.0.1",
+                    "versionEndExcluding": "23.0.7",
+                    "matchCriteriaId": "06311316-1937-41A4-BEE2-57F7C4F6B6BC"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "20.1.10",
+                    "matchCriteriaId": "F7A1BAB4-D3AC-4A06-B2AB-E46DED8CB19D"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "21.0.0",
+                    "versionEndExcluding": "21.2.14",
+                    "matchCriteriaId": "570DCFBC-7689-4E77-A8BF-8F310545EDE3"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "22.0.0",
+                    "versionEndExcluding": "22.1.5",
+                    "matchCriteriaId": "728ECAA8-FE3E-4F6D-8862-AF0C100C6699"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "23.0.1",
+                    "versionEndExcluding": "23.0.7",
+                    "matchCriteriaId": "7155AC1E-E4C8-4EF5-B593-7C924AF0C625"
+                  }
+                ]
+              },
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": false,
+                    "criteria": "cpe:2.3:o:apple:macos:-:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "387021A0-AF36-463C-A605-32EA7DAC172E"
+                  },
+                  {
+                    "vulnerable": false,
+                    "criteria": "cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "703AF700-7A70-47E2-BC3A-7FD03B3CA9C1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2024-3037",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2024-05-14T15:39:48.660",
+        "lastModified": "2026-06-17T07:43:10.953",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "An arbitrary file deletion vulnerability exists in PaperCut NG/MF, specifically affecting Windows servers with Web Print enabled. To exploit this vulnerability, an attacker must first obtain local login access to the Windows Server hosting PaperCut NG/MF and be capable of executing low-privilege code directly on the server. \n\nImportant: In most installations, this risk is mitigated by the default Windows Server configuration, which typically restricts local login access to Administrators only. However, this vulnerability could pose a risk to customers who allow non-administrative users to log in to the local console of the Windows environment hosting the PaperCut NG/MF application server.\n\nNote: This CVE has been split into two separate CVEs (CVE-2024-3037 and CVE-2024-8404) and it\u2019s been rescored with a \"Privileges Required (PR)\" rating of low, and \u201cAttack Complexity (AC)\u201d rating of low, reflecting the worst-case scenario where an Administrator has granted local login access to standard users on the host server."
+          },
+          {
+            "lang": "es",
+            "value": "Existe una vulnerabilidad de eliminaci\u00f3n arbitraria de archivos en PaperCut NG/MF que solo afecta a los servidores Windows con Web Print habilitado. Esta vulnerabilidad requiere acceso a la consola o inicio de sesi\u00f3n local al servidor PaperCut NG/MF (por ejemplo, miembro de un grupo de administraci\u00f3n de dominio)."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "PaperCut NG, PaperCut MF",
+                "defaultStatus": "unaffected",
+                "modules": [
+                  "Web Print"
+                ],
+                "platforms": [
+                  "Windows"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "23.0.9",
+                    "versionType": "custom",
+                    "status": "affected",
+                    "changes": [
+                      {
+                        "at": "23.0.9",
+                        "status": "unaffected"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+            "affectedData": [
+              {
+                "vendor": "papercut",
+                "product": "papercut_ng",
+                "defaultStatus": "unaffected",
+                "cpes": [
+                  "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "23.0.9",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              },
+              {
+                "vendor": "papercut",
+                "product": "papercut_mf",
+                "defaultStatus": "unaffected",
+                "cpes": [
+                  "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "23.0.9",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "operator": "AND",
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "23.0.9",
+                    "matchCriteriaId": "7AE8A9B5-11C6-4FE2-B672-0EC6EF8075CC"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "23.0.9",
+                    "matchCriteriaId": "BA96610E-7518-4215-B5FF-1B4444BE2DA4"
+                  }
+                ]
+              },
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": false,
+                    "criteria": "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*",
+                    "matchCriteriaId": "A2572D17-1DE6-457B-99CC-64AFD54487EA"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-94182",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2026-12-10T05:20:13.563",
+        "lastModified": "2026-12-31T05:19:38.693",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "A weak authentication vulnerability exists in PaperCut NG/MF\u2019s XML-RPC system. Under some circumstances an attacker can obtain a valid token which may then be used to abuse restricted functionality."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "PaperCut NG/MF",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "26.0.0",
+                    "lessThan": "26.0.7",
+                    "versionType": "semver",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "25.0.14",
+                    "versionType": "semver",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "cisaExploitAdd": "2026-12-30",
+        "cisaActionDue": "2027-01-02",
+        "cisaRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+        "cisaVulnerabilityName": "PaperCut NG/MF Weak Authentication Vulnerability",
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.14",
+                    "matchCriteriaId": "D0E97B3D-2195-4D3D-BB9E-33184EFED137"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.7",
+                    "matchCriteriaId": "90FB744F-121E-4771-8DAD-AD8017ADDE40"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.14",
+                    "matchCriteriaId": "94DE6143-7FAC-437F-ACCF-8DF290425DDB"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.7",
+                    "matchCriteriaId": "E2B8C815-16FF-444F-A548-76848756645D"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-160616",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2026-12-29T00:18:45.430",
+        "lastModified": "2026-12-31T05:19:36.530",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "An external API in PaperCut MF/NG doesn\u2019t enforce all permission checks.\nThis can allow an authenticated, non-privileged attacker with network access to the API to modify restricted configuration and integration settings as well as remove security controls."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "NG, MF",
+                "defaultStatus": "unaffected",
+                "platforms": [
+                  "Windows",
+                  "MacOS",
+                  "Linux"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "26.0.8",
+                    "versionType": "semver",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "25.0.15",
+                    "versionType": "semver",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "cisaExploitAdd": "2026-12-30",
+        "cisaActionDue": "2027-01-13",
+        "cisaRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+        "cisaVulnerabilityName": "PaperCut NG/MF Insufficient Granularity of Access Control Vulnerability",
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "8DEB3C96-B8BC-40D1-8FCD-3A106B3CCD09"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "A2CE4885-577E-4AB5-87EE-831520A028F4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "B55A2B71-7138-460E-A177-D96231EBE408"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "AD1DF9B6-4DE2-4DB2-A8D8-705EEBF277B7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-160618",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2026-12-29T00:18:45.673",
+        "lastModified": "2026-12-31T05:19:36.707",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "PaperCut MF does not adequately validate the destination folder supplied with scan jobs submitted through an external API.\nOn servers with a scan-to-folder action configured, this allows an attacker with privileged access and network access to the API to write files with attacker-controlled content to any folder writable by the Application Server account."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "NG, MF",
+                "defaultStatus": "unaffected",
+                "platforms": [
+                  "Windows",
+                  "MacOS",
+                  "Linux"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "26.0.8",
+                    "versionType": "semver",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "25.0.15",
+                    "versionType": "semver",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "cisaExploitAdd": "2026-12-30",
+        "cisaActionDue": "2027-01-13",
+        "cisaRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+        "cisaVulnerabilityName": "PaperCut MF External Control of File Name or Path Vulnerability",
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "8DEB3C96-B8BC-40D1-8FCD-3A106B3CCD09"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "A2CE4885-577E-4AB5-87EE-831520A028F4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "B55A2B71-7138-460E-A177-D96231EBE408"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "AD1DF9B6-4DE2-4DB2-A8D8-705EEBF277B7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-160619",
+        "sourceIdentifier": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+        "published": "2026-12-29T00:18:45.793",
+        "lastModified": "2026-12-31T05:19:36.863",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "Under some circumstances, a PaperCut MF device integration will deserialize untrusted data.\nThis allows an unauthenticated attacker with network access and the ability to write a crafted file into a sensitive location to execute arbitrary code with the privileges of the application server."
+          }
+        ],
+        "affected": [
+          {
+            "source": "eb41dac7-0af8-4f84-9f6d-0272772514f4",
+            "affectedData": [
+              {
+                "vendor": "PaperCut",
+                "product": "NG, MF",
+                "defaultStatus": "unaffected",
+                "platforms": [
+                  "Windows",
+                  "Linux",
+                  "MacOS"
+                ],
+                "versions": [
+                  {
+                    "version": "0",
+                    "lessThan": "26.0.8",
+                    "versionType": "semver",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "0",
+                    "lessThan": "25.0.15",
+                    "versionType": "semver",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "cisaExploitAdd": "2026-12-30",
+        "cisaActionDue": "2027-01-02",
+        "cisaRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA\u2019s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA\u2019s \u201cForensics Triage Requirements\u201d (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+        "cisaVulnerabilityName": "PaperCut MF Deserialization of Untrusted Data Vulnerability",
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "8DEB3C96-B8BC-40D1-8FCD-3A106B3CCD09"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_mf:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "A2CE4885-577E-4AB5-87EE-831520A028F4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "25.0.15",
+                    "matchCriteriaId": "B55A2B71-7138-460E-A177-D96231EBE408"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:papercut:papercut_ng:*:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "26.0.2",
+                    "versionEndExcluding": "26.0.8",
+                    "matchCriteriaId": "AD1DF9B6-4DE2-4DB2-A8D8-705EEBF277B7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

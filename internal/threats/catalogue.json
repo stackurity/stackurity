@@ -2327,6 +2327,55 @@
         }
       ],
       "min_version": "0.20.82"
+    },
+    {
+      "id": "papercut-cve-2026-160619",
+      "revision": 1,
+      "name": "PaperCut NG/MF attack chain (CVE-2026-160619, CVE-2026-160616, CVE-2026-160618, CVE-2026-94182)",
+      "short_name": "PaperCut CVE-2026-160619",
+      "aliases": [
+        "cve-2026-160619",
+        "cve-2026-160616",
+        "cve-2026-160618",
+        "cve-2026-94182",
+        "papercut",
+        "papercut ng",
+        "papercut mf"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "CISA added four PaperCut NG/MF flaws to its Known Exploited Vulnerabilities catalogue on 30 December 2026. PaperCut reports attacks on a small number of internet-facing servers that chain them to run code on the print management server: deserialization of untrusted data (CVE-2026-160619, critical), too coarse access control (CVE-2026-160616), an externally controlled file path (CVE-2026-160618) and weak authentication (CVE-2026-94182). All are fixed in 26.0.8 and 25.0.15; 24.x and older have no fix. Upgrade to 26.0.8 or 25.0.15, keep the admin interface (ports 9191 and 9192) off the internet, and check internet-facing servers for compromise as PaperCut's bulletin describes. Stackurity reads the release of PaperCut NG and MF installed on Linux servers and in container images and matches it against NVD.",
+      "first_seen": "2026-12-30",
+      "published_at": "2027-01-01",
+      "sources": [
+        "https://www.cisa.gov/news-events/alerts/2026/12/30/cisa-adds-eight-known-exploited-vulnerabilities-catalog",
+        "https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/",
+        "https://www.papercut.com/kb/Main/security-bulletin-dec-2026/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-160619",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-94182"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-160619",
+          "CVE-2026-160616",
+          "CVE-2026-160618",
+          "CVE-2026-94182"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.84 the Stackurity agent on each Linux server reads the PaperCut NG or MF release from server/version.txt in the installation directory (/home/papercut, /opt/papercut, /usr/local/papercut or another folder it searches) and matches it against NVD; PaperCut on Windows or macOS servers is not read",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.84, container images (from the agent's Docker access or a connected registry) are checked for a PaperCut NG or MF installation at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.84"
     }
   ]
 }
