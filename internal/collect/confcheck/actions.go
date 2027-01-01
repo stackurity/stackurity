@@ -86,6 +86,8 @@ func RuleDoc(rule string) string {
 		return WPFeedBackdoorDoc
 	case RuleMTWizard:
 		return MTWizardDoc
+	case RulePaperCutLibExt:
+		return PaperCutLibExtDoc
 	case RuleWPUploadsPHP, RuleWPRocketPlantedPHP:
 		return WPPlantedPHPDoc
 	case RuleGitFilterHiddenScript, RuleOtterCandyFiles:

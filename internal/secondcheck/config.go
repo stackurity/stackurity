@@ -32,6 +32,7 @@ const (
 	ruleMTWizard              = "movabletype-install-wizard"
 	ruleWPUploadsPHP          = "wp-uploads-php"
 	ruleWPRocketPlantedPHP    = "wp-rocket-planted-php"
+	rulePaperCutLibExt        = "papercut-lib-ext-file"
 	rulePAMExecHidden         = "pam-exec-hidden-script"
 	ruleAdalFlowFiles         = "adalflow-persistence-files"
 	rulePyxcpBinary           = "pyxcp-dropped-binary"
@@ -227,6 +228,14 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("The stored path " + quote(in.Path) + " is not in wp-content or wp-content/wp-rocket-config.")
 		}
 		return confirmed(in.Path + " was still on the server at the last scan, where the WP Rocket attack (CVE-2026-125812) writes its files.")
+	case rulePaperCutLibExt:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case !strings.Contains(in.Path, "/server/lib-ext/"):
+			return couldNot("The stored path " + quote(in.Path) + " is not in a PaperCut server's lib-ext folder.")
+		}
+		return confirmed(in.Path + " was still in the PaperCut server's lib-ext folder at the last scan; PaperCut does not ship it and the server loads code from there.")
 	case rulePyxcpBinary:
 		switch {
 		case in.AssetKind != "host":

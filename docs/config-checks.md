@@ -8,7 +8,7 @@ These findings appear under **Security → Risky settings** and on each asset's 
 
 | Where | Checked by | What |
 |---|---|---|
-| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; PHP planted in WordPress uploads and WP Rocket's config folder; Movable Type's installation wizard; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; files shaped like the anacron backdoor's trigger; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
+| Servers (Linux) | the agent | AI coding-agent hooks and MCP start commands; SSH access; attack tools; Python startup hooks; kernel modules and the kernel NFS server; Shirudo micropatches; the WordPress feed backdoor; PHP planted in WordPress uploads and WP Rocket's config folder; Movable Type's installation wizard; files added to a PaperCut server's `lib-ext` folder; Git filter lures and the OtterCandy stealer; PAM hooks run from hidden or temporary folders and the adalflow stealer's files; the binary the compromised pyxcp releases download; files shaped like the anacron backdoor's trigger; GitHub CLI tokens, Git credentials and npm, PyPI, Docker, Cargo, RubyGems and Composer credentials stored in plain text |
 | Container images | the agent with `--docker`, and image archives | attack tools |
 | Repositories | repository integrations (GitHub, GitLab, Git URLs), `stackurity scan DIR` and the standalone scanner | GitHub Actions workflows; agent hooks and MCP servers checked into the repository; attack tools |
 
@@ -330,6 +330,21 @@ The Movable Type release itself is read from `lib/MT.pm` and matched against NVD
 To fix one, delete the file and upgrade Movable Type. If the site ran a vulnerable release with the wizard reachable, look for files and accounts nobody on your team added.
 
 These findings use the GitHub category (`ci`), which every server that takes risky settings accepts.
+
+### PaperCut lib-ext
+
+PaperCut NG and MF 26.0.8 and 25.0.15 (29 December 2026) fix flaws that attackers chained to run code on internet-facing print management servers; CISA added CVE-2026-160619, CVE-2026-160616, CVE-2026-160618 and CVE-2026-94182 to the Known Exploited Vulnerabilities catalogue on 30 December 2026 ([PaperCut](https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/)). Tenable names unfamiliar files in `[install dir]/server/lib-ext` as a sign of compromise ([Tenable](https://www.tenable.com/blog/frequently-asked-questions-about-papercut-ngmf-zero-day-vulnerabilities)). The server loads code from that folder, and upgrading does not remove what was put there. The release itself is matched against NVD separately (see [install.md](install.md#applications-deployed-on-the-host)).
+
+| Severity | Rule | When |
+|---|---|---|
+| high | `papercut-lib-ext-file` | Any file, folder or link directly in `server/lib-ext` other than `data-integrations`, and anything in `server/lib-ext/data-integrations` other than its `data` folder and `.template` and `.properties` files. The Linux installer ships `lib-ext` holding only `data-integrations/data-integrations.properties.template` and an empty `data` folder. One finding per entry. |
+| medium | `papercut-lib-ext-file` | A JAR directly in `server/lib-ext` named like a JDBC driver (`mysql-connector-j-*`, `mariadb-java-client-*`, `ojdbc*`, `mssql-jdbc-*`, `sqljdbc*`, `jtds-*`, `postgresql-*`, `db2jcc*`). PaperCut's database guide has administrators copy a MySQL or Oracle driver there, so check that your team did. |
+
+**On a server**, the agent looks at each PaperCut installation (`server/version.txt` beside `server/server.properties`) among the application directories it reports and in `/home/papercut`, `/opt/papercut` and `/usr/local/papercut`, up to 20 installations per server. It only lists `server/lib-ext` and `server/lib-ext/data-integrations`; no file there is opened or run. Up to 50 findings per server; a server with more is reported as not fully checked. PaperCut on Windows or macOS, container images and repositories are not checked.
+
+To fix one, if nobody on your team put it there, treat the server as compromised: keep a copy of the file for investigation and remove it, follow PaperCut's bulletin to check for other signs of compromise, rotate the admin password and any credentials in `server/server.properties`, upgrade to 26.0.8 or 25.0.15 or later, and keep the admin ports (9191 and 9192) off the internet. If the file is yours (a database driver or an integration you added), dismiss the finding with a note.
+
+These findings use the attack tool category, so agents send them only to servers that list `config_attack_tools` in `GET /meta`.
 
 ### Git filter lures
 
