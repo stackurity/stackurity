@@ -6,6 +6,13 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.85
+
+### Added
+
+- **Files added to a PaperCut NG or MF server's `lib-ext` folder are flagged as a risky setting (`papercut-lib-ext-file`).** The December 2026 PaperCut flaws (CVE-2026-160619 and three more, in CISA's KEV catalogue since 30 December 2026) were chained to run code on internet-facing servers, Tenable names unfamiliar files in `server/lib-ext` as a sign of compromise, and upgrading does not remove them. The installer ships that folder holding only `data-integrations`, so on Linux servers the agent now reports each other entry (high), and a JAR named like a JDBC driver, which PaperCut's database guide puts there, as medium. It only lists the folder, in installations the application walk finds and in `/home/papercut`, `/opt/papercut` and `/usr/local/papercut`, up to 50 findings per server. See [Risky settings](docs/config-checks.md#papercut-lib-ext).
+- **Planted-PHP findings name the site's WP Rocket release.** When a WordPress site with a `wp-uploads-php` or `wp-rocket-planted-php` finding has WP Rocket installed, the finding now gives its release and says whether it is before 3.24.2 (still open to CVE-2026-125812: update first, or deleted files can be planted again) or has the fix (the file may predate the update). A release that cannot be read is reported as unknown, never as fixed. See [Risky settings](docs/config-checks.md#php-planted-in-wordpress).
+
 ## 0.20.84
 
 ### Security
