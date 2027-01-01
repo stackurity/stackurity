@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"path"
 	"regexp"
+	"strconv"
+	"strings"
 
 	"github.com/stackurity/stackurity/internal/model"
 )
@@ -129,12 +131,20 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 	}
 	for _, root := range h.wordpressRoots(appDirs) {
 		content := path.Join(root, "wp-content")
+		// The site's WP Rocket release, read only for a site with a finding.
+		noted, rocket := false, ""
+		note := func() string {
+			if !noted {
+				noted, rocket = true, h.wpRocketNote(content)
+			}
+			return rocket
+		}
 		for _, e := range h.readDir(content) {
 			if e.Type().IsRegular() && wpMediaPlanted.MatchString(e.Name()) {
 				if len(out) >= maxWPPlantedFound {
 					return limit()
 				}
-				out = append(out, wpRocketPlantedFinding(root, path.Join(content, e.Name()), "high"))
+				out = append(out, wpRocketPlantedFinding(root, path.Join(content, e.Name()), "high", note()))
 			}
 		}
 		config := path.Join(content, "wp-rocket-config")
@@ -159,7 +169,7 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 			if len(out) >= maxWPPlantedFound {
 				return limit()
 			}
-			out = append(out, wpRocketPlantedFinding(root, p, severity))
+			out = append(out, wpRocketPlantedFinding(root, p, severity, note()))
 		}
 		// Uploads, breadth first. Links are not followed: a DirEntry that
 		// is a link is not a directory.
@@ -192,7 +202,7 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 				if len(out) >= maxWPPlantedFound {
 					return limit()
 				}
-				out = append(out, wpUploadsPHPFinding(root, p))
+				out = append(out, wpUploadsPHPFinding(root, p, note()))
 			}
 		}
 	}
@@ -202,7 +212,7 @@ func (h *hostFS) wpPlantedPHP(appDirs []string) []model.ConfigFinding {
 	return out
 }
 
-func wpUploadsPHPFinding(root, p string) model.ConfigFinding {
+func wpUploadsPHPFinding(root, p, rocket string) model.ConfigFinding {
 	name := path.Base(p)
 	why := name + " is a PHP file in the WordPress uploads folder, where WordPress keeps only media and never a PHP file " +
 		"of its own. Upload flaws such as WP Rocket's CVE-2026-125812 (exploited since November 2026) leave web shells " +
@@ -210,6 +220,7 @@ func wpUploadsPHPFinding(root, p string) model.ConfigFinding {
 	if wpMediaPlanted.MatchString(name) {
 		why += " Its wp-media- name is the one the WP Rocket attack writes."
 	}
+	why += rocket
 	fix := "If nobody on your team put it there, treat the site at " + root + " as compromised: delete " + p + ", look for " +
 		"other PHP files under wp-content/uploads and administrator accounts nobody created, rotate administrator " +
 		"passwords, update WP Rocket to 3.24.2 or later, and stop the web server running PHP from uploads. If a plugin " +
@@ -218,7 +229,7 @@ func wpUploadsPHPFinding(root, p string) model.ConfigFinding {
 		name, why, fix)
 }
 
-func wpRocketPlantedFinding(root, p, severity string) model.ConfigFinding {
+func wpRocketPlantedFinding(root, p, severity, rocket string) model.ConfigFinding {
 	name := path.Base(p)
 	why := name + " is not a configuration WP Rocket wrote (WP Rocket names them after the site's host and sets " +
 		"$rocket_cookie_hash in each). WP Rocket before 3.24.2 lets an unauthenticated attacker write and run PHP " +
@@ -228,9 +239,73 @@ func wpRocketPlantedFinding(root, p, severity string) model.ConfigFinding {
 			"(CVE-2026-125812: unauthenticated PHP upload in WP Rocket before 3.24.2, exploited since November 2026). " +
 			"Updating WP Rocket does not remove it."
 	}
+	why += rocket
 	fix := "Treat the site at " + root + " as compromised: delete " + p + ", look for PHP files under wp-content/uploads " +
 		"and administrator accounts nobody created, rotate administrator passwords, and update WP Rocket to 3.24.2 or " +
 		"later. If the file is yours, dismiss this finding with a note."
 	return finding(RuleWPRocketPlantedPHP, model.ConfigAttackTool, "PHP file planted where the WP Rocket attack writes them",
 		severity, p, 0, name, why, fix)
+}
+
+// WP Rocket's main file and the release that fixes CVE-2026-125812.
+const (
+	wpRocketMain  = "plugins/wp-rocket/wp-rocket.php"
+	wpRocketFixed = "3.24.2"
+)
+
+var (
+	// The main file defines WP_ROCKET_VERSION and repeats it in the plugin
+	// header ("Version: 3.24.1").
+	wpRocketDefine = regexp.MustCompile(`define\(\s*'WP_ROCKET_VERSION'\s*,\s*'([^'\n]{0,32})'\s*\)`)
+	wpRocketHeader = regexp.MustCompile(`(?mi)^[ \t/*#@]*Version:[ \t]*(\S{1,32})`)
+	wpRocketRel    = regexp.MustCompile(`^\d{1,4}(?:\.\d{1,4}){1,3}$`)
+)
+
+// wpRocketNote says which WP Rocket release the site at content
+// (its wp-content folder) runs and whether it has the CVE-2026-125812 fix,
+// for the text of a planted-PHP finding. It is "" when WP Rocket is not
+// installed there, and says so when its release cannot be read: an unread
+// release is never presented as fixed.
+func (h *hostFS) wpRocketNote(content string) string {
+	data, _, err := h.readHead(path.Join(content, wpRocketMain), wpHeaderBytes)
+	if err != nil {
+		return " WP Rocket's release on this site could not be read."
+	}
+	if data == nil {
+		return "" // not installed
+	}
+	v := ""
+	if m := wpRocketDefine.FindSubmatch(data); m != nil {
+		v = string(m[1])
+	} else if m := wpRocketHeader.FindSubmatch(data); m != nil {
+		v = string(m[1])
+	}
+	if !wpRocketRel.MatchString(v) {
+		return " WP Rocket is installed on this site, but its release could not be read from " + wpRocketMain + "."
+	}
+	if dottedLess(v, wpRocketFixed) {
+		return " WP Rocket " + v + " is installed on this site, before " + wpRocketFixed +
+			": it is still open to CVE-2026-125812, so update it first or the files come back."
+	}
+	return " WP Rocket " + v + " is installed on this site and has the fix (" + wpRocketFixed +
+		" or later); the file may have been planted before the update."
+}
+
+// dottedLess compares two releases of dotted numbers (wpRocketRel), a
+// missing part counting as 0.
+func dottedLess(a, b string) bool {
+	as, bs := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(as) || i < len(bs); i++ {
+		x, y := 0, 0
+		if i < len(as) {
+			x, _ = strconv.Atoi(as[i])
+		}
+		if i < len(bs) {
+			y, _ = strconv.Atoi(bs[i])
+		}
+		if x != y {
+			return x < y
+		}
+	}
+	return false
 }
