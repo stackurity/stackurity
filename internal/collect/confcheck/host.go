@@ -23,7 +23,8 @@ import (
 // CLI tokens and Git credentials kept in plain text in each account's
 // home (gitcreds.go), and package signing keys their vendor revoked as
 // compromised that APT or DNF still trusts (signingkeys.go), and Movable
-// Type's installation wizard left in a web root (mtwizard.go), and Git
+// Type's installation wizard left in a web root (mtwizard.go), and files
+// added to a PaperCut server's lib-ext folder (papercutlibext.go), and Git
 // filters that run a script hidden in a .git folder and the files of the
 // OtterCandy stealer they install (ottercandy.go), and PAM hooks that run
 // a program from a hidden or temporary folder and the files the
@@ -51,6 +52,7 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.mtWizard(accounts, appDirs)...)
+		found = append(found, h.paperCutLibExt(appDirs)...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.gitFilterLures(accounts, appDirs)...)
