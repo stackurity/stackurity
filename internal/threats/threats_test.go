@@ -48,6 +48,13 @@ func TestEmbedded(t *testing.T) {
 		strings.Join(ax.Detects.SignalRules, ",") != "attack-tool-adaptixc2-name" {
 		t.Errorf("Find(AdaptixServer) = %+v, %v (rules: internal/collect/confcheck/attacktools.go)", ax, ok)
 	}
+	// Nu Html Checker: the CVE CISA added to KEV on 29 Dec 2026 is what a
+	// finding from OSV's record carries, so the threat must detect it.
+	nu, ok := c.Find("CVE-2026-161211")
+	if !ok || nu.ID != "nu-html-checker-ghsa-h42g-x9f9-rgvr" || nu.Kind != KindExploitedVuln || nu.Revision < 2 ||
+		strings.Join(nu.Detects.CVEs, ",") != "CVE-2026-161211,GHSA-h42g-x9f9-rgvr" {
+		t.Errorf("Find(CVE-2026-161211) = %+v, %v", nu, ok)
+	}
 	d, ok := c.Find("SA-CORE-2026-017")
 	if !ok || d.ID != "drupal-cve-2026-132165" || d.Kind != KindExploitedVuln || strings.Join(d.Detects.CVEs, ",") != "CVE-2026-132165" {
 		t.Errorf("Find(SA-CORE-2026-017) = %+v, %v", d, ok)
@@ -71,6 +78,13 @@ func TestEmbedded(t *testing.T) {
 		g, ok := c.Find(q)
 		if !ok || g.ID != "glpi-cve-2020-15175" || g.Kind != KindExploitedVuln || strings.Join(g.Detects.CVEs, ",") != "CVE-2020-15175,CVE-2026-52728" {
 			t.Errorf("Find(%s) = %+v, %v", q, g, ok)
+		}
+	}
+	for _, q := range []string{"CVE-2026-160619", "CVE-2026-94182", "PaperCut", "PaperCut MF"} {
+		pc, ok := c.Find(q)
+		if !ok || pc.ID != "papercut-cve-2026-160619" || pc.Kind != KindExploitedVuln || pc.MinVersion != "0.20.84" ||
+			strings.Join(pc.Detects.CVEs, ",") != "CVE-2026-160619,CVE-2026-160616,CVE-2026-160618,CVE-2026-94182" {
+			t.Errorf("Find(%s) = %+v, %v", q, pc, ok)
 		}
 	}
 	pm, ok := c.Find("MAL-2026-22228")
@@ -129,9 +143,10 @@ func TestEmbedded(t *testing.T) {
 		}
 	}
 	// Found from its CVE wherever Brotli is: distribution packages, Node.js
-	// (packaged or not), Go modules and Python packages.
+	// (packaged or not), Go modules and Python packages; and in Brotli4j
+	// from GHSA-x524-jrqf-vwq6, which does not name the CVE.
 	br, ok := c.Find("Node2Shell")
-	if !ok || br.ID != "brotli-cve-2026-111497" || br.Kind != KindExploitedVuln || strings.Join(br.Detects.CVEs, ",") != "CVE-2026-111497" {
+	if !ok || br.ID != "brotli-cve-2026-111497" || br.Kind != KindExploitedVuln || strings.Join(br.Detects.CVEs, ",") != "CVE-2026-111497,GHSA-x524-jrqf-vwq6" {
 		t.Errorf("Find(Node2Shell) = %+v, %v", br, ok)
 	}
 	// A word of one threat's name or short name finds it (threat_check
@@ -146,6 +161,8 @@ func TestEmbedded(t *testing.T) {
 		"nginx":                  "nginx2root",
 		"Hounded":                "artex", // alias: Microsoft, 1 Dec 2026
 		"GHSA-37w2-qqmw-fjcw":    "sshpiper-cve-2026-160651",
+		"Brotli4j":               "brotli-cve-2026-111497",
+		"GHSA-x524-jrqf-vwq6":    "brotli-cve-2026-111497",
 		"GHSA-cj62-77f8-5j8p":    "livewire-ghsa-cj62-77f8-5j8p",
 		"Livewire":               "livewire-ghsa-cj62-77f8-5j8p",
 		"Drupal":                 "",
