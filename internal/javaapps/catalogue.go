@@ -96,7 +96,7 @@ var (
 	targetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.]*$`)
 	// platformPattern is an operating system's "<vendor>:<product>".
 	platformPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$`)
-	cpePattern    = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
+	cpePattern      = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
 )
 
 // Catalogue is a parsed, validated document.
