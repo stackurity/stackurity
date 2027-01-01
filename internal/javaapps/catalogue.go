@@ -72,6 +72,13 @@ type Product struct {
 	// Targets are the CPE target software values read besides "*" and "-":
 	// "glpi" for a GLPI plugin, which NVD names as running on GLPI.
 	Targets []string `json:"targets,omitempty"`
+	// Platforms, when set, are the operating systems ("<vendor>:<product>"
+	// of an o: CPE, such as "linux:linux_kernel") where the agent
+	// identifies the product: an AND configuration ("X running on Y")
+	// applies only when it allows one of them or any operating system. A
+	// product the agent reads only on Linux (PaperCut's installation
+	// directory) is then not reported affected by a Windows-only record.
+	Platforms []string `json:"platforms,omitempty"`
 	// CoverageNote is shown on every evaluated row of the product: what the
 	// source is known not to cover.
 	CoverageNote string `json:"coverage_note,omitempty"`
@@ -87,7 +94,9 @@ var (
 	dottedNums = regexp.MustCompile(`^\d+(?:\.\d+)*$`)
 	// targetPattern is a CPE target software value other than "*" and "-".
 	targetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.]*$`)
-	cpePattern    = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
+	// platformPattern is an operating system's "<vendor>:<product>".
+	platformPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$`)
+	cpePattern      = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
 )
 
 // Catalogue is a parsed, validated document.
@@ -139,6 +148,11 @@ func Parse(b []byte) (*Catalogue, error) {
 		for _, ts := range p.Targets {
 			if !targetPattern.MatchString(ts) {
 				return nil, fail(fmt.Errorf("target %q is not a CPE target software value", ts))
+			}
+		}
+		for _, pl := range p.Platforms {
+			if !platformPattern.MatchString(pl) {
+				return nil, fail(fmt.Errorf("platform %q is not <vendor>:<product> of an operating system CPE", pl))
 			}
 		}
 		c.byID[p.ID] = p
@@ -231,10 +245,16 @@ func (p *Product) OwnsCPE(criteria string) bool {
 // PlatformAllows reports whether a platform CPE of an AND configuration
 // ("X running on Y") allows the hosts the application is deployed on: any
 // operating system, as the application runs on the JVM wherever its
-// servlet container does.
+// servlet container does, unless the product lists its Platforms.
 func (p *Product) PlatformAllows(criteria string) bool {
 	f := winprograms.SplitCPE(criteria)
-	return len(f) >= 5 && f[2] == "o"
+	if len(f) < 5 || f[2] != "o" {
+		return false
+	}
+	if len(p.Platforms) == 0 || f[3] == "*" {
+		return true
+	}
+	return slices.Contains(p.Platforms, strings.ToLower(f[3]+":"+f[4]))
 }
 
 // SourceVersion reads one of NVD's versions; only dotted numbers are read.

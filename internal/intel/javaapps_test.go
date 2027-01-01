@@ -645,3 +645,82 @@ func TestEvaluateGLPI(t *testing.T) {
 		}
 	}
 }
+
+// PaperCut NG, which the agent reads from server/version.txt of a Linux
+// installation, is matched by release against NVD: CVE-2026-160616,
+// CVE-2026-160618 and CVE-2026-160619 (KEV 30 Dec 2026) below 25.0.15 and in
+// 26.0.2 up to 26.0.8, CVE-2026-94182 (KEV the same day) below 25.0.14 and
+// in 26.0.2 up to 26.0.7. A record whose configuration runs only on Windows
+// (CVE-2024-3037) is not read for it, as the product's platforms are Linux;
+// one that also runs on Linux (CVE-2024-1221) is.
+func TestEvaluatePaperCut(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-papercut-ng.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"papercut-ng", "papercut-mf"} {
+		if p := javaapps.Default().Product(id); p == nil || p.PurlKey() != "pkg:generic/"+id ||
+			!p.PlatformAllows("cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*") || p.PlatformAllows("cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*") {
+			t.Fatalf("catalogue: %+v", p)
+		}
+	}
+	p := javaapps.Default().Product("papercut-ng")
+	var advs []store.AdvisoryMatch
+	anomalies := nvdAnomalies{}
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, anomalies)
+		if v == nil {
+			if w.CVE.ID != "CVE-2024-3037" {
+				t.Errorf("%s not read", w.CVE.ID)
+			}
+			continue
+		}
+		if w.CVE.ID == "CVE-2024-3037" {
+			t.Errorf("Windows-only %s read", w.CVE.ID)
+		}
+		advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+			Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+	}
+	if len(advs) != 5 || anomalies[nvdOtherOS] == 0 {
+		t.Fatalf("%d records, anomalies %v", len(advs), anomalies)
+	}
+	now := time.Now()
+	e := &Evaluator{}
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	kev := []string{"CVE-2026-160616", "CVE-2026-160618", "CVE-2026-160619"}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"22.1.4", []string{"CVE-2024-1221", "CVE-2026-160616", "CVE-2026-160618", "CVE-2026-160619", "CVE-2026-94182"}},
+		{"25.0.11", []string{"CVE-2026-160616", "CVE-2026-160618", "CVE-2026-160619", "CVE-2026-94182"}},
+		{"25.0.14", kev},
+		{"25.0.15", nil},
+		{"26.0.7", kev},
+		{"26.0.8", nil},
+	} {
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: p.PurlKey(),
+			Purl: p.PurlKey() + "@" + c.version, Version: c.version, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.Kind}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "matched as PaperCut NG "+c.version) {
+			t.Errorf("%s: %+v", c.version, rc)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		want := slices.Clone(c.want)
+		slices.Sort(want)
+		if got := keysOf(byKey); !slices.Equal(got, want) {
+			t.Errorf("PaperCut NG %s: %v (want %v)", c.version, got, want)
+		}
+	}
+}
