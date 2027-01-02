@@ -74,6 +74,13 @@ func TestEmbedded(t *testing.T) {
 			t.Errorf("Find(%s) = %+v, %v", q, mt, ok)
 		}
 	}
+	for _, q := range []string{"CVE-2026-162901", "GHSA-cg89-42h7-9c3p", "Dolibarr", "google_oauthcallback.php"} {
+		dl, ok := c.Find(q)
+		if !ok || dl.ID != "dolibarr-cve-2026-162901" || dl.Kind != KindDisclosedVuln || dl.MinVersion != "0.20.86" ||
+			strings.Join(dl.Detects.CVEs, ",") != "CVE-2026-162901" {
+			t.Errorf("Find(%s) = %+v, %v", q, dl, ok)
+		}
+	}
 	for _, q := range []string{"CVE-2020-15175", "CVE-2026-52728", "GLPI", "GenericObject"} {
 		g, ok := c.Find(q)
 		if !ok || g.ID != "glpi-cve-2020-15175" || g.Kind != KindExploitedVuln || strings.Join(g.Detects.CVEs, ",") != "CVE-2020-15175,CVE-2026-52728" {

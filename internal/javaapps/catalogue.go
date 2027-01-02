@@ -97,6 +97,10 @@ var (
 	// platformPattern is an operating system's "<vendor>:<product>".
 	platformPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$`)
 	cpePattern      = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
+	// cpeName is a CPE 2.3 vendor or product as NVD writes it: letters,
+	// digits, "-", "." and "_", any other character escaped with a
+	// backslash (dolibarr_erp\/crm).
+	cpeName = regexp.MustCompile(`^(?:[A-Za-z0-9._-]|\\[^A-Za-z0-9])+$`)
 )
 
 // Catalogue is a parsed, validated document.
@@ -139,6 +143,9 @@ func Parse(b []byte) (*Catalogue, error) {
 		for _, cpe := range p.CPEs {
 			if !cpePattern.MatchString(cpe) {
 				return nil, fail(fmt.Errorf("CPE %q is not cpe:2.3:a:<vendor>:<product>[:*:*:<more fields>]", cpe))
+			}
+			if f := winprograms.SplitCPE(cpe); !cpeName.MatchString(f[3]) || !cpeName.MatchString(f[4]) {
+				return nil, fail(fmt.Errorf("CPE %q has a character NVD escapes (write \\/ for /)", cpe))
 			}
 			if prev, dup := cpes[cpe]; dup {
 				return nil, fail(fmt.Errorf("CPE %s is also the source of %s", cpe, prev))

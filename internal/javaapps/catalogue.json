@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "2027-01-01.1",
-  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat), PaperCut NG and MF, print management servers run from their installation directory, and Movable Type and GLPI (with its GenericObject plugin), web applications unpacked into a web root, whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
+  "version": "2027-01-02.1",
+  "description": "Stackurity's curated catalogue of Java web applications deployed in a servlet container (Tomcat, Jetty) or run from their own installation directory or jar (PingIDM, Metabase; TeamCity from its own Tomcat), PaperCut NG and MF, print management servers run from their installation directory, and Movable Type, GLPI (with its GenericObject plugin) and Dolibarr ERP/CRM, web applications unpacked into a web root, whose release the host agent reads from the application's own files, matched against the product's NVD records. Each product's CPE was checked against NVD's CVE API (virtualMatchString) on the verified date. Products not listed are not identified by the agent and are not matched.",
   "products": [
     {
       "id": "apache-roller",
@@ -162,6 +162,26 @@
       ],
       "verified": "2027-01-01",
       "note": "NVD names PaperCut MF under papercut:papercut_mf (35 CVEs on the verified date, all with target software *; 11 configurations are AND with an operating system, 4 of them Windows only). CVE-2026-160616, CVE-2026-160618 and CVE-2026-160619 (in CISA's KEV catalogue since 30 December 2026) are every release before 25.0.15 and 26.0.2 up to 26.0.8; CVE-2026-94182 (KEV the same day) is before 25.0.14 and 26.0.2 up to 26.0.7. NVD's ranges leave out 26.0.0 and 26.0.1. PaperCut NG and PaperCut MF are one server build; version.txt's name tells them apart. The Linux installer unpacks a papercut/ directory as the installation directory; the agent reads name (PaperCut MF) and version-major, version-minor and version-patch from server/version.txt (PaperCut NG 25.0.11, build 75758, in pcng-setup-25.0.11.75758.sh), beside server/server.properties."
+    },
+    {
+      "id": "dolibarr",
+      "label": "Dolibarr ERP/CRM",
+      "cpes": [
+        "cpe:2.3:a:dolibarr:dolibarr_erp\\/crm",
+        "cpe:2.3:a:dolibarr:dolibarr"
+      ],
+      "coverage_note": "the release DOL_VERSION defines (version.inc.php from 23.0, filefunc.inc.php before) in the htdocs directory is matched; installs from the dolibarr.org .deb or .rpm (/usr/share/dolibarr) are left to the package database, whether Google login is configured is not known, and NVD records with no version bound are not matched",
+      "update": "Upgrade Dolibarr to 24.0.5 or later from github.com/Dolibarr/dolibarr/releases or dolibarr.org, following its upgrade guide (replace the htdocs files, keep conf/conf.php and the documents directory, then run the upgrade wizard in install/). The 18.0 to 23.0 branches have no fix for CVE-2026-162901: until you upgrade, turn off Google login (the OAuth module's Google service).",
+      "sources": [
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:dolibarr:dolibarr_erp%5C%2Fcrm",
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?virtualMatchString=cpe:2.3:a:dolibarr:dolibarr",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-162901",
+        "https://github.com/Dolibarr/dolibarr/releases/tag/24.0.5",
+        "https://github.com/Dolibarr/dolibarr/blob/24.0.5/htdocs/version.inc.php",
+        "https://github.com/Dolibarr/dolibarr/blob/22.0.4/htdocs/filefunc.inc.php"
+      ],
+      "verified": "2027-01-02",
+      "note": "NVD names Dolibarr under two products: dolibarr:dolibarr_erp\\/crm (111 CVEs on the verified date; the slash is escaped in the CPE) and dolibarr:dolibarr (32 CVEs, mostly before 2022; one CVE names both), all with target software *. CVE-2026-162901 (Google login accepts an id_token with no e-mail claim and logs in as the single user found, normally the administrator; 18.0.0 up to 24.0.4, fixed in 24.0.5) has no NVD configuration (status Deferred), so Stackurity's curated record STACKURITY-CVE-2026-162901 covers it. Dolibarr is unpacked from its release archive; the agent takes filefunc.inc.php beside main.inc.php and master.inc.php as the htdocs directory and reads define('DOL_MAJOR_VERSION', '24') and define('DOL_MINOR_VERSION', '0.5') from version.inc.php (23.0 on) or define('DOL_VERSION', '22.0.4') from filefunc.inc.php (up to 22.0); a suffixed build (25.0.0-beta) is not a release."
     }
   ]
 }
