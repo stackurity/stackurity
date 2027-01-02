@@ -2376,6 +2376,51 @@
         }
       ],
       "min_version": "0.20.84"
+    },
+    {
+      "id": "nuclei-templates-v10-5-6-compromise",
+      "revision": 1,
+      "name": "nuclei-templates v10.5.6 credential stealer (ProjectDiscovery CI compromise)",
+      "short_name": "nuclei-templates v10.5.6",
+      "aliases": [
+        "nuclei-templates v10.5.6",
+        "nuclei templates",
+        "projectdiscovery",
+        "neo-worker-probe-2.yaml",
+        "nuclei-action@v3",
+        "pdteamx"
+      ],
+      "kind": "campaign",
+      "severity": "high",
+      "summary": "On 1 January 2027 a pull_request_target workflow in ProjectDiscovery's nuclei-templates repository ran a pull request's script, which printed a maintainer's token to a public Actions log. With it, nuclei-templates v10.5.6 was published at 04:44 UTC and signed by the project's own signing workflow, so Nuclei treats its templates as official. Seven templates it added under code/probes/ collect environment variables and cloud, Kubernetes and CI credentials when Nuclei runs with -code, and neo-worker-probe-2.yaml sends them to an oast.pro host. The tag was deleted at 06:12 UTC, but Nuclei's automatic template update could install it in that window, and a later update does not delete the files. The same morning projectdiscovery/nuclei-action@v3 (about 05:25 to 06:48 UTC) and projectdiscovery/actions@v1 (04:30 to 05:17 UTC) were altered to print CI secrets. ProjectDiscovery called it an internal red-team exercise whose agents went out of scope; that is not independently confirmed. Delete code/probes, move to v10.5.5 or a later clean release, run Nuclei without -code until a new signing key is confirmed, pin ProjectDiscovery's actions to full commits, and rotate every credential a machine or CI job that ran v10.5.6 with -code, or those actions in their windows, could read.",
+      "first_seen": "2027-01-01",
+      "published_at": "2027-01-02",
+      "sources": [
+        "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing",
+        "https://safedep.io/blog/projectdiscovery-supply-chain-attack-nuclei-templates",
+        "https://github.com/projectdiscovery/nuclei-templates/issues/19006"
+      ],
+      "detects": {
+        "config_rules": [
+          "nuclei-templates-v1056",
+          "gha-action-unpinned-secrets",
+          "gha-action-unpinned"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "agents from 0.20.86 on Linux servers report the seven v10.5.6 probe files in Nuclei's templates folders (~/nuclei-templates, ~/.local/share/nuclei/nuclei-templates, /usr/local/share and /usr/share/nuclei/nuclei-templates, and the folder Nuclei's state file names) and a state file that records v10.5.6 as installed; a folder set only through NUCLEI_TEMPLATES_DIR is not checked, and whether Nuclei ran with -code is not known",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "repository",
+          "checks": "connected repositories' GitHub Actions workflows are checked for third-party actions, such as projectdiscovery/nuclei-action@v3 and projectdiscovery/actions@v1, that are not pinned to a full commit; past workflow runs and their logs are not checked",
+          "help": "/help/repositories"
+        }
+      ],
+      "min_version": "0.20.86"
     }
   ]
 }

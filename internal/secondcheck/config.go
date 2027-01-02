@@ -37,6 +37,7 @@ const (
 	ruleAdalFlowFiles         = "adalflow-persistence-files"
 	rulePyxcpBinary           = "pyxcp-dropped-binary"
 	ruleAnacronTrigger        = "anacron-backdoor-trigger"
+	ruleNucleiTemplatesV1056  = "nuclei-templates-v1056"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -46,6 +47,12 @@ const (
 	ruleSSHLegacyAlgos        = "ssh-legacy-algorithms"
 	ruleSSHNoPQKex            = "ssh-kex-no-post-quantum"
 )
+
+// nucleiV1056Probes are the template files the compromised nuclei-templates
+// v10.5.6 release added under code/probes (confcheck.NucleiV1056Probes).
+var nucleiV1056Probes = map[string]bool{"neo-worker-probe-2.yaml": true, "neo-ci-probe-2471.yaml": true,
+	"neo-ci-probe-2472.yaml": true, "verify-env-2471-233ee84b.yaml": true, "verify-rce-2471-972b4a47.yaml": true,
+	"vv5113-worker-probe.yaml": true, "vv5113-worker-probe2.yaml": true}
 
 // sshAlgoKeywords are the sshd settings the SSH algorithm rules quote.
 var sshAlgoKeywords = map[string]bool{"ciphers": true, "kexalgorithms": true, "macs": true, "hostkeyalgorithms": true,
@@ -244,6 +251,16 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("The stored path " + quote(in.Path) + " is not the file the pyxcp payload writes.")
 		}
 		return confirmed(in.Path + " was still on the server at the last scan; the compromised pyxcp releases download it and run it as python3-config.")
+	case ruleNucleiTemplatesV1056:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case path.Base(in.Path) == "templates.json" || path.Base(in.Path) == ".templates-config.json":
+			return confirmed(in.Path + " recorded nuclei-templates v10.5.6 as installed at the last scan; that release's signed code/probes templates steal credentials when Nuclei runs with -code.")
+		case !nucleiV1056Probes[path.Base(in.Path)] || path.Base(path.Dir(in.Path)) != "probes" || path.Base(path.Dir(path.Dir(in.Path))) != "code":
+			return couldNot("The stored path " + quote(in.Path) + " is not a probe the nuclei-templates v10.5.6 release added under code/probes.")
+		}
+		return confirmed(in.Path + " was still in the Nuclei templates folder at the last scan; the compromised v10.5.6 release added it, and Nuclei runs it as a signed template.")
 	case ruleAnacronTrigger:
 		switch {
 		case in.AssetKind != "host":

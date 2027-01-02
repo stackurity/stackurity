@@ -94,6 +94,8 @@ func RuleDoc(rule string) string {
 		return GitFilterLureDoc
 	case RulePAMExecHiddenScript, RuleAdalFlowFiles:
 		return PAMExecDoc
+	case RuleNucleiTemplatesV1056:
+		return NucleiTemplatesDoc
 	case RulePyxcpBinary:
 		return PyxcpDoc
 	case RuleAnacronTrigger:
