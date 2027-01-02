@@ -31,7 +31,8 @@ import (
 // compromised adalflow releases leave (pamexec.go), and the binary the
 // compromised pyxcp releases download (pyxcp.go), and files shaped like the
 // anacron backdoor's trigger (anacron.go), and the compromised
-// nuclei-templates v10.5.6 release and its probes (nucleitemplates.go).
+// nuclei-templates v10.5.6 release and its probes (nucleitemplates.go), and
+// the Linux/VC2 botnet's files and start-up entries (vc2botnet.go).
 // Nothing is run; files
 // are only read.
 func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan {
@@ -65,6 +66,7 @@ func Host(ctx context.Context, root string, appDirs []string) *model.ConfigScan 
 		found = append(found, h.pyxcpBinaries()...)
 		found = append(found, h.anacronTriggers()...)
 		found = append(found, h.nucleiTemplates(accounts)...)
+		found = append(found, h.vc2Botnet()...)
 	}
 	if ctx.Err() == nil {
 		found = append(found, h.plaintextGitTokens(accounts)...)

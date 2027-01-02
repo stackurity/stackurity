@@ -100,6 +100,8 @@ func RuleDoc(rule string) string {
 		return PyxcpDoc
 	case RuleAnacronTrigger:
 		return AnacronDoc
+	case RuleVC2Persistence, RuleVC2Name:
+		return VC2Doc
 	}
 	return ""
 }

@@ -407,3 +407,16 @@ func TestNucleiTemplatesV1056Entry(t *testing.T) {
 		}
 	}
 }
+
+// The Linux/VC2 entry detects the bot's files and start-up entries on
+// servers, with its folder and lock file names as signals.
+func TestLinuxVC2BotnetEntry(t *testing.T) {
+	for _, q := range []string{"Linux/VC2", "VC2", "MMD-074-2026"} {
+		e, ok := Embedded().Find(q)
+		if !ok || e.ID != "linux-vc2-botnet" || e.Kind != KindCampaign || e.MinVersion != "0.20.86" ||
+			strings.Join(e.Detects.ConfigRules, ",") != "vc2-botnet-persistence" ||
+			strings.Join(e.Detects.SignalRules, ",") != "vc2-botnet-name" {
+			t.Errorf("Find(%q) = %+v, %v", q, e, ok)
+		}
+	}
+}
