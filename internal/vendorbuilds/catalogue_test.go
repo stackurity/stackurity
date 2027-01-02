@@ -412,3 +412,110 @@ func TestParseCuratedOnly(t *testing.T) {
 		t.Fatalf("acronis-backup-cpanel: %+v", p)
 	}
 }
+
+// mailcow builds SOGo and SOPE from source into its own sogo image, so no
+// package names them: the image is identified by its repository and its
+// release read from the tag, revision included.
+func TestForImageMailcowSOGo(t *testing.T) {
+	c := Default()
+	for _, ref := range []string{
+		"ghcr.io/mailcow/sogo:5.12.14-1",
+		"GHCR.IO/mailcow/sogo:5.12.14-1",
+		"mailcow/sogo:1.133",
+		"docker.io/mailcow/sogo:1.133",
+		"index.docker.io/mailcow/sogo:1.133",
+		"ghcr.io/mailcow/sogo@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+		"ghcr.io/mailcow/sogo",
+	} {
+		repo, _, _ := SplitImageRef(ref)
+		if p := c.ForImage(repo); p == nil || p.ID != "mailcow-sogo" || !p.CuratedOnly || p.Update == "" || p.VendorOnly == "" {
+			t.Errorf("ForImage(%q from %q) = %+v", repo, ref, p)
+		}
+	}
+	// Other mailcow images, lookalike repositories and other registries.
+	for _, ref := range []string{
+		"ghcr.io/mailcow/dovecot:2.3.21.1-7",
+		"ghcr.io/mailcow/nginx:1.03",
+		"ghcr.io/mailcow/sogo-fake:5.12.14-1",
+		"ghcr.io/evil/sogo:5.12.14-1",
+		"mailcow/sogo-fake:5.12.14-1",
+		"evil/mailcow/sogo:5.12.14-1",
+		"registry.example.com/mailcow/sogo:5.12.14-1",
+		"localhost:5000/mailcow/sogo:5.12.14-1",
+		"ghcr.io/mailcow/sogo/extra:5.12.14-1",
+		"sogo:5.12.14-1",
+		"alinto/sogo:5.12.14",
+		"",
+	} {
+		repo, _, _ := SplitImageRef(ref)
+		if p := c.ForImage(repo); p != nil {
+			t.Errorf("ForImage(%q from %q) = %s, want none", repo, ref, p.ID)
+		}
+	}
+}
+
+func TestSplitImageRef(t *testing.T) {
+	for _, tc := range []struct{ ref, repo, tag, digest string }{
+		{"ghcr.io/mailcow/sogo:5.12.14-1", "ghcr.io/mailcow/sogo", "5.12.14-1", ""},
+		{"mailcow/sogo:latest", "mailcow/sogo", "latest", ""},
+		{"docker.io/mailcow/sogo:1.133", "mailcow/sogo", "1.133", ""},
+		{"localhost:5000/mailcow/sogo:5.12.14-1", "localhost:5000/mailcow/sogo", "5.12.14-1", ""},
+		{"localhost:5000/mailcow/sogo", "localhost:5000/mailcow/sogo", "", ""},
+		{"ghcr.io/mailcow/sogo@sha256:abc", "ghcr.io/mailcow/sogo", "", "sha256:abc"},
+		{"ghcr.io/mailcow/sogo:5.12.14-2@sha256:abc", "ghcr.io/mailcow/sogo", "5.12.14-2", "sha256:abc"},
+		{"<none>:<none>", "", "", ""},
+		{"<none>@<none>", "", "", ""},
+		{"", "", "", ""},
+	} {
+		repo, tag, digest := SplitImageRef(tc.ref)
+		if repo != tc.repo || tag != tc.tag || digest != tc.digest {
+			t.Errorf("SplitImageRef(%q) = %q %q %q, want %q %q %q", tc.ref, repo, tag, digest, tc.repo, tc.tag, tc.digest)
+		}
+	}
+}
+
+// The "-N" revision counts: 5.12.14-2 carries mailcow's patched SOPE and
+// 5.12.14-1 does not, though both are SOGo 5.12.14. A tag that is not a
+// release (latest, nightly, a branch) is refused, never read as one.
+func TestImageVersion(t *testing.T) {
+	p := Default().Product("mailcow-sogo")
+	if p == nil {
+		t.Fatal("mailcow-sogo is not catalogued")
+	}
+	for tag, want := range map[string]string{"5.12.14-1": "5.12.14-1", "5.12.14-2": "5.12.14-2", "5.12.15-1": "5.12.15-1", "5.12.9-3": "5.12.9-3"} {
+		if got, err := p.ImageVersion(tag); err != nil || got != want {
+			t.Errorf("ImageVersion(%q) = %q, %v; want %q", tag, got, err, want)
+		}
+	}
+	for _, tag := range []string{"", "latest", "nightly", "master", "5.12.14", "5.12.14-1-rc1", "v5.12.14-1", "1.133", "5.12.14-1a"} {
+		if got, err := p.ImageVersion(tag); err == nil {
+			t.Errorf("ImageVersion(%q) = %q, want an error", tag, got)
+		}
+	}
+	// An image product is matched by its image alone.
+	if len(p.Packages) != 0 || p.Runtime != "" || len(p.CPEList()) != 0 {
+		t.Errorf("mailcow-sogo lists packages, a runtime or CPEs: %+v", p)
+	}
+}
+
+func TestParseImages(t *testing.T) {
+	doc := func(extra string) string {
+		return `{"schema":1,"version":"t","products":[{"id":"x","label":"X","packages":[],"sources":["s"],"verified":"2027-01-02","version":"^(\\d+\\.\\d+-\\d+)$"` + extra + `}]}`
+	}
+	if _, err := Parse([]byte(doc(`,"cpes":[],"curated_only":true,"images":["^ghcr\\.io/x/x$"],"vendor_only":"X's images"`))); err != nil {
+		t.Errorf("image product: %v", err)
+	}
+	for name, extra := range map[string]string{
+		"not anchored":     `,"cpes":[],"curated_only":true,"images":["ghcr\\.io/x/x"],"vendor_only":"X's images"`,
+		"no namespace":     `,"cpes":[],"curated_only":true,"images":["^x$"],"vendor_only":"X's images"`,
+		"no vendor":        `,"cpes":[],"curated_only":true,"images":["^ghcr\\.io/x/x$"]`,
+		"bad pattern":      `,"cpes":[],"curated_only":true,"images":["^ghcr\\.io/x/(x$"],"vendor_only":"X's images"`,
+		"with a runtime":   `,"cpes":[],"curated_only":true,"images":["^ghcr\\.io/x/x$"],"vendor_only":"X's images","runtime":"x","runtime_update":"u"`,
+		"neither":          `,"cpes":[],"curated_only":true`,
+		"not curated only": `,"cpes":["cpe:2.3:a:x:x"],"images":["^ghcr\\.io/x/x$"],"vendor_only":"X's images"`,
+	} {
+		if _, err := Parse([]byte(doc(extra))); err == nil {
+			t.Errorf("%s: parsed", name)
+		}
+	}
+}

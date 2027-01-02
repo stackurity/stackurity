@@ -570,6 +570,14 @@ func TestCuratedVendorBuildsMatch(t *testing.T) {
 		{"STACKURITY-CVE-2026-87887", "acronis-backup-cpanel", "1031", false, ""},
 		{"STACKURITY-CVE-2026-87886", "acronis-backup-cpanel", "998", true, "1021"},
 		{"STACKURITY-CVE-2026-87886", "acronis-backup-cpanel", "1022", false, ""},
+		// mailcow's sogo image by tag, revision included: 5.12.14-2 has
+		// the patched SOPE, 5.12.14-1 (2026-12a) does not.
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.12.14-1", true, "5.12.14-2"},
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.12.9-2", true, "5.12.14-2"},
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.11.2-1", true, "5.12.14-2"},
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.12.14-2", false, ""},
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.12.14-3", false, ""},
+		{"STACKURITY-CVE-2026-160795", "mailcow-sogo", "5.12.15-1", false, ""},
 	} {
 		v := byID[c.rec]
 		if v == nil {
@@ -623,6 +631,9 @@ func TestCuratedVendorBuildsSelected(t *testing.T) {
 	}
 	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("acronis-backup-cpanel")})); len(got) != 9 || !slices.Contains(got, "STACKURITY-CVE-2026-152070") || !slices.Contains(got, "STACKURITY-CVE-2026-155513") || !slices.Contains(got, "STACKURITY-CVE-2026-87886") {
 		t.Errorf("Acronis cPanel plugin installed: %v", got)
+	}
+	if got := ids(curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("mailcow-sogo")})); !slices.Equal(got, []string{"STACKURITY-CVE-2026-160795"}) {
+		t.Errorf("mailcow's sogo image running: %v", got)
 	}
 	if got := curatedVendorBuilds(vs, []*vendorbuilds.Product{cat.Product("nginx")}); len(got) != 0 {
 		t.Errorf("only nginx installed: %v", ids(got))

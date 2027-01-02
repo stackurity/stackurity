@@ -2502,6 +2502,53 @@
         }
       ],
       "min_version": "0.20.86"
+    },
+    {
+      "id": "mailcow-sogo-cve-2026-160795",
+      "revision": 1,
+      "name": "SOGo unauthenticated file read in mailcow (CVE-2026-160795)",
+      "short_name": "mailcow SOGo CVE-2026-160795",
+      "aliases": [
+        "cve-2026-160795",
+        "ghsa-q32f-prv7-wr9v",
+        "mailcow",
+        "mailcow-dockerized",
+        "sogo",
+        "sope",
+        "ghcr.io/mailcow/sogo"
+      ],
+      "kind": "exploited_vuln",
+      "severity": "critical",
+      "summary": "SOPE before 5.12.15, the framework SOGo webmail is built on, lets anyone read files the SOGo process can read without logging in (CVE-2026-160795): its static resource handler accepts backslashes and encoded dot segments in a resource name. Alinto and mailcow report that it is being exploited. In mailcow the readable files include sogo.conf and the Dovecot master credential, so one request can open every mailbox on the server. mailcow builds SOGo and SOPE from source into its ghcr.io/mailcow/sogo image: 5.12.14-1 (mailcow 2026-12a) and earlier are affected; 5.12.14-2 (2026-12b, 28 December 2026) and 5.12.15-1 (2026-12c, 31 December 2026) are fixed. Update mailcow with ./update.sh, and if DOVECOT_MASTER_PASS was set by hand in mailcow.conf, change it afterwards: the update does not. Stackurity reads the tag of the sogo image mailcow runs, as no package in the image names SOGo or SOPE; an image whose tag is not a release (latest, nightly, pulled by digest) is reported as not read. SOGo installed from Alinto's packages.sogo.nu repository is not assessed.",
+      "first_seen": "2026-12-28",
+      "published_at": "2027-01-02",
+      "sources": [
+        "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v",
+        "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b",
+        "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12c",
+        "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15",
+        "https://security-tracker.debian.org/tracker/CVE-2026-160795",
+        "https://orca.security/resources/blog/actively-exploited-sogo-flaw-in-mailcow-exposes-every-mailbox-on-the-server-cve-2026-160795/"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-160795"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "docker",
+          "required": true,
+          "checks": "from 0.20.87 the Stackurity agent's Docker access (--docker) reads the reference of each running container's image, and a mailcow sogo image (ghcr.io/mailcow/sogo, or mailcow/sogo on Docker Hub) is matched by its release tag, 5.12.14-1 affected and 5.12.14-2 fixed; a tag that is not a release, or a digest alone, is reported as not read. Images scanned from a connected registry, mailcow images pulled through another registry or mirror, and SOGo from Alinto's packages.sogo.nu repository are not assessed",
+          "help": "/help/container-images"
+        },
+        {
+          "connection": "host_agent",
+          "checks": "a distribution's sope package on servers and in images is matched against that distribution's own record (Debian's marks sid 5.12.15-1 fixed, bookworm and trixie vulnerable); SOGo and SOPE from Alinto's packages.sogo.nu repository are not assessed",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.87"
     }
   ]
 }

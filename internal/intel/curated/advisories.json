@@ -1466,5 +1466,28 @@
       {"type": "FIX", "url": "https://github.com/Dolibarr/dolibarr/commit/63c7ba0bb70d488dbd07141dc7bfcc3e43e83edd"},
       {"type": "WEB", "url": "https://github.com/Dolibarr/dolibarr/releases/tag/24.0.5"}
     ]
+  },
+  {
+    "id": "STACKURITY-CVE-2026-160795",
+    "published": "2027-01-02T00:00:00Z",
+    "modified": "2027-01-02T00:00:00Z",
+    "aliases": ["CVE-2026-160795", "GHSA-q32f-prv7-wr9v"],
+    "summary": "mailcow's SOGo image: unauthenticated file read through SOPE's static resource handler (exploited)",
+    "details": "SOPE before 5.12.15, the framework SOGo is built on, lets anyone read files the SOGo process can read without logging in: the static resource handler (/SOGo/y/ and /SOGo/WebServerResources/, WOResourceRequestHandler) did not check the resource name, and GNUstep also treats a backslash as a path separator, so a name with backslashes or encoded dot segments points outside the resource directory (SOGo 5.12.14 and earlier; fixed in SOGo and SOPE 5.12.15, 30 December 2026). Alinto and mailcow say it is being exploited. In mailcow the readable files include sogo.conf and the Dovecot master credential, so one request can open every mailbox on the server. mailcow builds SOGo and SOPE from source into its ghcr.io/mailcow/sogo image: 5.12.14-1 (mailcow 2026-12a) and earlier are affected, 5.12.14-2 (2026-12b, 28 December 2026, SOPE with the fix applied) and 5.12.15-1 (2026-12c, 31 December 2026) are fixed. Update mailcow with ./update.sh, and change DOVECOT_MASTER_PASS afterwards if it was set by hand in mailcow.conf: the update does not change it. Alinto rates it CVSS 4.0 9.0 (critical); Orca reports 8.7. Curated by Stackurity because the image lists no sogo or sope package, so the distributions' records (Debian's sope) cannot match it, and no upstream record names the image. A distribution's sope package is matched by that distribution's own record (Debian's); SOGo from Alinto's packages.sogo.nu repository is not matched by this record.",
+    "severity": [
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:H/SA:N"}
+    ],
+    "affected": [
+      {"package": {"ecosystem": "Vendor builds:mailcow-sogo", "name": "mailcow-sogo"},
+       "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "5.12.14-2"}]}]}
+    ],
+    "references": [
+      {"type": "ADVISORY", "url": "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"},
+      {"type": "WEB", "url": "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b"},
+      {"type": "WEB", "url": "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12c"},
+      {"type": "WEB", "url": "https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15"},
+      {"type": "WEB", "url": "https://security-tracker.debian.org/tracker/CVE-2026-160795"},
+      {"type": "WEB", "url": "https://orca.security/resources/blog/actively-exploited-sogo-flaw-in-mailcow-exposes-every-mailbox-on-the-server-cve-2026-160795/"}
+    ]
   }
 ]

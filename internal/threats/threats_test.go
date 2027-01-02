@@ -81,6 +81,14 @@ func TestEmbedded(t *testing.T) {
 			t.Errorf("Find(%s) = %+v, %v", q, dl, ok)
 		}
 	}
+	for _, q := range []string{"CVE-2026-160795", "GHSA-q32f-prv7-wr9v", "mailcow", "SOGo", "ghcr.io/mailcow/sogo"} {
+		mc, ok := c.Find(q)
+		if !ok || mc.ID != "mailcow-sogo-cve-2026-160795" || mc.Kind != KindExploitedVuln || mc.Severity != "critical" || mc.MinVersion != "0.20.87" ||
+			strings.Join(mc.Detects.CVEs, ",") != "CVE-2026-160795" || len(mc.Needs) != 2 || mc.Needs[0].Connection != ConnDocker || !mc.Needs[0].Required ||
+			!strings.Contains(mc.Needs[0].Checks, "not read") || !strings.Contains(mc.Summary, "not assessed") {
+			t.Errorf("Find(%s) = %+v, %v", q, mc, ok)
+		}
+	}
 	for _, q := range []string{"CVE-2020-15175", "CVE-2026-52728", "GLPI", "GenericObject"} {
 		g, ok := c.Find(q)
 		if !ok || g.ID != "glpi-cve-2020-15175" || g.Kind != KindExploitedVuln || strings.Join(g.Detects.CVEs, ",") != "CVE-2020-15175,CVE-2026-52728" {

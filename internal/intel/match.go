@@ -188,6 +188,11 @@ func (e *Evaluator) EvaluateLocked(ctx context.Context, componentIDs []int64, as
 		// A runtime found outside a package manager that the vendor build
 		// catalogue lists (nginx): matched like the vendor's packages.
 		runtimeVP, runtimeWhy := runtimePlan(e.vendorCatalogue(), r)
+		// So is a product a vendor compiles into its own image (mailcow's
+		// SOGo), read from the image's reference.
+		if ivp := imagePlan(e.vendorCatalogue(), r); ivp != nil {
+			runtimeVP, runtimeWhy = ivp, ""
+		}
 		switch {
 		case isWindowsOS(r):
 			// Its build is evaluated against Windows updates below, with

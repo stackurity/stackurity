@@ -86,37 +86,40 @@ func runtimePlan(cat *vendorbuilds.Catalogue, r store.EvalRow) (*vendorPlan, str
 func RuntimeProgramKey(id string) string { return "runtime:" + id }
 
 // installedRuntimeBuilds returns the catalogued products installed as a
-// runtime outside a package manager anywhere in the installation.
+// runtime outside a package manager, or reported from a vendor image's
+// reference (imagebuilds.go), anywhere in the installation.
 func installedRuntimeBuilds(ctx context.Context, st *store.Store) ([]*vendorbuilds.Product, error) {
 	var out []*vendorbuilds.Product
 	for _, p := range vendorbuilds.Default().Products() {
-		if p.Runtime == "" {
-			continue
-		}
-		ids, err := st.ComponentsWithPurlKey(ctx, "pkg:generic/"+p.Runtime)
-		if err != nil {
-			return nil, err
-		}
-		if len(ids) > 0 {
-			out = append(out, p)
+		for _, key := range genericPurlKeys(p) {
+			ids, err := st.ComponentsWithPurlKey(ctx, key)
+			if err != nil {
+				return nil, err
+			}
+			if len(ids) > 0 {
+				out = append(out, p)
+				break
+			}
 		}
 	}
 	return out, nil
 }
 
 // runtimeBuildComponents is what a vendor build sync re-evaluates of the
-// runtimes it covers.
+// runtimes and vendor images it covers.
 func runtimeBuildComponents(ctx context.Context, st *store.Store, res *SyncResult) ([]int64, error) {
 	var out []int64
 	for _, p := range vendorbuilds.Default().Products() {
-		if p.Runtime == "" || !(res.All || res.Packages[store.PackageRef{BaseEcosystem: vendorbuilds.Ecosystem, Name: p.ID}]) {
+		if !(res.All || res.Packages[store.PackageRef{BaseEcosystem: vendorbuilds.Ecosystem, Name: p.ID}]) {
 			continue
 		}
-		ids, err := st.ComponentsWithPurlKey(ctx, "pkg:generic/"+p.Runtime)
-		if err != nil {
-			return nil, err
+		for _, key := range genericPurlKeys(p) {
+			ids, err := st.ComponentsWithPurlKey(ctx, key)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, ids...)
 		}
-		out = append(out, ids...)
 	}
 	return out, nil
 }
