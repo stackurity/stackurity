@@ -395,3 +395,15 @@ func TestPyxcpDetectsDroppedBinary(t *testing.T) {
 		t.Errorf("Find(pyxcp-tcg.bin) = %+v, %v", px, ok)
 	}
 }
+
+// The nuclei-templates entry detects the v10.5.6 probes on servers and
+// unpinned ProjectDiscovery actions in repositories.
+func TestNucleiTemplatesV1056Entry(t *testing.T) {
+	for _, q := range []string{"nuclei-templates v10.5.6", "neo-worker-probe-2.yaml"} {
+		e, ok := Embedded().Find(q)
+		if !ok || e.ID != "nuclei-templates-v10-5-6-compromise" || e.Kind != KindCampaign ||
+			strings.Join(e.Detects.ConfigRules, ",") != "nuclei-templates-v1056,gha-action-unpinned-secrets,gha-action-unpinned" {
+			t.Errorf("Find(%q) = %+v, %v", q, e, ok)
+		}
+	}
+}
