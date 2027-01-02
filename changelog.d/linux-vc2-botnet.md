@@ -1,3 +1,0 @@
-### Security
-
-- **The Linux/VC2 botnet's files and start-up entries are flagged on Linux servers (`vc2-botnet-persistence`, `vc2-botnet-name`).** MalwareMustDie reported the IoT bot on 31 December 2026; it copies itself as `sshd` into hidden folders such as `/var/lib/.httpd_cache` and `/root/.vc`, with a helper script `.kc.sh`, and starts again from cron, `/etc/cron.d/.vc2`, `/etc/init.d/S99vc2`, `/etc/rc.local` and the hidden systemd unit `.b.service`. The agent reports those files and start-up lines as high, and the bot's folder, lock file and older unit names on their own as medium. The threat catalogue has an entry for it, so the threat check reports what it found. See [risky settings](docs/config-checks.md#linuxvc2-botnet).

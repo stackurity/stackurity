@@ -6,6 +6,14 @@ Each release's section is published as its GitHub release notes, and a tag witho
 
 ## Unreleased
 
+## 0.20.86
+
+### Security
+
+- **Dolibarr ERP/CRM is identified and matched, including CVE-2026-162901 (Google login bypass to administrator).** Dolibarr 18.0.0 up to 24.0.4 logs an unauthenticated visitor in as the administrator when Google login is configured, because its Google OAuth callback accepts an id_token with no e-mail claim; only 24.0.5 (2 January 2027) has the fix. Dolibarr is unpacked from its release archive into a web root with no package a feed names, so it was never reported. The apps scanner now takes `filefunc.inc.php` beside `main.inc.php` and `master.inc.php` as Dolibarr's `htdocs` folder (servers and container images, including `dolibarr/dolibarr`; also found from the top of an unpacked archive), reads the release from `version.inc.php` (23.0 on) or `filefunc.inc.php` (up to 22.0), and matches it against NVD (`dolibarr:dolibarr_erp\/crm`, `dolibarr:dolibarr`). NVD has deferred CVE-2026-162901, so Stackurity's own record covers it. A threat notice covers the CVE. Pre-release builds are failed coverage; installs from the dolibarr.org `.deb` or `.rpm` are not matched, and whether Google login is configured is not read.
+- **The Linux/VC2 botnet's files and start-up entries are flagged on Linux servers (`vc2-botnet-persistence`, `vc2-botnet-name`).** MalwareMustDie reported the IoT bot on 31 December 2026; it copies itself as `sshd` into hidden folders such as `/var/lib/.httpd_cache` and `/root/.vc`, with a helper script `.kc.sh`, and starts again from cron, `/etc/cron.d/.vc2`, `/etc/init.d/S99vc2`, `/etc/rc.local` and the hidden systemd unit `.b.service`. The agent reports those files and start-up lines as high, and the bot's folder, lock file and older unit names on their own as medium. The threat catalogue has an entry for it, so the threat check reports what it found. See [risky settings](docs/config-checks.md#linuxvc2-botnet).
+- **The compromised nuclei-templates v10.5.6 release is flagged on Linux servers (`nuclei-templates-v1056`).** On 1 January 2027 a token leaked from ProjectDiscovery's CI was used to publish v10.5.6, signed with the project's own key; seven templates it added under `code/probes/` steal environment variables and cloud, Kubernetes and CI credentials when Nuclei runs with `-code`. The agent reports those files in Nuclei's templates folders (`~/nuclei-templates`, `~/.local/share/nuclei/nuclei-templates`, the system folders and the folder Nuclei's state file names), and a state file that records v10.5.6 as installed. A later template update does not delete the files. The threat catalogue has an entry for the compromise, so the threat check reports what it found. See [risky settings](docs/config-checks.md#nuclei-templates-v1056).
+
 ## 0.20.85
 
 ### Added
