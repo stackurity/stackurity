@@ -338,6 +338,18 @@ func (s *Scanner) discoverIn(w *walk, base, dir string, depth int, site string) 
 		w.out = append(w.out, Discovered{Dir: dir, By: []string{glpiIncludes}})
 		return
 	}
+	if depth > 0 {
+		if h := s.dolibarrDir(dir); h != "" && !w.seen[h] {
+			// A Dolibarr install: its htdocs directory (/var/www/html in the
+			// dolibarr/dolibarr image), or the top of its release archive
+			// (/var/www/dolibarr), whose htdocs/ is what the web server
+			// serves and whose dev files (pyproject.toml) are not an
+			// application (dolibarr.go).
+			w.seen[dir], w.seen[h] = true, true
+			w.out = append(w.out, Discovered{Dir: h, By: []string{dolibarrFileFunc}})
+			return
+		}
+	}
 	manifest := s.marker(dir, markers)
 	index := ""
 	if !w.bases[dir] {
@@ -716,6 +728,11 @@ func (s *Scanner) ScanApp(ctx context.Context, dir string) App {
 	glpiObs, glpiCov := s.glpi(dir, den)
 	add(glpiObs)
 	app.Coverage = append(app.Coverage, glpiCov...)
+	// A Dolibarr install's release, from version.inc.php or
+	// filefunc.inc.php (dolibarr.go).
+	dolObs, dolCov := s.dolibarr(dir, den)
+	add(dolObs)
+	app.Coverage = append(app.Coverage, dolCov...)
 	// Adminer copied into the application as one .php file, unless its
 	// Composer files gave it (adminer.go).
 	adminerObs, adminerCov := s.adminer(dir, app.Observations, den)

@@ -2421,6 +2421,49 @@
         }
       ],
       "min_version": "0.20.86"
+    },
+    {
+      "id": "dolibarr-cve-2026-162901",
+      "revision": 1,
+      "name": "Dolibarr ERP/CRM Google login bypass to administrator (CVE-2026-162901)",
+      "short_name": "Dolibarr CVE-2026-162901",
+      "aliases": [
+        "cve-2026-162901",
+        "ghsa-cg89-42h7-9c3p",
+        "dolibarr",
+        "dolibarr erp/crm",
+        "google_oauthcallback.php"
+      ],
+      "kind": "disclosed_vuln",
+      "severity": "high",
+      "summary": "Dolibarr ERP/CRM 18.0.0 up to 24.0.4 lets an unauthenticated visitor log in as the administrator when Google login is configured (CVE-2026-162901). Its Google OAuth callback, google_oauthcallback.php, accepts an id_token with no e-mail claim: an attacker with any Google account the OAuth client accepts starts the login without the e-mail scope, the user lookup runs with an empty e-mail, and Dolibarr logs them in as the single user it finds, normally the administrator. VulnCheck rates it CVSS 4.0 9.2 (3.1: 8.1); it is not known to be exploited. Only 24.0.5 (2 January 2027) has the fix; the 18.0 to 23.0 branches have none. Upgrade to 24.0.5, or turn off Google login until you can. Stackurity reads the Dolibarr release on servers and in container images and matches it against its own record of the CVE, as NVD has deferred it; it does not see whether Google login is configured, so every affected release is reported.",
+      "first_seen": "2026-12-31",
+      "published_at": "2027-01-02",
+      "sources": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-162901",
+        "https://github.com/advisories/GHSA-cg89-42h7-9c3p",
+        "https://github.com/Dolibarr/dolibarr/pull/44649",
+        "https://github.com/Dolibarr/dolibarr/releases/tag/24.0.5"
+      ],
+      "detects": {
+        "cves": [
+          "CVE-2026-162901"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "from 0.20.86 the Stackurity agent on each Linux server reads the Dolibarr release (version.inc.php, or filefunc.inc.php before 23.0, in the htdocs folder beside main.inc.php and master.inc.php) in the applications it finds below /srv, /var/www, /opt, /app and home directories and the document roots the web server serves, and matches it; installs from the dolibarr.org .deb or .rpm (/usr/share/dolibarr) are reported as that package and not matched, and whether Google login is configured is not known",
+          "help": "/help/add-server"
+        },
+        {
+          "connection": "docker",
+          "checks": "from 0.20.86, container images (from the agent's Docker access or a connected registry), including dolibarr/dolibarr, are checked for a Dolibarr install at an affected release",
+          "help": "/help/container-images"
+        }
+      ],
+      "min_version": "0.20.86"
     }
   ]
 }

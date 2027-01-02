@@ -3,6 +3,7 @@ package intel
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -721,6 +722,106 @@ func TestEvaluatePaperCut(t *testing.T) {
 		slices.Sort(want)
 		if got := keysOf(byKey); !slices.Equal(got, want) {
 			t.Errorf("PaperCut NG %s: %v (want %v)", c.version, got, want)
+		}
+	}
+}
+
+// Dolibarr, which the agent reads from its htdocs directory, is matched by
+// release against NVD's records for dolibarr:dolibarr_erp\/crm and
+// dolibarr:dolibarr (four real records saved from the CVE API on 2 January
+// 2027, from both products, in one page), and against Stackurity's curated
+// record for CVE-2026-162901 (Google login bypass, 18.0.0 up to 24.0.4),
+// which NVD has deferred with no configuration and so never reads. The
+// escaped slash of the CPE reaches NVD's query as NVD wants it.
+func TestEvaluateDolibarr(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "javaapps", "nvd-dolibarr.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var page nvdResponse
+	if err := json.Unmarshal(b, &page); err != nil {
+		t.Fatal(err)
+	}
+	p := javaapps.Default().Product("dolibarr")
+	if p == nil || p.PurlKey() != "pkg:generic/dolibarr" {
+		t.Fatalf("catalogue: %+v", p)
+	}
+	var advs []store.AdvisoryMatch
+	for _, w := range page.Vulnerabilities {
+		v := nvdRecord(p, w.CVE, nvdAnomalies{})
+		if (v == nil) != (w.CVE.ID == "CVE-2026-162901") {
+			t.Fatalf("%s: read %v", w.CVE.ID, v != nil)
+		}
+		if v != nil {
+			advs = append(advs, store.AdvisoryMatch{ID: v.ID, GroupKey: w.CVE.ID, Aliases: v.Aliases, Summary: v.Summary,
+				Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: v.Affected[0]})
+		}
+	}
+	if len(advs) != 4 {
+		t.Fatalf("%d Dolibarr records", len(advs))
+	}
+	if q := (url.Values{"virtualMatchString": {p.CPEList()[0]}}).Encode(); q != "virtualMatchString=cpe%3A2.3%3Aa%3Adolibarr%3Adolibarr_erp%5C%2Fcrm" {
+		t.Errorf("query %s", q)
+	}
+	all, err := parseCurated(curatedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec *osv.Vulnerability
+	for _, v := range curatedJavaApps(all, []*javaapps.Product{p}) {
+		if v.Affected[0].Package.Ecosystem != p.Ecosystem() {
+			t.Errorf("%s stored for Dolibarr: %+v", v.ID, v.Affected[0].Package)
+		}
+		if v.ID == "STACKURITY-CVE-2026-162901" {
+			rec = v
+		}
+	}
+	if rec == nil || !slices.Equal(rec.Aliases, []string{"CVE-2026-162901", "GHSA-cg89-42h7-9c3p"}) {
+		t.Fatalf("STACKURITY-CVE-2026-162901 not selected for a deployed Dolibarr: %+v", rec)
+	}
+	for _, eco := range []string{"Packagist", "npm", "Maven"} {
+		if curatedIn(rec, eco) {
+			t.Errorf("Dolibarr's record would be stored with the %s OSV feed", eco)
+		}
+	}
+	advs = append(advs, store.AdvisoryMatch{ID: rec.ID, GroupKey: "CVE-2026-162901", Aliases: rec.Aliases, Summary: rec.Summary,
+		Feed: FeedJavaApps, Ecosystem: p.Ecosystem(), Affected: rec.Affected[0]})
+
+	now := time.Now()
+	e := &Evaluator{}
+	synced := map[string]store.Feed{FeedJavaApps: {Name: FeedJavaApps, Enabled: true, LastSuccess: &now, Ecosystems: []string{p.Ecosystem()}}}
+	for _, c := range []struct {
+		version string
+		want    []string
+	}{
+		{"13.0.0", []string{"CVE-2021-42220", "CVE-2025-67486", "CVE-2026-81729"}},
+		{"17.0.4", []string{"CVE-2025-67486", "CVE-2026-81729"}},
+		{"18.0.0", []string{"CVE-2025-67486", "CVE-2026-162901", "CVE-2026-81729"}},
+		{"22.0.4", []string{"CVE-2026-162901", "CVE-2026-77923", "CVE-2026-81729"}},
+		{"23.0.4", []string{"CVE-2026-162901", "CVE-2026-77923"}},
+		{"24.0.4", []string{"CVE-2026-162901"}},
+		{"24.0.5", nil},
+		{"25.0.0", nil},
+	} {
+		r := store.EvalRow{InventoryID: 1, AssetID: 1, ComponentID: 1, Type: "generic", PurlKey: p.PurlKey(),
+			Purl: p.PurlKey() + "@" + c.version, Version: c.version, Confidence: "confirmed", Evidence: map[string]string{"kind": javaapps.KindWebroot}}
+		rc := store.RowCoverage{InventoryID: 1, State: store.CoverageEvaluated}
+		found, err := e.evaluateJavaApp(context.Background(), r, synced, map[string][]store.AdvisoryMatch{p.ID: advs}, map[string]int{}, &rc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rc.State != store.CoverageEvaluated || !strings.Contains(rc.Reason, "matched as Dolibarr ERP/CRM "+c.version) {
+			t.Errorf("%s: %+v", c.version, rc)
+		}
+		byKey := map[string]store.FindingInput{}
+		for _, f := range found {
+			byKey[f.Key] = f
+		}
+		if got := keysOf(byKey); !slices.Equal(got, c.want) {
+			t.Errorf("Dolibarr %s: %v (want %v)", c.version, got, c.want)
+		}
+		if f, ok := byKey["CVE-2026-162901"]; ok && f.FixedVersion != "24.0.5" {
+			t.Errorf("Dolibarr %s: CVE-2026-162901 fixed in %q", c.version, f.FixedVersion)
 		}
 	}
 }
