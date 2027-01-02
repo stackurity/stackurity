@@ -2423,6 +2423,44 @@
       "min_version": "0.20.86"
     },
     {
+      "id": "linux-vc2-botnet",
+      "revision": 1,
+      "name": "Linux/VC2 IoT botnet (DDoS, victim proxy network and remote control)",
+      "short_name": "Linux/VC2 botnet",
+      "aliases": [
+        "Linux/VC2",
+        "VC2",
+        "VC2 botnet",
+        "MMD-074-2026"
+      ],
+      "kind": "campaign",
+      "severity": "high",
+      "summary": "MalwareMustDie reported Linux/VC2 on 31 December 2026 (MMD-074-2026): an ELF bot for routers, cameras, DVRs and small Linux servers with weak logins or old firmware, with ARM, arm64 and x86-64 builds. It spreads by guessing Telnet logins (71 default and weak pairs, tcp/23 and tcp/2323) and with old, public flaws, and uses the device for DDoS floods, as a proxy that relays other people's traffic, and for remote control. Its installer copies the bot as sshd into the first writable one of /var/lib/.httpd_cache, /root/.vc, /usr/local/bin/.vc, /var/tmp/.vc and /home/.vc, writes a helper script .kc.sh next to it that starts the bot again every minute, and registers in every start-up place it finds: the user's crontab, /etc/cron.d/.vc2, /etc/init.d/S99vc2, a last line in /etc/rc.local, and a hidden systemd unit /etc/systemd/system/.b.service described only as sshd. It covers its /proc entry so ps and top cannot read it, closes Telnet and other service ports to everyone but its own hosts, and stops rival bots. Deleting the program is not enough while one start-up entry remains. Cut the device's internet access, save the evidence, remove every start-up entry before stopping the bot, then rebuild from clean media or firmware and change every password and key that was on it.",
+      "first_seen": "2026-12-31",
+      "published_at": "2027-01-02",
+      "sources": [
+        "https://blog.malwaremustdie.org/2026/12/mmd-074-2026-linuxvc2-yet-another-elf.html",
+        "https://securityaffairs.com/207026/malware/linux-vc2-a-new-iot-botnet-combines-ddos-attacks-proxy-abuse-and-remote-control.html"
+      ],
+      "detects": {
+        "config_rules": [
+          "vc2-botnet-persistence"
+        ],
+        "signal_rules": [
+          "vc2-botnet-name"
+        ]
+      },
+      "needs": [
+        {
+          "connection": "host_agent",
+          "required": true,
+          "checks": "agents from 0.20.86 on Linux servers report the bot's sshd copy and .kc.sh helper script in its five hidden folders, /etc/cron.d/.vc2, /etc/init.d/S99vc2, crontab and /etc/rc.local lines that run .kc.sh, and hidden systemd units described only as sshd; its folders, lock files and older vc2b-* units on their own are signals. Its hidden process, firewall rules, network contacts and file hashes are not checked, and routers and cameras without the agent are not covered",
+          "help": "/help/add-server"
+        }
+      ],
+      "min_version": "0.20.86"
+    },
+    {
       "id": "dolibarr-cve-2026-162901",
       "revision": 1,
       "name": "Dolibarr ERP/CRM Google login bypass to administrator (CVE-2026-162901)",

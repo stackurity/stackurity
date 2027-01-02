@@ -38,6 +38,7 @@ const (
 	rulePyxcpBinary           = "pyxcp-dropped-binary"
 	ruleAnacronTrigger        = "anacron-backdoor-trigger"
 	ruleNucleiTemplatesV1056  = "nuclei-templates-v1056"
+	ruleVC2Persistence        = "vc2-botnet-persistence"
 	ruleNPMToken              = "npm-token-plaintext"
 	rulePyPIToken             = "pypi-token-plaintext"
 	ruleDockerConfig          = "docker-registry-auth-plaintext"
@@ -261,6 +262,14 @@ func checkConfig(in store.ConfigRecheckInput) Verdict {
 			return couldNot("The stored path " + quote(in.Path) + " is not a probe the nuclei-templates v10.5.6 release added under code/probes.")
 		}
 		return confirmed(in.Path + " was still in the Nuclei templates folder at the last scan; the compromised v10.5.6 release added it, and Nuclei runs it as a signed template.")
+	case ruleVC2Persistence:
+		switch {
+		case in.AssetKind != "host":
+			return couldNot("Nothing was stored to say which server the file is on.")
+		case !strings.HasPrefix(in.Path, "/"):
+			return couldNot("The stored path " + quote(in.Path) + " is not a file on the server.")
+		}
+		return confirmed(in.Path + " was still on the server at the last scan; the Linux/VC2 botnet's installer writes this file or start-up entry (MalwareMustDie MMD-074-2026).")
 	case ruleAnacronTrigger:
 		switch {
 		case in.AssetKind != "host":
