@@ -13,6 +13,11 @@
 // version (nginx, php8.3-common), never a separately versioned one built
 // alongside it (php8.3-redis, a PECL extension, has its own version).
 //
+// A product a vendor compiles into its own container image instead
+// (mailcow's SOGo in ghcr.io/mailcow/sogo) is listed by the image's
+// repository (Product.Images) and read from the image's tag; only
+// Stackurity's curated records are matched for it.
+//
 // The data is a versioned JSON document (catalogue.json, embedded in the
 // binary). Every pattern is a regular expression anchored at both ends and
 // matched without regard to case.
@@ -110,19 +115,38 @@ type Product struct {
 	// with no other editions (PHP): every build is matched by its release.
 	RuntimeEdition string `json:"runtime_edition,omitempty"`
 	// RuntimeUpdate says how such a binary is usually updated.
-	RuntimeUpdate string   `json:"runtime_update,omitempty"`
-	Sources       []string `json:"sources"`
-	Verified      string   `json:"verified"`
-	Note          string   `json:"note,omitempty"`
+	RuntimeUpdate string `json:"runtime_update,omitempty"`
+	// Images match the repository of a container image its vendor builds
+	// the product from source into, so the image's packages never name it
+	// (mailcow's ghcr.io/mailcow/sogo, with SOGo and SOPE compiled in): the
+	// agent reports such an image's release from its tag as
+	// pkg:generic/<id> (evidence kind KindImage). The repository is
+	// compared lower case, with docker.io/ and index.docker.io/ removed
+	// (SplitImageRef); each pattern names a namespace. Only for a
+	// curated_only product with vendor_only (the vendor whose images these
+	// are): Version reads the tag, whose first group may keep a "-N"
+	// revision (ImageVersion).
+	Images   []string `json:"images,omitempty"`
+	Sources  []string `json:"sources"`
+	Verified string   `json:"verified"`
+	Note     string   `json:"note,omitempty"`
 
 	packages []*regexp.Regexp
+	images   []*regexp.Regexp
 	version  *regexp.Regexp
 }
+
+// KindImage is the evidence kind of a product the agent identified from a
+// container image's reference (Product.Images).
+const KindImage = "image-reference"
 
 var (
 	idPattern  = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	dottedNums = regexp.MustCompile(`^\d+(?:\.\d+)*$`)
-	cpePattern = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
+	// imageRelease is an image tag's release: dotted numbers and an
+	// optional "-N" revision (mailcow's 5.12.14-2).
+	imageRelease = regexp.MustCompile(`^\d+(?:\.\d+)+(?:-\d+)?$`)
+	cpePattern   = regexp.MustCompile(`^cpe:2\.3:a:[^:*]+:[^:*]+(?::\*:\*(?::[^:]+){0,6})?$`)
 )
 
 // Catalogue is a parsed, validated document.
@@ -174,15 +198,27 @@ func Parse(b []byte) (*Catalogue, error) {
 		switch {
 		case p.CuratedOnly && len(p.CPEs) > 0:
 			return nil, fail(errors.New("a curated_only product lists no CPEs: NVD's records are not read for it"))
-		case p.CuratedOnly && (p.Runtime != "" || len(p.Packages) == 0):
-			return nil, fail(errors.New("a curated_only product is read from its packages only"))
+		case p.CuratedOnly && (p.Runtime != "" || len(p.Packages)+len(p.Images) == 0):
+			return nil, fail(errors.New("a curated_only product is read from its packages or images only"))
 		case !p.CuratedOnly && len(p.CPEs) == 0:
 			return nil, fail(errors.New("needs CPEs (or curated_only)"))
+		case len(p.Images) > 0 && (!p.CuratedOnly || p.VendorOnly == ""):
+			return nil, fail(errors.New("a product read from images is curated_only and names its vendor (vendor_only)"))
 		}
 		// A product its vendor ships no packages of (Apache Tomcat, a
 		// tarball) is listed for its runtime alone.
-		if len(p.Packages) == 0 && p.Runtime == "" {
+		if len(p.Packages) == 0 && p.Runtime == "" && len(p.Images) == 0 {
 			return nil, fail(errors.New("needs packages or a runtime"))
+		}
+		for _, s := range p.Images {
+			re, err := compileAnchored("image", s)
+			if err != nil {
+				return nil, fail(err)
+			}
+			if !strings.Contains(s, "/") {
+				return nil, fail(fmt.Errorf("image pattern %q names no namespace", s))
+			}
+			p.images = append(p.images, re)
 		}
 		if _, err := time.Parse("2006-01-02", p.Verified); err != nil {
 			return nil, fail(fmt.Errorf("verified %q is not a date", p.Verified))
@@ -236,6 +272,13 @@ func Parse(b []byte) (*Catalogue, error) {
 			return nil, fail(errors.New("runtime_edition and runtime_update need a runtime"))
 		}
 		c.byID[p.ID] = p
+	}
+	// An image product is reported as pkg:generic/<id>, which must not be
+	// a runtime's name.
+	for _, p := range c.doc.Products {
+		if len(p.Images) > 0 && c.byRuntime[p.ID] != nil {
+			return nil, fmt.Errorf("vendor build catalogue: %s is read from images and is the runtime name of %s", p.ID, c.byRuntime[p.ID].ID)
+		}
 	}
 	// A package belongs to one product at most.
 	for _, p := range c.doc.Products {
@@ -305,6 +348,63 @@ func (c *Catalogue) Identify(purlType, name string) (*Product, int) {
 		}
 	}
 	return nil, 0
+}
+
+// ForImage returns the product a container image repository (as
+// SplitImageRef returns it) is a vendor's build of, or nil.
+func (c *Catalogue) ForImage(repository string) *Product {
+	if repository == "" {
+		return nil
+	}
+	for i := range c.doc.Products {
+		p := &c.doc.Products[i]
+		for _, re := range p.images {
+			if re.MatchString(repository) {
+				return p
+			}
+		}
+	}
+	return nil
+}
+
+// SplitImageRef splits an image reference ("ghcr.io/mailcow/sogo:5.12.14-2",
+// "mailcow/sogo@sha256:…") into its repository, tag and digest. The
+// repository is lower case, without the docker.io/ or index.docker.io/
+// Docker Hub prefix Docker itself leaves out; a registry with a port
+// (localhost:5000/...) keeps it. "<none>:<none>" is no reference.
+func SplitImageRef(ref string) (repository, tag, digest string) {
+	ref = strings.TrimSpace(ref)
+	if at := strings.Index(ref, "@"); at >= 0 {
+		ref, digest = ref[:at], ref[at+1:]
+	}
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		ref, tag = ref[:i], ref[i+1:]
+	}
+	if ref == "<none>" || tag == "<none>" || digest == "<none>" {
+		return "", "", ""
+	}
+	repository = strings.ToLower(ref)
+	for _, hub := range []string{"docker.io/", "index.docker.io/"} {
+		repository = strings.TrimPrefix(repository, hub)
+	}
+	return repository, tag, digest
+}
+
+// ImageVersion reads the release of an image product from an image tag:
+// the Version pattern's first group, dotted numbers with an optional "-N"
+// revision that is kept, as the vendor's rebuilds of one upstream release
+// differ (mailcow's sogo 5.12.14-2 has the patched SOPE, 5.12.14-1 not).
+// A tag that is not a release (latest, nightly, a branch) is an error.
+func (p *Product) ImageVersion(tag string) (string, error) {
+	t := strings.TrimSpace(tag)
+	if t == "" {
+		return "", fmt.Errorf("the image has no tag (pulled by digest), so its %s release was not read", p.Label)
+	}
+	m := p.version.FindStringSubmatch(t)
+	if m == nil || !imageRelease.MatchString(m[1]) {
+		return "", fmt.Errorf("the image tag %q is not in the release form read for %s (numbers and a -N revision, such as 5.12.14-2), so its release was not read", t, p.Label)
+	}
+	return m[1], nil
 }
 
 // NamePattern is one regular expression (POSIX, for a database query)

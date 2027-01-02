@@ -255,6 +255,9 @@ func (s *Scanner) imageBatch(ctx context.Context, col model.Collector, host mode
 
 	r, ok := s.reading(ctx, im, scope, read)
 	fill(b, scope, r, ok)
+	// A product its vendor compiles into the image (mailcow's SOGo) is
+	// told by the image's reference alone, whether or not it was read.
+	b.Observations = append(b.Observations, imageReferenceObservations(im.info, im.refs)...)
 	return b
 }
 

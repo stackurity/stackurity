@@ -37,6 +37,7 @@ type vendorPlan struct {
 	// (runtimebuilds.go): "unmanaged" or "homebrew"; repo is "" then.
 	install string
 	binary  string // the runtime's binary, when the agent said
+	image   string // the image repository, for install "image"
 }
 
 // vendorType is a package type the vendor build catalogue can list.
@@ -165,6 +166,10 @@ func (e *Evaluator) evaluateVendorBuild(ctx context.Context, r store.EvalRow, vp
 	p := vp.product
 	feed, configured := feeds[FeedVendorBuilds]
 	switch {
+	case vp.verr != nil && vp.install == installImage:
+		// Not read rather than clean: the tag does not say the release.
+		rc.State, rc.Reason = store.CoverageUnsupported, vendorUnsupported(vp.repo, vp.verr.Error())
+		return nil, nil
 	case vp.verr != nil && vp.install != "":
 		rc.State, rc.Reason = store.CoverageUnsupported, runtimeNotMatched+": "+vp.verr.Error()
 		return nil, nil
@@ -211,6 +216,8 @@ func (e *Evaluator) evaluateVendorBuild(ctx context.Context, r store.EvalRow, vp
 		} else {
 			notes = append(notes, fmt.Sprintf("built by %s: matched as %s %s against NVD's records for %s", vp.repo, p.Label, vp.version, p.Label))
 		}
+	case installImage:
+		notes = append(notes, fmt.Sprintf("built by %s: identified from the image reference %s:%s and matched as %s %s against Stackurity's curated records (no package in the image names it)", vp.repo, vp.image, vp.version, p.Label, vp.version))
 	case "homebrew":
 		notes = append(notes, fmt.Sprintf("installed by Homebrew, which builds the upstream release: matched as %s %s against NVD's records for %s", p.Label, vp.version, p.Label))
 	default:
@@ -237,7 +244,7 @@ func (e *Evaluator) evaluateVendorBuild(ctx context.Context, r store.EvalRow, vp
 		// (fixplan ProgramUpdate); "vendor:" keeps the ids apart from the
 		// Windows program catalogue's.
 		ev["program"] = VendorProgramKey(p.ID)
-		if vp.install != "" {
+		if vp.install != "" && vp.install != installImage {
 			ev["program"] = RuntimeProgramKey(p.ID)
 		}
 		ev["program_label"] = p.Label
@@ -246,10 +253,14 @@ func (e *Evaluator) evaluateVendorBuild(ctx context.Context, r store.EvalRow, vp
 			ev["program_line"] = line
 		}
 		ev["vendor_build"] = p.ID
-		if vp.install != "" {
-			ev["runtime_install"] = vp.install
-		} else {
+		switch vp.install {
+		case "":
 			ev["vendor_repository"] = vp.repo
+		case installImage:
+			ev["vendor_repository"] = vp.repo
+			ev["image"] = vp.image
+		default:
+			ev["runtime_install"] = vp.install
 		}
 		ev["vendor_catalogue_version"] = e.vendorCatalogue().Version()
 	}

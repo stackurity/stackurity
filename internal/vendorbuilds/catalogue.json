@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026-12-20.1",
+  "version": "2027-01-02.1",
   "description": "Stackurity's curated catalogue of vendor builds of Linux packages matched against the upstream product's NVD records. Each product's CPEs were checked against NVD's CVE API (virtualMatchString) on the verified date: CVE counts, editions (sw_edition) and platforms named. Package names and version forms were checked against the vendors' repository indexes. Vendor builds not listed stay coverage gaps, never clean.",
   "products": [
     {
@@ -386,6 +386,28 @@
       ],
       "verified": "2026-12-13",
       "note": "Apache ships httpd as source, not packages, so it is listed only as a runtime: the httpd the official httpd images build into /usr/local/apache2 and source builds in /usr/local or /opt, read from httpd -v on hosts and from the version string compiled into bin/httpd in images. The distributions' apache2 and httpd packages are not listed: their advisories apply. NVD names httpd under apache:http_server. Builds whose platform names a vendor (\"Apache/2.4.57 (Red Hat)\" from Red Hat JBoss Core Services) backport fixes and are not matched; IBM HTTP Server and Oracle HTTP Server print their own names and are not read as httpd. Whether a vulnerable module (mod_http2, mod_ssl) is loaded is not read, so every affected release is reported. Records NVD has not analysed yet are matched once it does."
+    },
+    {
+      "id": "mailcow-sogo",
+      "label": "mailcow SOGo image",
+      "packages": [],
+      "images": ["^ghcr\\.io/mailcow/sogo$", "^mailcow/sogo$"],
+      "version": "^(\\d+\\.\\d+\\.\\d+-\\d+)$",
+      "cpes": [],
+      "curated_only": true,
+      "vendor_only": "mailcow's sogo image (SOGo and SOPE built from source)",
+      "coverage_note": "identified by the image's tag, not its contents: mailcow builds SOGo and SOPE from source into the image, so its packages do not name them, and its rebuilds of one SOGo release differ only in the -N revision (5.12.14-2 has the patched SOPE, 5.12.14-1 not); an image retagged by hand is matched as the tag it carries. SOGo and SOPE from Alinto's packages.sogo.nu repository are not matched through this image",
+      "update": "Update mailcow: run ./update.sh in the mailcow-dockerized directory (2026-12b or later), which pulls the new images and restarts the containers. If DOVECOT_MASTER_PASS was set by hand in mailcow.conf, change it afterwards: an affected SOGo could read it, and the update does not change it.",
+      "sources": [
+        "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12b",
+        "https://github.com/mailcow/mailcow-dockerized/releases/tag/2026-12c",
+        "https://raw.githubusercontent.com/mailcow/mailcow-dockerized/2026-12a/docker-compose.yml",
+        "https://raw.githubusercontent.com/mailcow/mailcow-dockerized/2026-12b/docker-compose.yml",
+        "https://raw.githubusercontent.com/mailcow/mailcow-dockerized/2026-12c/docker-compose.yml",
+        "https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v"
+      ],
+      "verified": "2027-01-02",
+      "note": "mailcow-dockerized runs SOGo from its own image, ghcr.io/mailcow/sogo (older releases: mailcow/sogo on Docker Hub), built from source, so an image scan lists no sogo or sope package. The compose file names the image by tag: 2026-12a ghcr.io/mailcow/sogo:5.12.14-1, 2026-12b (28 Dec 2026) 5.12.14-2 with mailcow's patched SOPE, 2026-12c (31 Dec 2026) 5.12.15-1. Only that release form (5.12.14-2) is read: latest, nightly, a digest alone and the older Docker Hub numbering (1.x) are reported as not read. Other mailcow images (dovecot, postfix, nginx...) are not listed. Only curated records are matched (CVE-2026-160795), as no source records the image."
     }
   ]
 }
